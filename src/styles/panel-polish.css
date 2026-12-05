@@ -10,12 +10,12 @@
 .wp-rail {grid-row:1;display:flex;align-items:center;flex-direction:column;gap:12px;padding-top:14px;background:#edf2f8;border-inline:1px solid #c1cede;}
 .wp-rail-slides {grid-column:2;}.wp-rail-inspector {grid-column:4;}
 #full-editor .wp-rail button {width:24px;padding:8px 0;border:0;border-radius:0;font-size:24px;}
-.wp-rail span {writing-mode:vertical-rl;font:12px Arial;letter-spacing:.5px;color:#344e70;}
+.wp-rail span {writing-mode:vertical-rl;font:12px "Inter",Arial;letter-spacing:.5px;color:#344e70;}
 .wp-rail[data-open=true] span {visibility:hidden;}
 #wp-selection-header {flex:none;padding:12px;border-bottom:1px solid #c1cede;background:#fff;z-index:2;}
 .wp-selection-heading {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-.wp-selection-heading small {font:11px Arial;color:#596575;}
-#wp-selection-detail {font:12px/1.4 Arial;overflow-wrap:anywhere;margin:7px 0;max-height:3em;overflow:auto;}
+.wp-selection-heading small {font:11px "Inter",Arial;color:#596575;}
+#wp-selection-detail {font:12px/1.4 "Inter",Arial;overflow-wrap:anywhere;margin:7px 0;max-height:3em;overflow:auto;}
 .wp-selection-actions,#wp-tabs {display:flex;gap:6px;margin-top:10px;}
 #full-editor .wp-selection-actions button {padding:7px 9px;font-size:12px;}
 #full-editor #wp-delete {color:#a32323;background:#fff;border-color:#cfb1b1;}
@@ -23,12 +23,12 @@
 #wp-tabs [aria-selected=true] {background:#0066ff;color:#fff;}
 #wp-tabs [aria-selected=false] {background:#edf2f8;color:#19324f;border-color:#bccce0;}
 #wp-fields {min-height:0;overflow:auto;flex:1;padding:12px;}
-.wp-hint {font:12px/1.5 Arial;color:#596575;}
+.wp-hint {font:12px/1.5 "Inter",Arial;color:#596575;}
 #we-inspector [data-wp-part=never] {display:none!important;}
 #we-inspector [data-ic-visible=false] {display:none!important;}
 #ic-text-editor {padding:10px 0;}
 #ic-text-editor summary {cursor:pointer;font-weight:600;margin-bottom:10px;}
-#ic-text-hint,#ic-content-hint {font:13px/1.5 Arial;}
+#ic-text-hint,#ic-content-hint {font:13px/1.5 "Inter",Arial;}
 #ic-select-parent {margin-bottom:8px;}
 #we-inspector[data-ic-kind=text] #fe-content-panel .fe-form-grid {display:block;}
 #we-inspector[data-wp-tab=content] #db-list,#we-inspector[data-wp-tab=content] label[for=db-list] {display:none;}

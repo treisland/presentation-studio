@@ -187,6 +187,7 @@ lcGuideShow = function(...args) {
 
 function icNavigate(kind) {
   vbEnd(false); projectFlush();
+  weTogglePanels(true);
   icDestination = kind === 'slide' ? '' : kind;
   spSelected = []; dbSelected = ''; vbSelected = null; wpKind = 'slide';
   icMember='';

@@ -326,9 +326,9 @@ async function nxValidatePreset(raw) {
       accent: nxColor(b.accent, "#0066ff"),
       background: nxColor(b.background, "#f4f6f8"),
       ink: nxColor(b.ink, "#101c2f"),
-      font: ["Arial", "Segoe UI", "Verdana", "Georgia"].includes(b.font)
+      font: ["Inter", "Arial", "Segoe UI", "Verdana", "Georgia"].includes(b.font)
         ? b.font
-        : "Arial",
+        : "Inter",
       logo: mediaSafePath(b.logo) ? b.logo : "",
       presentationTheme: b.presentationTheme === "dark" ? "dark" : "light",
       headerTitle: String(b.headerTitle || "").slice(0, 64),

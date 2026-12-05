@@ -9,22 +9,22 @@
   border-radius: 16px;
   background: #fff;
   color: #101c2f;
-  font: 15px/1.5 Arial;
+  font: 15px/1.5 "Inter",Arial;
 }
 #nx-wizard::backdrop {
   background: #101c2fb0;
 }
 #nx-wizard h2 {
-  font: 700 28px Arial;
+  font: 700 28px "Inter",Arial;
   letter-spacing: -0.5px;
   margin: 0;
 }
 #nx-wizard h3 {
-  font: 700 20px Arial;
+  font: 700 20px "Inter",Arial;
   margin: 12px 0 20px;
 }
 #nx-wizard .eyebrow {
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
   letter-spacing: 2px;
   margin: 0 0 8px;
 }
@@ -36,7 +36,7 @@
 #nx-wizard select {
   width: 100%;
   padding: 10px;
-  font: 15px Arial;
+  font: 15px "Inter",Arial;
   border: 1px solid #aebfd5;
   border-radius: 6px;
   background: #fff;
@@ -58,12 +58,12 @@
   margin-top: 22px;
 }
 .nx-wizard-actions button {
-  font: 14px Arial;
+  font: 14px "Inter",Arial;
   padding: 10px 15px;
 }
 #nx-wizard-progress,
 #nx-wizard-message {
-  font: 13px/1.5 Arial;
+  font: 13px/1.5 "Inter",Arial;
   color: #596575;
 }
 #nx-wizard-message:empty {
@@ -110,7 +110,7 @@
   color: #101c2f;
   border: 1px solid #9eb0c9;
   border-radius: 8px;
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
 }
 .nx-logo-swatches > div + div {
   background: #07111f;

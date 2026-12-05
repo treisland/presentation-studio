@@ -68,7 +68,7 @@ studioPalette = function (brand) {
     accent: brand.accent,
     background: brand.background,
     ink: brand.ink,
-    font: brand.font || "Arial",
+    font: brand.font || "Inter",
   };
 };
 function tePair(brand) {

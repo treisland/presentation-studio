@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Polish the editor chrome: bundle the Inter typeface (self-hosted, works offline) as the UI and default slide font, collapse the inspector panels behind an "Editor panels" toggle so the canvas stays the focus, and give the start screen one filled primary action per group with quiet ghost and text-link secondary actions.
+
 - Select canvas content with one click. Double-click text or press E to edit.
 
 - Drag and nudge supported template content without a setup step. Reset restores the original template slot.

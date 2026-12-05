@@ -244,9 +244,10 @@ function hubRenderList() {
       (Number.isNaN(Date.parse(record.savedAt))
         ? "at an unknown time"
         : new Date(record.savedAt).toLocaleString());
-    const add = (label, handler, disabled = false) => {
+    const add = (label, handler, disabled = false, className = "") => {
       const b = document.createElement("button");
       b.textContent = label;
+      if (className) b.className = className;
       b.disabled = disabled || hubWorking;
       b.onclick = handler;
       actions.append(b);
@@ -255,10 +256,16 @@ function hubRenderList() {
       current ? "Current presentation" : "Open",
       () => hubOpenRecord(record),
       current,
+      "hub-btn-primary",
     );
-    add("Export backup", () => hubRecordExport(record));
-    add("Duplicate", () => hubDuplicate(record));
-    add("Remove local copy", () => hubRemove(record), current);
+    add("Export backup", () => hubRecordExport(record), false, "hub-btn-ghost");
+    add("Duplicate", () => hubDuplicate(record), false, "hub-btn-ghost");
+    add(
+      "Remove local copy",
+      () => hubRemove(record),
+      current,
+      "hub-btn-quiet hub-btn-danger",
+    );
     content.append(title, meta, actions);
     card.append(thumb, content);
     list.append(card);

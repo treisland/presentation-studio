@@ -166,6 +166,15 @@ projectSelectTab = function (tab) {
           : "slide";
   weInspect(weContext, false);
 };
+function weTogglePanels(expand) {
+  if (!weMounted) return;
+  const inspector = $("we-inspector"),
+    toggle = $("we-panels-toggle");
+  if (!inspector || !toggle) return;
+  const next = expand ?? inspector.dataset.panels !== "expanded";
+  inspector.dataset.panels = next ? "expanded" : "collapsed";
+  toggle.setAttribute("aria-expanded", String(next));
+}
 function weInspect(context = weContext, select = true) {
   if (!weMounted) return;
   weContext = context;
@@ -779,9 +788,21 @@ function weBind() {
   document.querySelector("[data-fe-tab=content]").textContent = "Text";
   document.querySelector("[data-fe-tab=content]").onclick = () => {
     vbEnd(false);
+    weTogglePanels(true);
     weInspect("text");
   };
   inspector.append(tabs, $("vb-toolbar"));
+  // Editor panels (tabs + their panels) start collapsed so the canvas stays
+  // the focus; the toggle below reveals them on demand. Nothing is removed —
+  // tab clicks, "Edit in panel" and context-menu reveals expand them again.
+  const panelsToggle = document.createElement("button");
+  panelsToggle.id = "we-panels-toggle";
+  panelsToggle.type = "button";
+  panelsToggle.textContent = "Editor panels";
+  panelsToggle.setAttribute("aria-expanded", "false");
+  panelsToggle.onclick = () => weTogglePanels();
+  inspector.insertBefore(panelsToggle, tabs);
+  inspector.dataset.panels = "collapsed";
   const settings = document.createElement("dialog");
   settings.id = "we-settings";
   settings.setAttribute("aria-label", "Project settings");

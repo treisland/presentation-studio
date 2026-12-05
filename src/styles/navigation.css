@@ -5,7 +5,7 @@
 .slide > .db-block.nav-navigation-arrow{background:transparent;border-color:transparent;color:var(--project-accent,#286875);border-radius:0}
 .nav-linked{cursor:pointer}.nav-linked:focus-visible,.nav-media-link:focus-visible{outline:3px solid #4388ff;outline-offset:4px}
 #fe-preview.vb-edit .nav-linked{cursor:default}
-[data-block-mode=edit] .nav-linked:after{content:'↗ Link';position:absolute;left:4px;top:4px;padding:3px;background:#10213c;color:white;font:14px Arial;pointer-events:none}
+[data-block-mode=edit] .nav-linked:after{content:'↗ Link';position:absolute;left:4px;top:4px;padding:3px;background:#10213c;color:white;font:14px "Inter",Arial;pointer-events:none}
 .nav-media-link{position:absolute;left:8px;top:8px;z-index:12;font-size:16px;padding:8px;background:#10213c;color:white;border:1px solid white;border-radius:6px}
 .mf-focused .nav-media-link,.bp-focused .nav-media-link{display:none}
 .nav-status{display:block;background:#10213c;color:white;padding:6px;font-size:18px}.nav-destination-preview{position:relative;aspect-ratio:16/9;overflow:hidden;width:100%;pointer-events:none}

@@ -3,7 +3,7 @@
 }
 .hub-menu {
   position: relative;
-  font: 14px Arial;
+  font: 14px "Inter",Arial;
 }
 .hub-menu > summary {
   list-style: none;
@@ -47,7 +47,7 @@
   text-align: left;
   white-space: normal !important;
   padding: 11px !important;
-  font: 14px Arial !important;
+  font: 14px "Inter",Arial !important;
 }
 .hub-menu-items .hub-menu > summary {
   font-size: 14px;
@@ -78,7 +78,7 @@
   padding-top: 12px;
 }
 .hub-brand-group > summary {
-  font: 700 14px Arial;
+  font: 700 14px "Inter",Arial;
   cursor: pointer;
   margin-bottom: 14px;
 }
@@ -109,7 +109,7 @@
   border-radius: 16px;
   background: #fff;
   color: #101c2f;
-  font: 15px/1.5 Arial;
+  font: 15px/1.5 "Inter",Arial;
 }
 #hub-switch {
   width: min(680px, 94vw);
@@ -120,12 +120,12 @@
 }
 #hub-picker h2,
 #hub-switch h2 {
-  font: 700 28px Arial;
+  font: 700 28px "Inter",Arial;
   letter-spacing: -0.5px;
   margin: 0;
 }
 #hub-picker .eyebrow {
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
   letter-spacing: 2px;
   margin: 0 0 8px;
 }
@@ -148,7 +148,7 @@
 .hub-picker-actions button,
 #hub-picker button,
 #hub-switch button {
-  font: 14px Arial;
+  font: 14px "Inter",Arial;
   padding: 10px 14px;
 }
 #hub-picker label {
@@ -157,7 +157,7 @@
 }
 #hub-search {
   width: 100%;
-  font: 15px Arial;
+  font: 15px "Inter",Arial;
   padding: 11px;
   border: 1px solid #adbed5;
   border-radius: 7px;
@@ -190,12 +190,12 @@
   border-radius: 12px;
 }
 .hub-project-card h3 {
-  font: 700 19px/1.4 Arial;
+  font: 700 19px/1.4 "Inter",Arial;
   margin: 0 0 8px;
   overflow-wrap: anywhere;
 }
 .hub-project-card p {
-  font: 12px/1.5 Arial;
+  font: 12px/1.5 "Inter",Arial;
   color: #596575;
   margin: 6px 0 14px;
 }
@@ -221,11 +221,11 @@
   pointer-events: none;
 }
 .hub-project-thumb small {
-  font: 9px Arial;
+  font: 9px "Inter",Arial;
   letter-spacing: 1px;
 }
 .hub-project-thumb strong {
-  font: 700 18px/1.2 Arial;
+  font: 700 18px/1.2 "Inter",Arial;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -233,7 +233,7 @@
 }
 .hub-hint,
 .hub-empty {
-  font: 12px/1.6 Arial;
+  font: 12px/1.6 "Inter",Arial;
   color: #596575;
 }
 #hub-switch-message {
@@ -322,3 +322,69 @@ body.editor-dark #hub-drop {
 #hub-picker button:disabled { opacity: .45; cursor: default; }
 /* Keep thin slide-navigation dots reachable at 720p. */
 @media (max-height: 760px) { #controls { bottom: 2px; } }
+
+/* Button hierarchy on the start screen: one filled primary per group; the
+   base button rule paints every button filled blue, so secondary actions are
+   demoted here. "New presentation" stays the picker's primary and "Open"
+   stays each card's primary. Destructive actions stay visible but never as
+   loud as the primary. */
+#hub-open-file,
+#hub-refresh,
+#hub-review-recovery,
+.hub-card-actions .hub-btn-ghost {
+  background: #fff;
+  color: #101c2f;
+  border-color: #c8d4e4;
+}
+#hub-open-file:hover,
+#hub-refresh:hover,
+#hub-review-recovery:hover,
+.hub-card-actions .hub-btn-ghost:hover {
+  background: #eef4ff;
+}
+.hub-card-actions .hub-btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: #596575;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hub-card-actions .hub-btn-quiet:hover {
+  background: #f4f6fa;
+  color: #101c2f;
+}
+.hub-card-actions .hub-btn-danger {
+  color: #9d2638;
+}
+.hub-card-actions .hub-btn-danger:hover {
+  background: #fdf0f2;
+  color: #7c1d2c;
+}
+body.editor-dark #hub-open-file,
+body.editor-dark #hub-refresh,
+body.editor-dark #hub-review-recovery,
+body.editor-dark .hub-card-actions .hub-btn-ghost {
+  background: #1c2c44;
+  color: #eaf2ff;
+  border-color: #4b607d;
+}
+body.editor-dark #hub-open-file:hover,
+body.editor-dark #hub-refresh:hover,
+body.editor-dark #hub-review-recovery:hover,
+body.editor-dark .hub-card-actions .hub-btn-ghost:hover {
+  background: #203f69;
+}
+body.editor-dark .hub-card-actions .hub-btn-quiet {
+  color: #b4c6df;
+}
+body.editor-dark .hub-card-actions .hub-btn-quiet:hover {
+  background: #203f69;
+  color: #eaf2ff;
+}
+body.editor-dark .hub-card-actions .hub-btn-danger {
+  color: #ff9aab;
+}
+body.editor-dark .hub-card-actions .hub-btn-danger:hover {
+  background: #3a1f2b;
+  color: #ffc2cc;
+}

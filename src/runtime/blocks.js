@@ -486,6 +486,7 @@ function vbModify(action) {
 function vbPanel() {
   const selection = vbSelected;
   if (!selection) return;
+  weTogglePanels(true);
   vbEnd(false);
   if (selection.kind === "media") {
     $("fe-media").click();

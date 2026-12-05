@@ -8,13 +8,13 @@
 .component-tools input[type=number] { width:70px; }
 .component-tools input[type=color] { width:36px; height:30px; }
 #component-add { width:min(900px,90vw); max-height:85vh; overflow:auto; }
-#component-add[open] { display:flex; flex-direction:column; width:min(960px,94vw); height:min(760px,88vh); max-height:88vh; padding:0; overflow:hidden; border:1px solid #8291a7; border-radius:14px; font:14px/1.45 Arial,sans-serif; box-sizing:border-box; }
+#component-add[open] { display:flex; flex-direction:column; width:min(960px,94vw); height:min(760px,88vh); max-height:88vh; padding:0; overflow:hidden; border:1px solid #8291a7; border-radius:14px; font:14px/1.45 "Inter",Arial,sans-serif; box-sizing:border-box; }
 #component-add *,#component-add *::before,#component-add *::after { box-sizing:border-box; }
 #component-add > header,#component-add > footer { position:static; inset:auto; transform:none; width:auto; max-width:none; margin:0; height:auto; min-height:0; letter-spacing:normal; text-transform:none; }
-#component-add h2 { font:700 24px/1.2 Arial,sans-serif; margin:0; letter-spacing:normal; }
-#component-add h3 { font:700 16px/1.3 Arial,sans-serif; margin:0; }
-#component-add p { font:14px/1.45 Arial,sans-serif; margin:0; }
-#component-add button,#component-add input,#component-add select,#component-add summary { font:14px/1.4 Arial,sans-serif; }
+#component-add h2 { font:700 24px/1.2 "Inter",Arial,sans-serif; margin:0; letter-spacing:normal; }
+#component-add h3 { font:700 16px/1.3 "Inter",Arial,sans-serif; margin:0; }
+#component-add p { font:14px/1.45 "Inter",Arial,sans-serif; margin:0; }
+#component-add button,#component-add input,#component-add select,#component-add summary { font:14px/1.4 "Inter",Arial,sans-serif; }
 #component-add button { padding:9px 13px; border-radius:7px; cursor:pointer; }
 .component-library-header { display:grid; grid-template-columns:1fr auto; gap:6px 16px; padding:20px 22px 14px; flex:none; }
 .component-library-header > p { grid-column:1/-1; opacity:.8; }
@@ -22,7 +22,7 @@
 #component-tabs { flex-wrap:wrap; }
 #code-panel label { display:block; margin:10px 0; }
 #code-panel textarea,#code-panel input:not([type=checkbox]),#code-panel select { display:block; width:100%; box-sizing:border-box; }
-.command-labels { font:14px/1.4 Arial,sans-serif; }
+.command-labels { font:14px/1.4 "Inter",Arial,sans-serif; }
 #component-items textarea,#component-items input { max-width:100%; }
 #component-add #component-items.data-library-results { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #component-add .data-library-card label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -31,7 +31,7 @@
 #component-add .data-library-card textarea { display:block; width:100%; margin-top:6px; padding:12px; resize:vertical; border:1px solid #8291a7; border-radius:7px; font:13px/1.5 monospace; }
 .editor-dark #component-add .data-library-card :is(input,textarea) { background:#101c2f; color:#eaf2ff; }
 #component-add .data-library-preview { height:150px; min-height:150px; }
-.data-library-preview table { width:100%; border-collapse:collapse; font:11px/1.3 Arial,sans-serif; }
+.data-library-preview table { width:100%; border-collapse:collapse; font:11px/1.3 "Inter",Arial,sans-serif; }
 .data-library-preview :is(td,th) { padding:5px; border:1px solid #8291a780; }
 .data-library-preview th { background:#0066ff; color:white; }
 .data-library-preview tr:nth-child(even) { background:#8291a722; }
@@ -73,7 +73,7 @@
 #component-add #component-items article { display:flex; flex-direction:column; gap:10px; min-width:0; padding:14px; border-color:#8291a766; }
 #component-add #component-items article > button { margin:0; margin-top:auto; align-self:start; }
 #component-add .component-card-preview { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px; height:104px; min-height:104px; overflow:hidden; padding:12px; font-size:13px; text-align:center; }
-.component-preview-text > span { font:700 40px Arial,sans-serif; }
+.component-preview-text > span { font:700 40px "Inter",Arial,sans-serif; }
 .component-preview-rectangle > span,.component-preview-circle > span { display:block; width:72px; height:54px; border:3px solid #3184ee; background:#3184ee33; }
 .component-preview-circle > span { width:62px; height:62px; border-radius:50%; }
 .component-preview-media { font-size:48px!important; }

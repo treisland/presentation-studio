@@ -10,7 +10,7 @@
 :is(.presentation-canvas,.me-preview-stage) .slide > .db-callout { border-left: 14px solid var(--project-accent, #0066ff); background: var(--project-surface-alt, #eef3fa); }
 .db-handle { display: none; }
 [data-block-mode="edit"] .slide > .db-block { overflow: visible; }
-[data-block-mode="edit"] .db-block > .db-handle { position: absolute; z-index: 50; box-sizing: border-box; margin: 0; padding: 0; min-width: 0; min-height: 0; width: 24px; height: 24px; border: 0; border-radius: 4px; background: transparent; color: #fff; font: 20px/1 Arial; touch-action: none; transform: translate(-50%, -50%) scale(calc(1 / var(--db-scale, .4))); }
+[data-block-mode="edit"] .db-block > .db-handle { position: absolute; z-index: 50; box-sizing: border-box; margin: 0; padding: 0; min-width: 0; min-height: 0; width: 24px; height: 24px; border: 0; border-radius: 4px; background: transparent; color: #fff; font: 20px/1 "Inter",Arial; touch-action: none; transform: translate(-50%, -50%) scale(calc(1 / var(--db-scale, .4))); }
 [data-block-mode="edit"] .db-block:is(.db-selected,:focus-within) > .db-handle { display: block; }
 [data-block-mode="edit"] .db-selected { outline: calc(2px / var(--db-scale, .4)) solid #0066ff; outline-offset: 0; }
 [data-block-mode="edit"] .db-handle:focus-visible { outline: 3px solid #102a56; outline-offset: 2px; }
@@ -31,5 +31,5 @@
 #db-panel { margin-top: 14px; border-top: 1px solid #aebfd5; padding-top: 12px; }
 .db-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .db-fields[hidden] { display:none; }
-#db-panel p { font: 12px/1.4 Arial; }
+#db-panel p { font: 12px/1.4 "Inter",Arial; }
 .editor-dark #db-palette > div { background: #152238; }

@@ -1,5 +1,6 @@
 {
   "styles": [
+    "src/styles/inter-font.css",
     "src/styles/studio.css",
     "src/styles/experience.css",
     "src/styles/projects.css",

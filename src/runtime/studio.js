@@ -427,7 +427,7 @@
       accent: brand.accent,
       background: brand.background,
       ink: brand.ink,
-      font: brand.font || "Arial",
+      font: brand.font || "Inter",
     };
   }
   function studioCanvasVars(root, palette) {
@@ -753,7 +753,7 @@
         accent: "#0066ff",
         background: "#f4f6f8",
         ink: "#101c2f",
-        font: "Arial",
+        font: "Inter",
         logo: "",
         family: "generic",
         headerTitle: "PRESENTATION",

@@ -1,4 +1,4 @@
-.chart-surface{color:var(--project-ink,#20283b);font-family:var(--project-font,Arial),sans-serif;min-width:0}
+.chart-surface{color:var(--project-ink,#20283b);font-family:var(--project-font,"Inter",Arial),sans-serif;min-width:0}
 .chart-surface .chart-heading{font-size:24px;line-height:1.2;margin:0 0 8px;overflow-wrap:anywhere}
 .chart-plot{display:block;width:100%;height:auto;max-height:calc(100% - 85px);overflow:visible}
 .chart-plot text{fill:currentColor;font-family:inherit}.chart-plot line{stroke:currentColor;stroke-opacity:.14}

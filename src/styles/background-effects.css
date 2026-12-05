@@ -58,9 +58,9 @@ body.nx-no-motion .bg-effect :is(.bg-particle,.bg-detail) { animation-play-state
 .bg-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:12px; }
 .bg-preview { position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;border:1px solid var(--wb-line,#8090a6);border-radius:8px;margin-top:14px; }
 .bg-preview-stage { position:absolute!important;inset:0!important;width:1920px!important;height:1080px!important;transform-origin:top left; }
-.bg-preview-copy { position:absolute;left:6%;top:34%;width:43%;font:700 110px/1.08 Arial;letter-spacing:-3px; }
-.bg-preview-lead { display:block;margin-top:35px;font:400 32px/1.5 Arial;letter-spacing:0; }
-.bg-preview-label { position:absolute;left:6%;top:9%;font:700 24px Arial;letter-spacing:2px;color:inherit; }
+.bg-preview-copy { position:absolute;left:6%;top:34%;width:43%;font:700 110px/1.08 "Inter",Arial;letter-spacing:-3px; }
+.bg-preview-lead { display:block;margin-top:35px;font:400 32px/1.5 "Inter",Arial;letter-spacing:0; }
+.bg-preview-label { position:absolute;left:6%;top:9%;font:700 24px "Inter",Arial;letter-spacing:2px;color:inherit; }
 body.bg-motion-off .orb { animation-play-state:paused!important; }
 body.mf-active #stage > .bg-effect :is(.bg-particle,.bg-detail),#stage:has(> .bp-focus) > .bg-effect :is(.bg-particle,.bg-detail) { animation-play-state:paused!important; }
 .bg-hint { font-size:12px;line-height:1.5;color:var(--wb-muted,#596575); }

@@ -4,7 +4,7 @@
   padding: 24px;
   border: 1px solid #a8bbd5;
   border-radius: 16px;
-  font: 16px/1.5 Arial;
+  font: 16px/1.5 "Inter",Arial;
   color: #10213c;
   background: #fff;
 }
@@ -43,7 +43,7 @@
   position: fixed;
   bottom: 12px;
   z-index: 500;
-  font: 14px Arial;
+  font: 14px "Inter",Arial;
   padding: 9px 12px;
   border-radius: 8px;
   background: #10213c;
@@ -95,7 +95,7 @@
   position: fixed;
   bottom: 12px;
   z-index: 500;
-  font: 14px Arial;
+  font: 14px "Inter",Arial;
   padding: 9px 12px;
   border-radius: 8px;
   background: #10213c;
@@ -116,7 +116,7 @@
 }
 #booth-dialog h2 {
   font:
-    700 26px/1.2 Arial,
+    700 26px/1.2 "Inter",Arial,
     sans-serif;
   margin: 0 0 14px;
   letter-spacing: normal;

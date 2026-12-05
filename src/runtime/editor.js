@@ -445,7 +445,7 @@
         accent: "#0066ff",
         background: "#f4f6f8",
         ink: "#101c2f",
-        font: "Arial",
+        font: "Inter",
         logo: "",
       },
       media: {},
@@ -530,9 +530,9 @@
         accent: color(b.accent, "#0066ff"),
         background: color(b.background, "#f4f6f8"),
         ink: color(b.ink, "#101c2f"),
-        font: ["Arial", "Segoe UI", "Verdana", "Georgia"].includes(b.font)
+        font: ["Inter", "Arial", "Segoe UI", "Verdana", "Georgia"].includes(b.font)
           ? b.font
-          : "Arial",
+          : "Inter",
         logo: mediaSafePath(b.logo) ? b.logo : "",
       },
       media: mediaValidate({ schemaVersion: 1, slides: raw.media || {} })
@@ -2052,6 +2052,8 @@
     document.querySelectorAll("[data-fe-tab]").forEach((b) => {
       b.onclick = () => {
         projectFlush();
+        if (["content", "table", "commands", "notes"].includes(b.dataset.feTab))
+          weTogglePanels(true);
         projectSelectTab(b.dataset.feTab);
       };
       b.onkeydown = (e) => {

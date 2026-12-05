@@ -12,7 +12,7 @@ function cmClose(restore=true){
   if(cmMenu.matches(':popover-open'))cmMenu.hidePopover();
   if(restore){const target=state.origin?.isConnected&&state.origin.checkVisibility()?state.origin:state.card?$('component-search'):$('cm-selection');target?.focus({preventScroll:true});}
 }
-function cmReveal(tab,target){wePanels.inspector.open=true;wePanelView();wpChooseTab(tab);idsReveal(typeof target==='function'?target():target,true);}
+function cmReveal(tab,target){weTogglePanels(true);wePanels.inspector.open=true;wePanelView();wpChooseTab(tab);idsReveal(typeof target==='function'?target():target,true);}
 function cmButton(label,id,extra=false){const button=$(id);return {label,disabled:!button||button.disabled||extra,action:()=>$(id)?.click()};}
 function cmCatalog(card){
   const actions=[...card.querySelectorAll('button')].filter(button=>!button.classList.contains('cm-trigger'));

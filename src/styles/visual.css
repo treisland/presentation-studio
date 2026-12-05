@@ -8,17 +8,17 @@
   border-radius: 16px;
   background: #fff;
   color: #101c2f;
-  font: 14px/1.5 Arial;
+  font: 14px/1.5 "Inter",Arial;
 }
 #te-gallery::backdrop {
   background: #101c2fb0;
 }
 #te-gallery h2 {
-  font: 700 28px Arial;
+  font: 700 28px "Inter",Arial;
   margin: 0;
 }
 #te-gallery .eyebrow {
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
   letter-spacing: 2px;
   margin: 0 0 8px;
 }
@@ -54,7 +54,7 @@
 }
 .te-card strong {
   display: block;
-  font: 700 15px Arial;
+  font: 700 15px "Inter",Arial;
   margin: 10px 2px;
 }
 .te-thumb,
@@ -90,11 +90,11 @@
   padding: 10px;
   border: 1px solid #aebfd5;
   border-radius: 6px;
-  font: 14px Arial;
+  font: 14px "Inter",Arial;
   margin-bottom: 14px;
 }
 #te-gallery h3:not(.me-preview-stage *) {
-  font: 700 21px Arial;
+  font: 700 21px "Inter",Arial;
   margin: 16px 0 8px;
 }
 #te-gallery hr {
@@ -106,7 +106,7 @@
   position: static;
 }
 #te-gallery .fe-hint {
-  font: 12px/1.5 Arial;
+  font: 12px/1.5 "Inter",Arial;
   color: #596575;
 }
 #te-message {
@@ -133,7 +133,7 @@
   color: #fff;
 }
 #vb-mode-hint {
-  font: 12px/1.5 Arial;
+  font: 12px/1.5 "Inter",Arial;
   color: #596575;
 }
 #full-editor .vb-toolbar {
@@ -154,22 +154,22 @@
   display: none !important;
 }
 #vb-toolbar strong {
-  font: 700 12px Arial;
+  font: 700 12px "Inter",Arial;
   margin-right: 6px;
 }
 #full-editor #vb-toolbar button {
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
   padding: 7px 9px;
 }
 #full-editor #vb-toolbar label {
   margin: 0 0 0 5px;
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
 }
 #full-editor #vb-align {
   width: 85px;
   margin: 0;
   padding: 6px;
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
 }
 #vb-toolbar button[aria-pressed="true"] {
   background: #163f7a;

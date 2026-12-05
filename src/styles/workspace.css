@@ -79,12 +79,12 @@
   padding: 6px;
 }
 #we-zoom-value {
-  font: 12px Arial;
+  font: 12px "Inter",Arial;
   color: #425771;
   min-width: 60px;
 }
 #we-view-status {
-  font: 11px Arial;
+  font: 11px "Inter",Arial;
   color: #596575;
   margin-left: auto;
 }
@@ -107,7 +107,7 @@
 }
 #full-editor #we-inspector h3 {
   margin: 0 0 10px;
-  font: 700 17px Arial;
+  font: 700 17px "Inter",Arial;
 }
 #we-inspector .fe-tabs {
   margin: 12px 0;
@@ -140,7 +140,7 @@
   overflow: visible;
   padding: 8px 0;
   border: 0;
-  font: 13px/1.45 Arial;
+  font: 13px/1.45 "Inter",Arial;
 }
 #we-inspector #ce-panel > summary {
   display: none;
@@ -200,7 +200,7 @@
   z-index: 90;
   background: #f5f8fc;
   color: #10213c;
-  font: 14px/1.45 Arial;
+  font: 14px/1.45 "Inter",Arial;
 }
 .we-settings-heading {
   display: flex;
@@ -209,7 +209,7 @@
   gap: 16px;
 }
 #full-editor #we-settings h2 {
-  font: 700 22px/1.2 Arial;
+  font: 700 22px/1.2 "Inter",Arial;
   margin: 0;
 }
 #we-settings .fe-tabs {
@@ -283,11 +283,11 @@
   place-items: center;
   background: #10213c;
   color: #fff;
-  font: 60px Arial;
+  font: 60px "Inter",Arial;
 }
 .we-slide-badges {
   display: block;
-  font: 10px/1.4 Arial;
+  font: 10px/1.4 "Inter",Arial;
   color: #52627b;
   margin-top: 3px;
 }
@@ -305,7 +305,7 @@
   padding: 56px;
 }
 #full-editor #we-viewport .ce-drop-zones > button {
-  font: 700 42px Arial !important;
+  font: 700 42px "Inter",Arial !important;
   padding: 30px !important;
   border-width: 5px;
   border-radius: 20px;
@@ -416,7 +416,7 @@
   box-shadow: 0 6px 20px #0003;
 }
 #we-panel-sizes input[type="range"] { width: 100%; margin: 8px 0 16px; }
-#we-panel-sizes p { font: 12px Arial; }
+#we-panel-sizes p { font: 12px "Inter",Arial; }
 .editor-dark #we-panel-sizes > div { background: #152238; color: #eaf2ff; }
 @media (max-width: 760px) {
   #full-editor .we-body,
