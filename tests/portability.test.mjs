@@ -250,6 +250,8 @@ test("a playback ZIP reaches all 50 slides across sections despite a legacy five
     await click(page, "#hub-presentations");
     await page.locator("#hub-file").setInputFiles({ name: "long.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
     await page.waitForFunction(() => document.querySelector("#vf-title").textContent === "Slide 1");
+    await page.locator("#vf-next-section").click();
+    assert.equal(await page.locator("#vf-title").textContent(), "Slide 11");
     await page.locator("#open-full-editor").click();
     const download = page.waitForEvent("download");
     await click(page, "#fe-playback");
