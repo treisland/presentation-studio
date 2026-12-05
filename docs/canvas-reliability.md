@@ -1,6 +1,6 @@
 # Canvas reliability — milestone 34
 
-In **Edit blocks** mode, drag a free block or unlocked image by its visible body. A click still selects the object or edits its text as applicable. Resize handles and the media crop mode remain available.
+In **Edit blocks** mode, drag a free block or unlocked image by its visible body. Click to select an object. Double-click text or press **E** to edit it. Resize handles and the media crop mode remain available.
 
 Implementation started from `v0.20.0-alpha.1` (`5de60e4`). On 2026-11-16 the
 maintainer reported testing passed and authorized beta sign-off plus production

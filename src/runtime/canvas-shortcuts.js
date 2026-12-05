@@ -4,9 +4,10 @@ const canvasDirections = { ArrowUp:[0,-1], ArrowLeft:[-1,0], ArrowDown:[0,1], Ar
 let canvasMoveSession = null;
 
 function canvasTemplateItem(element, entry, path = String(projectModel().tree.indexOf(entry?.node))) {
-  if (!element || !entry?.node || dbID(entry.node) || spProtected(entry) ||
-      icContains(entry.node, (node) => ["table","figure"].includes(node.tag) || mgHas(node,"terminal") || mgHas(node,"mg-grid"))) return null;
-  if (path === "-1") return null;
+  if (!element || element.closest("table,.terminal,.mg-grid") || !entry?.node || dbID(entry.node) || spProtected(entry) || path === "-1") return null;
+  const node = projectAt(projectModel(), path);
+  if (!node?.tag || icContains(node, (item) => ["table","td","th","figure","pre","code"].includes(item.tag) ||
+      mgHas(item,"terminal") || mgHas(item,"mg-grid"))) return null;
   const measurement = tpMeasure(element, path);
   const {x,y,w,h} = measurement.placement;
   if (w < .005 || h < .005 || w > 1 || h > 1 || x < -.001 || y < -.001 || x+w > 1.001 || y+h > 1.001) return null;
@@ -19,7 +20,9 @@ function canvasMovementSelection() {
   if (!entries.length || !projectPreviewNode) return { reason:"Select an object on the canvas." };
   if (ceLocked() || entries.some(spProtected)) return { reason:"Unlock the selected objects before moving them." };
   const slide = projectPreviewNode.querySelector(".slide");
-  const template = entries.length === 1 && canvasTemplateItem(spElement(slide,entries[0]), entries[0]);
+  const selected = vbSelected?.el;
+  const selectedPath = selected?.isConnected && gsEntryAt(selected)?.key === entries[0]?.key ? vbSelected.path : undefined;
+  const template = entries.length === 1 && canvasTemplateItem(selectedPath ? selected : spElement(slide,entries[0]), entries[0], selectedPath);
   if (template) return { template, rect:template.placement, keys };
   const media = entries.length === 1 && entries[0].media && !entries[0].media.canvas?.placement && entries[0].kind === "media" && entries[0];
   if (media) return { media, rect:ceDefaultRect(spElement(slide,media)), keys };
@@ -150,7 +153,7 @@ function canvasMountShortcuts() {
     if (!weEditing() || vbMode!=="edit" || event.button!==0 || event.shiftKey || weSpace || vbSession || ceLocked() ||
       event.target.closest("a,button,input,select,textarea,[contenteditable],.media-box,.db-block")) return;
     const entry = gsEntryAt(event.target);
-    const text = event.target.closest('[data-vb-kind="text"][data-vb-path]');
+    const text = event.target.closest('[data-vb-kind="text"][data-vb-path],[data-vb-kind="card"][data-vb-path]');
     const element = text || (entry && spElement(viewport.querySelector(".slide"),entry));
     const template = canvasTemplateItem(element,entry,text?.dataset.vbPath);
     if (!template) return;
@@ -203,7 +206,10 @@ function canvasMountShortcuts() {
     else if (event.shiftKey && !session && /^Digit[1-4]$/.test(event.code)) action=()=>canvasApplyCorner(Number(event.code.at(-1))-1);
     else if (!event.shiftKey && !session && settings.enabled!==false && !event.repeat) {
       if (key===(settings.lock||"l")) action=()=>canvasActionRow(/^(Unlock|Lock)/)?.action();
-      if (key===(settings.edit||"e")) action=()=>canvasActionRow(/^(Edit text|Edit table|Edit code|Configure widget|Replace media)/)?.action();
+      if (key===(settings.edit||"e")) action=()=>{
+        if (vbSelected?.kind==="text" && vbSelected.el.isConnected) vbStart(vbSelected);
+        else canvasActionRow(/^(Edit text|Edit table|Edit code|Configure widget|Replace media)/)?.action();
+      };
       if (key===(settings.move||"m")) action=canvasBeginMove;
     }
     if (action && spActiveKeys().length) {

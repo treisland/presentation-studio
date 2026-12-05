@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Select canvas content with one click. Double-click text or press E to edit.
+
 - Drag and nudge supported template content without a setup step. Reset restores the original template slot.
 - Add canvas shortcuts for edge alignment, corner placement, move mode, editing and object locks.
 - Review AI-generated code overflow and split snippets onto dedicated slides at a readable size.
@@ -460,11 +462,15 @@
 
 The entries below retain the earlier development milestones and numbering.
 
-## Unreleased — Editor workspace
+## Unreleased
+
+- Select canvas content with one click. Double-click text or press E to edit. — Editor workspace
 
 Added a three-column editor with a contextual inspector, sectioned lazy-rendered thumbnails, lock/hidden indicators, within-section drag reordering, block font-size controls, and a separate project settings dialog. Added Fit and 50–200% editor zoom, pointer-centered wheel zoom, keyboard shortcuts and Space/middle-button panning. Transient view state does not enter project data or playback. Existing editing, booth and legacy import flows remain supported.
 
-## Unreleased — Direct media editing and booth mode
+## Unreleased
+
+- Select canvas content with one click. Double-click text or press E to edit. — Direct media editing and booth mode
 
 Added preview file-drop zones, a draggable/keyboard-accessible placement grid for existing media, replacement, free placement, proportional resize, snapping, crop, keyboard nudges, multiple media objects, layering, captions, alternative text, hide/delete, and single-operation undo. Added object/slide/presentation design locks and protection against indirect section edits.
 

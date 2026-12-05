@@ -270,7 +270,8 @@ function vbStart(selection) {
   }
   vbEnd(false);
   vbSetSelection(selection);
-  if (selection.kind !== "text") return;
+  const entry = gsEntryAt(selection.el);
+  if (selection.kind !== "text" || ceLocked() || entry && spProtected(entry)) return;
   vbSession = selection;
   const el = selection.el;
   el.contentEditable = "true";
@@ -559,7 +560,7 @@ function vbAttach(root) {
       el.tabIndex = 0;
       el.setAttribute(
         "aria-label",
-        "Edit " +
+        "Select " +
           (kind === "text" ? n.tag : kind) +
           ": " +
           projectText(n).slice(0, 90),
@@ -619,23 +620,28 @@ function vbAttach(root) {
           event.preventDefault();
           return;
         }
-        const kind = el.dataset.vbKind;
-        if (kind !== "text" || event.target.closest("a,button,select"))
-          event.preventDefault();
+        if (vbSession?.el === el && !event.target.closest("a,button,select")) return;
+        event.preventDefault();
         event.stopPropagation();
-        vbStart({ el, path: el.dataset.vbPath, kind, slideID: model.id });
+        vbEnd(false);
+        vbSetSelection({ el, path: el.dataset.vbPath, kind: el.dataset.vbKind, slideID: model.id });
+        el.focus({ preventScroll: true });
+        vbSyncPanel();
       },
       true,
     );
-    root.addEventListener("focusin", (e) => {
-      const el = e.target.closest("[data-vb-path]");
-      if (el)
-        vbStart({
-          el,
-          path: el.dataset.vbPath,
-          kind: el.dataset.vbKind,
-          slideID: model.id,
-        });
+    root.addEventListener("dblclick", (event) => {
+      const el = event.target.closest('[data-vb-kind="text"][data-vb-path]');
+      if (!el || event.target.closest("a,button,select")) return;
+      event.preventDefault();
+      vbStart({ el, path: el.dataset.vbPath, kind: "text", slideID: model.id });
+    });
+    root.addEventListener("focusin", (event) => {
+      const el = event.target.closest("[data-vb-path]");
+      if (!el || vbSelected?.el === el) return;
+      vbEnd(false);
+      vbSetSelection({ el, path: el.dataset.vbPath, kind: el.dataset.vbKind, slideID: model.id });
+      vbSyncPanel();
     });
     root.addEventListener("input", (e) => {
       if (vbSession?.el.contains(e.target) || vbSession?.el === e.target)
@@ -735,7 +741,7 @@ function vbAttach(root) {
   $("vb-preview-mode").setAttribute("aria-pressed", vbMode === "preview");
   $("vb-mode-hint").textContent =
     vbMode === "edit"
-      ? "Drag to move. Click to edit text or select an object. Escape finishes editing."
+      ? "Click to select, drag to move, or double-click or press E to edit."
       : "Preview links, question navigation, copy controls, and muted video. Content is not editable.";
 }
 const vbPreview = projectPreview;

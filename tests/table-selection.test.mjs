@@ -72,7 +72,7 @@ test('template table Inspector keeps pending cell edits and clears context for a
   const {page,errors}=await openExample(browser,'template');try{
     const initial=await snapshot(page),slide=initial.state.slides.find(item=>item.template==='table');
     await page.locator('.fe-slide-button[data-slide-id="'+slide.id+'"]').click();
-    const cell=page.locator('#fe-preview tbody td').first();await cell.click();await cell.fill('Pending template cell');
+    const cell=page.locator('#fe-preview tbody td').first();await cell.dblclick();await cell.fill('Pending template cell');
     await page.locator('#ci-table-editor > summary').click();
     await page.locator('#ci-table-editor input').last().focus();await page.waitForTimeout(100);
     assert.equal(await page.locator('#tbl-toolbar').isVisible(),true);
@@ -91,7 +91,7 @@ test('panel cell edits repaint the canvas and survive returning to inline editin
   const {page,errors}=await openExample(browser,'template');try{
     const slide=(await snapshot(page)).state.slides.find(item=>item.template==='table');
     await page.locator('.fe-slide-button[data-slide-id="'+slide.id+'"]').click();
-    const cell=page.locator('#fe-preview tbody td').first();await cell.click();await cell.fill('Inline before panel');
+    const cell=page.locator('#fe-preview tbody td').first();await cell.dblclick();await cell.fill('Inline before panel');
     await page.locator('#ci-table-editor > summary').click();
     const field=page.getByRole('textbox',{name:'Row 1 column 1',exact:true});await field.fill('Panel value');await page.waitForTimeout(500);
     assert.equal(await cell.textContent(),'Panel value');assert.equal(await field.evaluate(el=>el===document.activeElement),true);
@@ -261,7 +261,7 @@ test('selecting another object exits group member editing instead of retaining s
 
 test('Tab and Shift+Tab retarget contextual column actions to the active cell',async()=>{
   const {page,errors,id}=await empty();try{
-    await insertTable(page,id,false);const first=page.locator('#fe-preview td').first();await first.click();await first.press('Tab');
+    await insertTable(page,id,false);const first=page.locator('#fe-preview td').first();await first.dblclick();await first.press('Tab');
     assert.match(await page.locator('#tbl-context').textContent(),/Row 1 · Column 2/);
     await page.locator('#fe-preview td[contenteditable=true]').press('Shift+Tab');assert.match(await page.locator('#tbl-context').textContent(),/Row 1 · Column 1/);
     await page.locator('#fe-preview td[contenteditable=true]').press('Tab');await page.locator('#tbl-action-column').selectOption('column-delete');

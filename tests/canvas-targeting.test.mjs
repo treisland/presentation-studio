@@ -46,7 +46,7 @@ test('selection alignment uses shared bounds, preserves group spacing, and rejec
 test('template text remains a real pointer target above floating media',async()=>{
  const {page,errors}=await openExample(browser,'template');try{
   await page.locator('#ce-zone').selectOption('floating',{force:true});await page.locator('#ce-file').setInputFiles({name:'neutral.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#286875"/></svg>')});
-  const text=page.locator('#fe-preview .media-original [data-vb-kind=text]').first();await text.click();assert.equal(await text.getAttribute('contenteditable'),'true');assert.deepEqual(errors,[]);
+  const text=page.locator('#fe-preview .media-original [data-vb-kind=text]').first();await text.click();assert.equal(await text.getAttribute('contenteditable'),null);await text.dblclick();assert.equal(await text.getAttribute('contenteditable'),'true');assert.deepEqual(errors,[]);
  }finally{await page.close();}
 });
 
@@ -64,6 +64,13 @@ test('dragging template text preserves its slot and corner shortcuts move the se
  try {
   const title=page.locator('#fe-preview h1[data-vb-path]').first();
   const before=(await snapshot(page)).state;
+  await title.click();
+  assert.equal(await title.getAttribute('contenteditable'),null);
+  await page.keyboard.press('e');
+  assert.equal(await title.getAttribute('contenteditable'),'true');
+  await page.keyboard.press('Escape');
+  await title.click();
+  assert.equal(await title.getAttribute('contenteditable'),null);
   const box=await title.boundingBox();
   await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5);
   await page.mouse.down();
