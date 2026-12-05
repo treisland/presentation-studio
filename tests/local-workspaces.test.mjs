@@ -113,7 +113,7 @@ test('traversal archives, decompression limits, future project versions and unsu
   const {page,errors}=await open();try{
     const traversal=new zipContext.JSZip();traversal.file('presentation.json',JSON.stringify(blank));traversal.file('assets/../secret.txt','untrusted');
     const expansion=new zipContext.JSZip();expansion.file('presentation.json',' '.repeat(21*1024*1024));
-    for(const [archive,expected] of [[traversal,/Unsafe ZIP entry/],[expansion,/expansion limit/]]) {
+    for(const [archive,expected] of [[traversal,/Unsafe ZIP entry/],[expansion,/presentation\.json exceeded the 20 MiB limit while unpacking/]]) {
       const bytes=await archive.generateAsync({type:'uint8array',compression:'DEFLATE'});
       const error=await page.evaluate(async bytes=>{
         try{await __lwTest.load(new File([new Uint8Array(bytes)],'bad.zip'));return 'accepted';}catch(e){return e.message;}

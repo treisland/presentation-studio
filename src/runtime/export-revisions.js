@@ -1,0 +1,316 @@
+function exportVisibleSlides() {
+  return projectState.sections.flatMap((section) =>
+    projectState.slides.filter((slide) => slide.group === section.id && studioEffectiveVisible(slide)),
+  );
+}
+function exportOmittedLinks(state, ids, remove = false) {
+  let count = 0;
+  for (const id of ids) {
+    for (const item of Object.values(state.design?.slides?.[id]?.objects || {})) {
+      if (item.action?.type !== "slide" || ids.has(item.action.slideId)) continue;
+      count++;
+      if (remove) delete item.action;
+    }
+  }
+  return count;
+}
+function exportFilterSlides(pack, selection) {
+  const state = pack.state;
+  const requested = new Set(selection);
+  state.slides = state.slides.filter((slide) => requested.has(slide.id));
+  if (!state.slides.length) throw new Error("Choose at least one visible slide.");
+  const ids = new Set(state.slides.map((slide) => slide.id));
+  const sections = new Set(state.slides.map((slide) => slide.group));
+  state.sections = state.sections.filter((section) => sections.has(section.id));
+  for (const loop of Object.values(state.loops)) loop.slideIds = loop.slideIds.filter((id) => ids.has(id));
+  for (const map of [state.media, state.mediaObjects, state.design?.slides, state.backgrounds?.slides, state.backgroundEffects?.slides]) {
+    for (const id of Object.keys(map || {})) if (!ids.has(id)) delete map[id];
+  }
+  if (state.audio) {
+    const scopedAudio = auPublicSettings(state.audio, ids);
+    if (scopedAudio) state.audio = scopedAudio;
+    else delete state.audio;
+  }
+  if (state.viewerDefaults?.holdingScreen?.kind === "slide" && !ids.has(state.viewerDefaults.holdingScreen.slideId))
+    state.viewerDefaults.holdingScreen = { kind: "builtin" };
+  exportOmittedLinks(state, ids, true);
+}
+function exportOpenSlides(selection = []) {
+  if (!weEditing()) return;
+  projectFlush();
+  const dialog = $("export-slide-scope");
+  const scope = $("export-slide-choice");
+  const initialProject = projectMeta.id;
+  const selected = new Set(selection);
+  scope.querySelector('[value="selected"]').disabled = !exportVisibleSlides().some((slide) => selected.has(slide.id));
+  scope.value = selection.length ? "selected" : "all";
+  const chosen = () => exportVisibleSlides().filter((slide) =>
+    scope.value === "all" || (scope.value === "current" ? slide.id === projectSelected : selected.has(slide.id)),
+  ).map((slide) => slide.id);
+  function paint() {
+    const ids = chosen();
+    const links = exportOmittedLinks(projectState, new Set(ids));
+    $("export-slide-summary").textContent = ids.length + " slide(s) will be exported." +
+      (links ? " " + links + " link(s) to omitted or hidden slides will be disabled." : "");
+    $("export-slide-download").disabled = !ids.length;
+  }
+  scope.onchange = paint;
+  $("export-slide-download").onclick = () => {
+    const ids = chosen();
+    if (!ids.length || !weEditing() || projectMeta.id !== initialProject) return;
+    dialog.close();
+    projectExport(true, ids);
+  };
+  paint();
+  dialog.showModal();
+}
+function revisionDialog(id, label, html) {
+  const dialog = document.createElement("dialog");
+  dialog.id = id;
+  dialog.className = "studio-dialog";
+  dialog.setAttribute("aria-label", label);
+  dialog.innerHTML = html;
+  dialog.addEventListener("keydown", (event) => event.stopPropagation());
+  dialog.addEventListener("cancel", (event) => event.stopPropagation());
+  $("full-editor").append(dialog);
+  return dialog;
+}
+async function revisionDigest(state) {
+  const result = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(state)));
+  return Array.from(new Uint8Array(result), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function revisionExport() {
+  const pack = projectPack();
+  const assets = new Map(mediaBlobs);
+  pack.revisionBase = { projectId: pack.meta.id, digest: await revisionDigest(pack.state) };
+  pack.checkpoints = [];
+  pack.history = { past: [], future: [] };
+  delete pack.state.startingState;
+  const bundle = lwInstructionZip();
+  bundle.file("editable-project.zip", await hubPackBlob(pack, assets));
+  bundle.file("REVISION.txt", "Update the native presentation.json in editable-project.zip using the instruction pack as a capabilities reference. Preserve project and existing slide IDs, asset paths and the revisionBase field. Return the complete updated native JSON or editable ZIP. If adding media, return an editable ZIP containing the new files. In Studio, open the original project and choose Revisions → Import as revision.");
+  mediaDownload(await bundle.generateAsync({ type: "blob" }), "studio-ai-revision.zip");
+}
+function revisionOutline(before, after) {
+  const ordered = (state) => state.sections.flatMap((section) => state.slides.filter((slide) => slide.group === section.id));
+  const positions = (state) => new Map(ordered(state).map((slide, index) => [slide.id, { slide, index }]));
+  const previous = positions(before);
+  const next = positions(after);
+  const rows = [];
+  for (const [id, entry] of next) {
+    const old = previous.get(id);
+    const comparable = (slide, state) => [slide, state.media[id], state.mediaObjects?.[id], state.design?.slides?.[id], state.audio?.slides?.[id], state.backgrounds?.slides?.[id], state.backgroundEffects?.slides?.[id]];
+    const changed = old && JSON.stringify(comparable(old.slide, before)) !== JSON.stringify(comparable(entry.slide, after));
+    const moved = old && old.index !== entry.index;
+    if (!old || changed || moved)
+      rows.push((!old ? "Added" : changed && moved ? "Changed and reordered" : changed ? "Changed" : "Reordered") + " · " + entry.slide.title);
+  }
+  for (const [id, entry] of previous) if (!next.has(id)) rows.push("Removed · " + entry.slide.title);
+  if (JSON.stringify(before.sections) !== JSON.stringify(after.sections)) rows.push("Section settings changed");
+  return rows;
+}
+function revisionCheckpoint(name, state, source) {
+  return { id: projectID("checkpoint"), name: name.slice(0, 200), state: projectCopy(state), source, created: new Date().toISOString() };
+}
+async function revisionPersist(pack, assets) {
+  clearTimeout(projectDraftTimer);
+  if (hubSaving) await hubSaving;
+  try { await hubPersist(pack, assets); }
+  catch (error) {
+    projectScheduleDraft();
+    throw error;
+  }
+}
+function revisionMount() {
+  const dialog = revisionDialog("studio-revisions", "Presentation revisions", `
+    <div class="studio-dialog-head"><h2>Revisions</h2><button id="revision-close">Close</button></div>
+    <p id="revision-project"></p>
+    <div class="fe-inline"><button id="revision-export">Export for AI revision</button>
+    <label>Import as revision <input id="revision-file" type="file" accept=".json,.zip"></label></div>
+    <p class="fe-hint">${lwZipHint} Revisions count toward the portable project budget.</p>
+    <p id="revision-status" role="status"></p>
+    <section id="revision-review" hidden><h3>Review revision</h3><p id="revision-base"></p>
+    <ul id="revision-outline"></ul><label>Revision name <input id="revision-name" maxlength="200"></label>
+    <label id="revision-confirm-row" hidden><input id="revision-confirm" type="checkbox"> Save this revision to the project shown above.</label>
+    <button id="revision-save">Save revision</button></section>
+    <h3>Revision history</h3><div id="revision-history"></div>`);
+  const controls = ["revision-export", "revision-file", "revision-save", "revision-close"].map($);
+  const status = $("revision-status");
+  const review = $("revision-review");
+  const history = $("revision-history");
+  let busy = false, candidate, epoch = 0;
+  function updateSave() {
+    $("revision-save").disabled = busy || !candidate || (!candidate.sameBase && !$("revision-confirm").checked);
+  }
+  async function run(action) {
+    if (busy || !weEditing()) return;
+    busy = true;
+    controls.forEach((button) => { button.disabled = true; });
+    history.inert = true;
+    try { await action(); }
+    catch (error) { status.textContent = error.name === "AbortError" ? "Import cancelled." : error.message; }
+    finally {
+      busy = false;
+      controls.forEach((button) => { button.disabled = false; });
+      history.inert = false;
+      updateSave();
+    }
+  }
+  function paint() {
+    $("revision-project").textContent = "Current project · " + projectMeta.name;
+    history.replaceChildren();
+    if (!projectCheckpoints.length) history.textContent = "No saved revisions.";
+    const current = JSON.stringify(projectState);
+    for (const item of projectCheckpoints.slice().reverse()) {
+      const row = document.createElement("details");
+      const title = document.createElement("summary");
+      const isCurrent = JSON.stringify(item.state) === current;
+      title.textContent = item.name + (isCurrent ? " · Current" : "") + " · " +
+        (item.source === "import" ? "Imported revision" : "Checkpoint") + " · " + new Date(item.created).toLocaleString();
+      const outline = document.createElement("ul");
+      row.addEventListener("toggle", () => {
+        if (!row.open || outline.children.length) return;
+        const changes = revisionOutline(projectState, item.state);
+        for (const entry of changes.length ? changes : ["No slide changes from the current version."]) {
+          const line = document.createElement("li");
+          line.textContent = entry;
+          outline.append(line);
+        }
+      });
+      const activate = componentButton("Make current", () => run(async () => {
+        const pack = projectPack();
+        if (ceViolates(pack.state, item.state)) throw new Error("Unlock protected content before restoring this revision.");
+        const assets = new Map(mediaBlobs);
+        pack.checkpoints = [...pack.checkpoints, revisionCheckpoint("Before restoring " + item.name, pack.state)].slice(-40);
+        pack.history.past = [...pack.history.past, pack.state].slice(-80);
+        pack.history.future = [];
+        pack.state = projectCopy(item.state);
+        pmCheckBudget(0, pack);
+        await revisionPersist(pack, assets);
+        projectCheckpoints = pack.checkpoints;
+        projectPast = pack.history.past;
+        projectFuture = [];
+        projectState = pack.state;
+        projectBaseline = projectCopy(projectState);
+        projectModified();
+        projectRender(true);
+        paint();
+        status.textContent = "Revision is current. The previous version was saved as a checkpoint.";
+      }));
+      activate.disabled = isCurrent;
+      const copy = componentButton("Restore as copy", () => run(async () => {
+        const pack = projectPack();
+        pack.state = projectCopy(item.state);
+        pack.meta.id = projectID("project");
+        pack.meta.name = (projectMeta.name + " · " + item.name).slice(0, 200);
+        pack.state.projectName = pack.meta.name;
+        pack.checkpoints = [];
+        pack.history = { past: [], future: [] };
+        await hubPersist(pack, new Map(mediaBlobs));
+        status.textContent = "Restored as a separate project. Open it from Recent presentations.";
+      }));
+      row.append(title, outline, activate, copy);
+      history.append(row);
+    }
+  }
+  $("revision-close").onclick = () => dialog.close();
+  dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
+  dialog.addEventListener("close", () => { epoch++; candidate = null; review.hidden = true; });
+  $("revision-confirm").onchange = updateSave;
+  $("revision-export").onclick = () => run(async () => {
+    await revisionExport();
+    status.textContent = "AI revision package download started.";
+  });
+  $("revision-file").onchange = (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    run(async () => {
+      const session = ++epoch;
+      const current = projectPack();
+      const currentAssets = new Map(mediaBlobs);
+      candidate = null;
+      review.hidden = true;
+      status.textContent = "Validating revision…";
+      const loaded = await lwLoad(file, { revisionAssets: currentAssets, cancelled: () => session !== epoch });
+      const base = loaded.revisionBase;
+      const sameProject = base?.projectId === current.meta.id;
+      const sameBase = sameProject && base.digest === await revisionDigest(current.state);
+      for (const [path, blob] of loaded.assets) {
+        const existing = currentAssets.get(path);
+        if (existing && existing !== blob && (existing.size !== blob.size || await pmHash(existing) !== await pmHash(blob)))
+          throw new Error("This import replaces existing media at " + path + ". Ask the agent to give changed media a new asset path.");
+      }
+      if (session !== epoch || current.meta.id !== projectMeta.id) return;
+      const state = loaded.pack.state;
+      state.projectName = current.state.projectName;
+      if (!state.startingState && current.state.startingState) state.startingState = projectCopy(current.state.startingState);
+      candidate = { state, assets: loaded.assets, sameBase, projectId: current.meta.id, digest: await revisionDigest(current.state) };
+      $("revision-base").textContent = sameBase ? "Based on the current version." :
+        sameProject ? "Based on an earlier version of this project. Saving keeps it separate from the current version." :
+          "The base project is unknown or differs from the current project. Confirm the destination before saving.";
+      $("revision-confirm-row").hidden = sameBase;
+      $("revision-confirm").checked = false;
+      $("revision-name").value = file.name.replace(/\.(json|zip)$/i, "").slice(0, 200);
+      const outline = $("revision-outline");
+      outline.replaceChildren();
+      for (const summary of revisionOutline(current.state, state)) {
+        const row = document.createElement("li");
+        row.textContent = summary;
+        outline.append(row);
+      }
+      if (!outline.children.length) outline.textContent = "No slide changes detected.";
+      review.hidden = false;
+      status.textContent = "Validated. Review the changes before saving.";
+    });
+  };
+  $("revision-save").onclick = () => run(async () => {
+    if (!candidate || candidate.projectId !== projectMeta.id || !candidate.sameBase && !$("revision-confirm").checked) return;
+    const pack = projectPack();
+    if (candidate.digest !== await revisionDigest(pack.state)) throw new Error("The current version changed during review. Import the file again to refresh the comparison.");
+    const assets = new Map([...mediaBlobs, ...candidate.assets]);
+    const name = $("revision-name").value.trim() || "Imported revision";
+    pack.checkpoints = [...pack.checkpoints, revisionCheckpoint(name, candidate.state, "import")].slice(-40);
+    // A newly imported revision can introduce a format feature used only by its checkpoint.
+    pack.schemaVersion = Math.max(pack.schemaVersion, pmHas(pack) ? 6 : auHas(pack) ? 5 : cbHasSettings(pack) ? 4 : bgHasSettings(pack) ? 3 : 2);
+    const size = new TextEncoder().encode(JSON.stringify(pack)).length +
+      [...projectReferenced(pack)].reduce((total, path) => total + (assets.get(path)?.size || 0), 0);
+    if (size > pmBudget) throw new Error("This revision exceeds the 95 MiB portable project budget.");
+    await revisionPersist(pack, assets);
+    for (const [path, blob] of candidate.assets) if (!mediaBlobs.has(path)) mediaRemember(path, blob);
+    projectCheckpoints = pack.checkpoints;
+    projectModified();
+    projectRecoveryList();
+    candidate = null;
+    review.hidden = true;
+    paint();
+    status.textContent = "Revision saved. Choose Make current to open it in this project.";
+  });
+  return () => {
+    if (!weEditing()) return;
+    projectFlush();
+    paint();
+    status.textContent = "";
+    dialog.showModal();
+  };
+}
+const revisionInit = projectInit;
+projectInit = function (...args) {
+  const result = revisionInit(...args);
+  if (projectPlayback) return result;
+  const scope = revisionDialog("export-slide-scope", "Export Playback ZIP", `
+    <h2>Export Playback ZIP</h2><label>Slides <select id="export-slide-choice">
+    <option value="all">All visible slides</option><option value="current">Current slide</option>
+    <option value="selected">Selected slides</option></select></label>
+    <p id="export-slide-summary" role="status"></p>
+    <button id="export-slide-download">Download Playback ZIP</button><button id="export-slide-close">Cancel</button>`);
+  $("export-slide-close").onclick = () => scope.close();
+  const menu = $("hub-export-menu").querySelector(".hub-menu-items");
+  const scoped = componentButton("Playback ZIP options…", () => exportOpenSlides());
+  scoped.setAttribute("role", "menuitem");
+  menu.append(scoped);
+  const revisions = componentButton("Revisions…", revisionMount());
+  revisions.setAttribute("role", "menuitem");
+  $("hub-project-menu").querySelector(":scope > .hub-menu-items").append(revisions);
+  return result;
+};

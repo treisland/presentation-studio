@@ -591,6 +591,7 @@
           name: String(c.name || "Checkpoint").slice(0, 200),
           created: String(c.created || ""),
           state: projectValidateState(c.state),
+          ...(c.source === "import" ? { source: "import" } : {}),
         })),
       history: {
         past: (raw.history?.past || []).slice(-80).map(projectValidateState),
@@ -1854,11 +1855,12 @@
           "<\/script>",
       );
   }
-  async function projectExport(playback = false) {
+  async function projectExport(playback = false, selection = null) {
     if (projectPlayback || mediaExporting) return;
     projectFlush();
-    const pack = projectPack(playback),
-      refs = [...projectReferenced(pack)],
+    const pack = projectPack(playback);
+    if (playback && selection) exportFilterSlides(pack, selection);
+    const refs = [...projectReferenced(pack)],
       missing = refs.filter((asset) => !mediaBlobs.has(asset));
     if (playback) {
       for (const section of pack.state.sections) section.endBehavior ??= "advance";

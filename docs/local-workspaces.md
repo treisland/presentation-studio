@@ -47,3 +47,21 @@ Unbundled developer source tools/folder-picker-probe.html remains for future res
 - Reload and exercise browser recovery separately from ZIP restoration. Confirm keyboard and screen-reader behavior; record exact versions/results.
 
 Automated tests do not establish manual accessibility or LLM output quality. Feature acceptance passed. Release gates and publication are tracked separately in the 0.7.0-rc.1 validation record.
+
+## Revise a deck with an AI agent
+
+Open **File → Revisions → Export for AI revision**. The download includes the
+AI Instruction Pack, a portable editable project, and revision guidance.
+Preserve existing slide IDs and the `revisionBase` field when editing native
+project JSON. Return the complete JSON or an editable ZIP that includes any
+new media. Give changed media a new asset path so older revisions retain
+their originals.
+
+In the original project, open **File → Revisions → Import as revision**.
+Check the base and the slide change list, name the revision, and save it.
+**Make current** creates a checkpoint of the previous version.
+**Restore as copy** puts an independent copy in Recent presentations.
+
+ZIP imports allow a 100 MiB input file and 200 MiB of unpacked project contents.
+Project Media shows the separate 95 MiB portable project budget, which includes
+revisions, retained originals and recovery history.

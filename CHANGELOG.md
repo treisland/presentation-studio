@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Show the existing ZIP file and expansion limits before import and distinguish size errors from cancellation.
+- Export the current slide or a Slide Sorter selection as an offline Playback ZIP.
+- Export an AI revision package and review an updated project as a named revision before making it current.
+
 - Playback ZIPs start at the first visible section and play all visible slides in order by default. Set a section to loop explicitly if needed, or use Next section during playback.
 - Reorder a deck in the expanded Slide Sorter and move selected slides together within or between sections.
 - Drag free blocks and unlocked images directly from their body in Edit blocks mode.

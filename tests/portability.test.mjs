@@ -276,3 +276,72 @@ test("a playback ZIP reaches all 50 slides across sections despite a legacy five
     await page.close();
   }
 });
+
+test("Slide Sorter exports only the selected visible slides in section order", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  try {
+    await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
+    await page.locator("#open-full-editor").click();
+    await page.locator("#we-sorter-open").click();
+    const cards = page.locator(".we-sorter-card");
+    const first = await cards.first().getAttribute("data-slide-id");
+    const last = await cards.last().getAttribute("data-slide-id");
+    await cards.last().locator("input").check();
+    await cards.first().locator("input").check();
+    await page.locator("#we-sorter-export").click();
+    assert.match(await page.locator("#export-slide-summary").textContent(), /^2 slide/);
+    const downloaded = page.waitForEvent("download");
+    await page.locator("#export-slide-download").click();
+    const destination = resolve(root, "test-results", "scoped-playback");
+    const pack = await unpack(await (await downloaded).path(), destination);
+    assert.deepEqual(pack.state.slides.map((slide) => slide.id), [first, last]);
+    const reopened = await browser.newPage();
+    try {
+      await reopened.goto("file://" + resolve(destination, "index.html"));
+      assert.equal(await reopened.locator("#stage .slide.active").getAttribute("data-media-id"), first);
+      await reopened.locator("#vf-next-section").click();
+      assert.equal(await reopened.locator("#stage .slide.active").getAttribute("data-media-id"), last);
+    } finally {
+      await reopened.close();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("AI revision export and import preserve the project and checkpoint the previous version", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  const downloadZip = async (download) => sandbox.JSZip.loadAsync(new Uint8Array(await readFile(await (await download).path())));
+  try {
+    await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
+    await page.locator("#open-full-editor").click();
+    await page.locator("#hub-project-menu > summary").click();
+    await page.getByRole("menuitem", { name: "Revisions…" }).click();
+    const exported = page.waitForEvent("download");
+    await page.locator("#revision-export").click();
+    const bundle = await downloadZip(exported);
+    const archive = await sandbox.JSZip.loadAsync(await bundle.file("editable-project.zip").async("uint8array"));
+    const pack = JSON.parse(await archive.file("presentation.json").async("string"));
+    const title = pack.state.slides[0].title;
+    assert.equal(pack.revisionBase.projectId, pack.meta.id);
+    pack.state.slides[0].title = "Updated by an agent";
+    await page.locator("#revision-file").setInputFiles({
+      name: "Agent proposal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)),
+    });
+    await page.locator("#revision-review").waitFor({ state: "visible" });
+    assert.match(await page.locator("#revision-base").textContent(), /current version/);
+    assert.match(await page.locator("#revision-outline").textContent(), /Changed · Updated by an agent/);
+    await page.locator("#revision-save").click();
+    await page.locator("#revision-history summary").first().waitFor();
+    const read = () => page.evaluate(() => window.presentationStudioEditing.read());
+    assert.equal((await read()).state.slides[0].title, title);
+    await page.locator("#revision-history summary").first().click();
+    await page.getByRole("button", { name: "Make current", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision is current"));
+    assert.equal((await read()).projectId, pack.meta.id);
+    assert.equal((await read()).state.slides[0].title, "Updated by an agent");
+    assert.match(await page.locator("#revision-history").textContent(), /Before restoring Agent proposal/);
+  } finally {
+    await page.close();
+  }
+});

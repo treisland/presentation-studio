@@ -425,7 +425,7 @@ function weMountSorter() {
   dialog.innerHTML = `<div class="studio-dialog-head"><h2 id="we-sorter-title">Slide Sorter</h2><button id="we-sorter-close">Close</button></div>
     <p>Select slides with their checkboxes, then drag a selected thumbnail or choose a destination.</p>
     <div class="fe-inline"><label>Destination <select id="we-sorter-destination"></select></label>
-    <button id="we-sorter-before">Move before</button><button id="we-sorter-after">Move after</button></div>
+    <button id="we-sorter-export">Export selected slides…</button><button id="we-sorter-before">Move before</button><button id="we-sorter-after">Move after</button></div>
     <p id="we-sorter-status" role="status"></p><div id="we-sorter-grid"></div>`;
   $("full-editor").append(dialog);
   const grid = $("we-sorter-grid");
@@ -446,6 +446,7 @@ function weMountSorter() {
     frame = requestAnimationFrame(scrollGrid);
   }
   function updateControls() {
+    $("we-sorter-export").disabled = !exportVisibleSlides().some((slide) => selected.has(slide.id));
     const target = destination.value;
     $("we-sorter-before").disabled = $("we-sorter-after").disabled =
       !selected.size || !target || selected.has(target);
@@ -512,6 +513,7 @@ function weMountSorter() {
       destination.value = previousTarget;
     updateControls();
   }
+  $("we-sorter-export").onclick = () => exportOpenSlides([...selected]);
   destination.onchange = updateControls;
   $("we-sorter-before").onclick = () => move([...selected], destination.value, false);
   $("we-sorter-after").onclick = () => move([...selected], destination.value, true);

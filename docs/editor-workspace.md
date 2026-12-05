@@ -63,3 +63,10 @@ Zoom, pan, selection and section folding are transient editor view state. They a
 ## Compatibility
 
 Older editable ZIPs and JSON files open through the same validator, preserving content, themes, media, notes, locks and reset baselines. Exports keep their existing schema. There is no migration or automatic layout conversion for this workspace enhancement.
+
+### Export a slide selection
+
+Choose **File → Export → Playback ZIP options** for the current slide or all
+visible slides. In **Slide Sorter**, check the slides you want and choose
+**Export selected slides**. Review the count and any links to omitted slides.
+The exported ZIP retains deck order and disables links to omitted slides.
