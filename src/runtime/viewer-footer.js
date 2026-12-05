@@ -91,6 +91,8 @@ function vfMount() {
   const nextSection = document.createElement('button');
   nextSection.id = 'vf-next-section';
   nextSection.textContent = 'Next section';
+  nextSection.title = 'Next section (Shift+N)';
+  nextSection.setAttribute('aria-keyshortcuts','Shift+N');
   nextSection.onclick = () => {
     hubMenusClose();
     advanceSection();

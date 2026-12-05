@@ -89,9 +89,11 @@ editingRegisterOperation('component.arrange', (state, operation) => {
   const units=componentUnits(targets),alignTo=operation.alignTo??'slide';
   if(!['slide','selection'].includes(alignTo))editingFail('INVALID','Choose Slide or Selection alignment.');
   if(alignTo==='selection'&&units.length<2)editingFail('INVALID','Select at least two independent objects or groups.');
-  const bounds=alignTo==='slide'?{x:0,y:0,w:1,h:1}:gsBounds(targets);
+  const margin=operation.inset===true?.04:0;
+  const bounds=alignTo==='slide'?{x:margin,y:margin,w:1-2*margin,h:1-2*margin}:gsBounds(targets);
   for(const unit of units){
     const rect={...unit.rect};if(operation.action==='left')rect.x=bounds.x;if(operation.action==='center')rect.x=bounds.x+(bounds.w-rect.w)/2;if(operation.action==='right')rect.x=bounds.x+bounds.w-rect.w;if(operation.action==='top')rect.y=bounds.y;if(operation.action==='middle')rect.y=bounds.y+(bounds.h-rect.h)/2;if(operation.action==='bottom')rect.y=bounds.y+bounds.h-rect.h;
+    if(alignTo==='slide'){rect.x=Math.max(0,Math.min(1-rect.w,rect.x));rect.y=Math.max(0,Math.min(1-rect.h,rect.y));}
     for(const entry of unit.entries){const original=componentRect(entry);componentPlace(entry,{...original,x:original.x+rect.x-unit.rect.x,y:original.y+rect.y-unit.rect.y});}
   }
 });

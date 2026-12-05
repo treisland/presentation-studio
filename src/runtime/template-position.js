@@ -1,4 +1,4 @@
-// Conversion is explicit. An empty measured placeholder preserves the source layout.
+// Conversion preserves the template slot. An empty measured placeholder preserves the source layout.
 function tpNode(slide,path){if(typeof path!=='string'||!/^\d+(?:\.children\.\d+)*$/.test(path))editingFail('INVALID','Select template content.');return projectAt(slide,path);}
 function tpParent(slide,path){const parts=path.split('.'),index=Number(parts.pop());return{parent:parts.reduce((node,key)=>node[key],slide.tree),index};}
 function tpAnchor(slide,record){return projectFind(slide,node=>mgHas(node,record.anchor)&&mgHas(node,'tp-placeholder'))[0];}
@@ -45,13 +45,34 @@ projectDOM=function(node){const element=tpDOM(node);if(element.nodeType===1){con
 const tpAfter=editingAfterOperation;
 editingAfterOperation=function(state,op,created){tpAfter(state,op,created);if(op.type!=='template.customize')for(const key of created){const meta=spData(state,op.slideId).objects[key];if(meta)delete meta.templatePosition;}if(op.type==='layout.apply'){const slide=state.slides.find(slide=>slide.id===op.slideId);for(const entry of spEntries(slide,state))if(entry.meta.templatePosition){delete entry.meta.templatePosition;projectWalk([entry.node],node=>{if(node.tag){node.attrs??={};node.attrs.class=(node.attrs.class||'').replace(/\b(editor-title|lc-slot-[\w-]+)\b/g,'')+' editor-body';}});}}};
 function tpSelection(){const context=icSelection(),inline=vbSelected?.path;const keys=spActiveKeys(),entry=spEntries().find(item=>keys.includes(item.key));return{entry,path:inline||entry?.node&&String(projectModel().tree.indexOf(entry.node)),context};}
-function tpCustomize(){const {path,entry}=tpSelection();vbEnd(false);projectFlush();const element=[...projectPreviewNode.querySelectorAll('[data-vb-path]')].find(element=>element.dataset.vbPath===path)||(!path?.includes('.children.')&&entry?spElement(projectPreviewNode.querySelector('.slide'),entry):null);if(!element){projectMessage('Select template text or a section on the canvas or in Layers.');return;}const slide=element.closest('.slide'),bounds=slide.getBoundingClientRect(),box=element.getBoundingClientRect(),style=getComputedStyle(element),scale=projectPreviewNode.getBoundingClientRect().width/1920;
-  const result=componentRun({type:'template.customize',path,placement:{x:(box.left-bounds.left)/bounds.width,y:(box.top-bounds.top)/bounds.height,w:box.width/bounds.width,h:box.height/bounds.height},width:box.width/scale,height:box.height/scale,display:['flex','grid','inline-block'].includes(style.display)?style.display:'block',padding:['Top','Right','Bottom','Left'].map(side=>parseFloat(style['padding'+side])||0)});if(result.ok&&result.created[0])spSelect(result.created[0]);
+function tpMeasure(element, path) {
+  const bounds = element.closest('.slide').getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  return {
+    type: 'template.customize', path,
+    placement: { x:(box.left-bounds.left)/bounds.width, y:(box.top-bounds.top)/bounds.height, w:box.width/bounds.width, h:box.height/bounds.height },
+    width:element.offsetWidth, height:element.offsetHeight,
+    display:['flex','grid','inline-block'].includes(style.display)?style.display:'block',
+    padding:['Top','Right','Bottom','Left'].map(side=>parseFloat(style['padding'+side])||0),
+  };
+}
+function tpMove(measurement, placement = measurement.placement) {
+  const result = componentRun({ ...measurement, placement });
+  if (result.ok && result.created[0]) spSelect(result.created[0]);
+  return result;
+}
+function tpCustomize(){
+  const {path,entry}=tpSelection();
+  vbEnd(false);projectFlush();
+  const element=[...projectPreviewNode.querySelectorAll('[data-vb-path]')].find(element=>element.dataset.vbPath===path)||(!path?.includes('.children.')&&entry?spElement(projectPreviewNode.querySelector('.slide'),entry):null);
+  if(!element){projectMessage('Select template text or a section on the canvas or in Layers.');return;}
+  tpMove(tpMeasure(element,path));
 }
 function tpPanel(){if(!$('tp-panel')||!projectReady)return;const {entry,path,context}=tpSelection(),custom=entry?.meta.templatePosition,locked=context.locked||!!entry&&spProtected(entry);const template=entry?.node&&!dbID(entry.node),structured=template&&icContains(entry.node,node=>mgHas(node,'mg-grid')||node.tag==='table'||mgHas(node,'terminal')),valid=template&&!structured&&context.selected.length===1;
   if($('tp-layout-note'))$('tp-layout-note').hidden=!spEntries().some(entry=>entry.meta.templatePosition);
   $('tp-panel').hidden=!custom&&!template;
-  const explanation=context.selected.length>1?'Select one template item to enable free positioning.':structured?'This structured item follows its layout. Use Content for table, code or grid settings; media uses Arrange → Change placement. Free positioning is unavailable here.':'Template-managed position. Enable free positioning to move this item independently of its layout.';
+  const explanation=context.selected.length>1?'Select one template item to enable free positioning.':structured?'This structured item follows its layout. Use Content for table, code or grid settings; media uses Arrange → Change placement. Free positioning is unavailable here.':'Drag or use arrow keys to move this item independently of its layout. Reset to template position restores the original layout.';
   $('tp-status').textContent=(custom?'Free positioning · content remains editable. Reset to template position restores its layout.':explanation)+(locked?' Unlock the item or presentation before changing its position.':'');
   $('tp-customize').hidden=!!custom||!valid;$('tp-reset').hidden=!custom;$('tp-customize').disabled=locked||!path||!valid;$('tp-reset').disabled=locked||!custom||!tpAnchor(projectModel(),custom);
 }

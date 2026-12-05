@@ -58,3 +58,61 @@ test('Layers checkboxes retarget Inspector even when starting from slide setting
   assert.match(await page.locator('#wp-selection-title').textContent(),/Multiple objects/);assert.deepEqual(errors,[]);
  }finally{await page.close();}
 });
+
+test('dragging template text preserves its slot and corner shortcuts move the selection',async()=>{
+ const {page,errors}=await openExample(browser,'template');
+ try {
+  const title=page.locator('#fe-preview h1[data-vb-path]').first();
+  const before=(await snapshot(page)).state;
+  const box=await title.boundingBox();
+  await page.mouse.move(box.x+box.width*.45,box.y+box.height*.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.45+30,box.y+box.height*.5+20,{steps:6});
+  await page.mouse.up();
+  const element=page.locator('#fe-preview h1.db-template');
+  assert.equal(await element.count(),1);
+  assert.equal(await page.locator('#fe-preview .tp-placeholder').count(),1);
+  await page.locator('#fe-preview').focus();
+  await page.keyboard.press('Shift+Digit2');
+  assert.equal(await element.evaluate(node=>Number.parseFloat(node.style.top)),4);
+  await page.locator('#fe-undo').click();
+  await page.locator('#fe-undo').click();
+  assert.deepEqual((await snapshot(page)).state,before);
+  assert.deepEqual(errors,[]);
+ } finally {await page.close();}
+});
+
+test('canvas move mode cancels or commits once and lock prevents nudging',async()=>{
+ const {page,errors}=await openExample(browser,'portfolio-demo');
+ try {
+  const {key}=await libraryBlock(page,'rectangle');
+  const block=page.locator('#fe-preview .'+key);
+  await block.click({position:{x:8,y:8}});
+  const canvas=page.locator('#fe-preview');
+  await canvas.focus();
+  const read=async()=> (await snapshot(page)).state;
+  const before=await read();
+  await page.keyboard.press('m');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await read(),before);
+  await page.keyboard.press('m');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.notDeepEqual(await read(),before);
+  await page.locator('#fe-undo').click();
+  assert.deepEqual(await read(),before);
+  await block.click({position:{x:8,y:8}});
+  await canvas.focus();
+  await page.keyboard.press('l');
+  const locked=await read();
+  assert.equal(locked.design.slides[locked.slides[0].id].objects[key].locked,true);
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await read(),locked);
+  await page.keyboard.press('l');
+  const unlocked=await read();
+  assert.equal(!!unlocked.design.slides[unlocked.slides[0].id].objects[key].locked,false);
+  assert.deepEqual(errors,[]);
+ } finally {await page.close();}
+});

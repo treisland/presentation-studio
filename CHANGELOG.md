@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Drag and nudge supported template content without a setup step. Reset restores the original template slot.
+- Add canvas shortcuts for edge alignment, corner placement, move mode, editing and object locks.
+- Review AI-generated code overflow and split snippets onto dedicated slides at a readable size.
+
 - Show the existing ZIP file and expansion limits before import and distinguish size errors from cancellation.
 - Export the current slide or a Slide Sorter selection as an offline Playback ZIP.
 - Export an AI revision package and review an updated project as a named revision before making it current.

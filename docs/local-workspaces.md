@@ -65,3 +65,10 @@ Check the base and the slide change list, name the revision, and save it.
 ZIP imports allow a 100 MiB input file and 200 MiB of unpacked project contents.
 Project Media shows the separate 95 MiB portable project budget, which includes
 revisions, retained originals and recovery history.
+
+## Code that fits a slide
+
+Prefer short, readable excerpts and split lengthy snippets at line boundaries.
+Avoid long unbroken lines where possible. In Studio's AI import review, inspect
+code overflow and use **Fit code on dedicated slides** when needed. Visual line
+wrapping preserves the original copyable code.

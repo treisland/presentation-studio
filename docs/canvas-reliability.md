@@ -143,3 +143,20 @@ Maintainer testing passed and release sign-off is recorded in #305. Individual
 physical device/browser/screen-reader details were not supplied, so no expanded
 certification is claimed. Stage PRs #300–#303 were superseded by #304; release
 integration proceeds through the explicit beta preparation #306.
+
+## Move and align with the keyboard
+
+Focus the slide canvas and select an object. Drag supported template content
+directly or nudge it with the arrow keys. Shift+Arrow moves farther. Undo
+reverses the move and **Reset to template position** restores its layout slot.
+Tables, code and grids use their dedicated controls.
+
+Shift+W/A/S/D aligns top, left, bottom and right. The **Align to** setting
+chooses the slide or the selection bounds. **Arrange → Move to corner** previews
+and places the selection. Shift+1–4 moves directly in reading order.
+The corner command preserves spacing between selected objects.
+
+M starts move mode. Arrow keys adjust the preview, Enter applies it, and Escape
+cancels. L toggles the selected object's lock, and E opens its content.
+View, disable or rebind those single-letter shortcuts in **Help → Keyboard &
+menu help**. In playback, Shift+N advances to the next section.

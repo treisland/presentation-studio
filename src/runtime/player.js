@@ -461,7 +461,8 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     let key = e.key.toLowerCase();
     if ([" ", "arrowright", "arrowleft", "home", "end"].includes(key))
       e.preventDefault();
-    if (key === " ") setPlaying(!playing);
+    if (key === "n" && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); advanceSection(); }
+    else if (key === " ") setPlaying(!playing);
     else if (key === "arrowright") advanceSlide();
     else if (key === "arrowleft") show(index - 1);
     else if (key === "home") show(0);

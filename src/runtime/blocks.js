@@ -735,7 +735,7 @@ function vbAttach(root) {
   $("vb-preview-mode").setAttribute("aria-pressed", vbMode === "preview");
   $("vb-mode-hint").textContent =
     vbMode === "edit"
-      ? "Click text, a card, a table cell, or media. Escape finishes editing."
+      ? "Drag to move. Click to edit text or select an object. Escape finishes editing."
       : "Preview links, question navigation, copy controls, and muted video. Content is not editable.";
 }
 const vbPreview = projectPreview;
