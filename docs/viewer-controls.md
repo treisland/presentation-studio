@@ -1,5 +1,7 @@
 # Presentation controls
 
+Use **Next section** to jump to the first slide of the following visible, nonempty section, including while the current section is looping. In **Presentation settings → Sections**, choose **Advance to next section** or **Loop this section**. At the end of the last advancing section, automatic playback ends. New playback ZIPs start at the first visible section and use linear playback for sections without an explicit policy. Existing editable projects retain their prior playback behavior until you choose a policy.
+
 The viewer uses one viewport footer: slide title and Sections/Slides navigation,
 Previous/Play/Next, slide count, Fullscreen, Edit and More. The animated blue line above it shows time elapsed on the current slide, matching
 the previous release. It freezes when paused and resets on slide changes. The

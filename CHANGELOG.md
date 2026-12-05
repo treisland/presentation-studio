@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Playback ZIPs start at the first visible section and play all visible slides in order by default. Set a section to loop explicitly if needed, or use Next section during playback.
+- Reorder a deck in the expanded Slide Sorter and move selected slides together within or between sections.
+- Drag free blocks and unlocked images directly from their body in Edit blocks mode.
+- Download the AI Instruction Pack directly from the editor header.
+
 ## 0.20.0 — 2026-11-16
 
 - Promote the maintainer-accepted media authoring and canvas reliability runtime to production after beta/RC validation, with explicit dense-deck latency and compatibility limits.

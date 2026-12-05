@@ -578,3 +578,28 @@ test('completed actions retain navigator keyboard focus and nonzero scroll posit
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
+
+test("Slide Sorter moves a selected pair across sections and Undo restores the original order", async () => {
+  const { p, context, errors } = await setup();
+  try {
+    const original = (await pack(p)).state;
+    const ordered = original.sections.flatMap((section) => original.slides.filter((slide) => slide.group === section.id));
+    const moved = ordered.slice(0, 2).map((slide) => slide.id);
+    await p.locator("#we-sorter-open").click();
+    await p.locator("#we-sorter .we-thumbnail").first().locator(".we-thumb-canvas").waitFor({ state: "attached" });
+    for (const id of moved) await p.locator(`.we-sorter-card[data-slide-id="${id}"] input`).check();
+    await p.locator("#we-sorter-destination").selectOption(ordered.at(-1).id);
+    await p.locator("#we-sorter-after").click();
+    assert.equal(await p.locator("#we-sorter-status").textContent(), "Moved 2 slides.");
+    await p.keyboard.press("Escape");
+    assert.equal(await p.locator("#full-editor").evaluate((element) => element.open), true);
+    const reordered = (await pack(p)).state;
+    const destination = reordered.slides.filter((slide) => slide.group === ordered.at(-1).group);
+    assert.deepEqual(destination.slice(-3).map((slide) => slide.id), [ordered.at(-1).id, ...moved]);
+    await p.locator("#fe-undo").click();
+    assert.deepEqual((await pack(p)).state, original);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

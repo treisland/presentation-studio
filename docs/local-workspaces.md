@@ -1,5 +1,7 @@
 # 0.7.0 — Portable AI authoring, import/export and recovery
 
+Use **AI Instruction Pack** in the editor header for a direct ZIP download. The import and review tools are still available under **AI presentations**.
+
 Approved revised scope: #119, milestone 0.7.0, merged PR #118. Initial #115/#116 is merged; this revision defers live filesystem access. Feature review passed; separate 0.7.0-rc.1 release preparation is tracked in #120. Direct providers, MCP, containers and collaboration remain outside scope.
 
 ## Supported workflow

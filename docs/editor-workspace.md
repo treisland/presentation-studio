@@ -1,5 +1,7 @@
 # Editor workspace
 
+Open **Slide Sorter** from the Slides panel to see an expanded thumbnail grid. Drag an unlocked slide before or after a thumbnail, including across sections. Use checkboxes to select multiple slides and move them together. You can also choose a destination and use **Move before** or **Move after**. Use Undo to restore the prior order.
+
 Slide navigator thumbnails show the last completed edit rather than updating on every keystroke. The main canvas and browser recovery continue updating normally. Leaving an item, finishing editing, switching slides or completing an action (including Undo/Redo) refreshes the snapshot. Moving between the same item's canvas text and Inspector controls keeps the editing session together. Ordinary edits retain the existing cards and navigator scroll/focus; card titles reserve two lines, with the full title available as a tooltip. Snapshot caches are temporary view state and are not saved in projects or exports.
 
 For multiple images/videos in adjustable cells, see [Media Grid](media-grid.md).

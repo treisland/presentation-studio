@@ -213,7 +213,7 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     document.body.classList.toggle("paused", !playing);
     mediaPlayCurrent();
   }
-  function switchDeck(target = "qa", toggle = true) {
+  function switchDeck(target = "qa", toggle = true, resume, startIndex) {
     if (!decks[target]?.length) return;
     if (toggle && target === deck) target = lastLoop;
     memory[deck] = { index, playing };
@@ -221,8 +221,8 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     deck = target;
     if (projectIsLoop(deck)) lastLoop = deck;
     slides = decks[deck];
-    index = memory[deck].index;
-    setPlaying(projectIsLoop(deck) ? memory[deck].playing : false);
+    index = startIndex ?? memory[deck].index;
+    setPlaying(resume ?? (projectIsLoop(deck) ? memory[deck].playing : false));
     elapsed = 0;
     for (const [id, label] of [
       ["qa", "Customer Q&A"],
@@ -302,6 +302,31 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     render();
     progress();
   }
+  function nextSectionID() {
+    const sections = projectState.sections || [];
+    const current = sections.findIndex((section) => section.id === studioCurrentSection()?.id);
+    return sections.slice(current + 1).find((section) => !section.hidden && decks[section.id]?.length)?.id;
+  }
+  function advanceSection() {
+    const target = nextSectionID();
+    if (!target) return false;
+    const wasPlaying = playing;
+    switchDeck(target, false, wasPlaying, 0);
+    return true;
+  }
+  function advanceSlide(automatic = false, fromAudio = false) {
+    const policy = projectState.sections?.find((section) => section.id === deck)?.endBehavior;
+    if (index < slides.length - 1) return show(index + 1);
+    if (policy === "advance") {
+      if (advanceSection()) return;
+    } else if (policy === "loop" || !fromAudio || projectIsLoop(deck)) {
+      return show(0, true);
+    }
+    if (automatic) {
+      setPlaying(false);
+      auLive.end();
+    }
+  }
   function progress() {
     let p = Math.min(
       100,
@@ -328,7 +353,7 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
       if (!mediaHoldSlide()) {
         elapsed += delta;
         if (elapsed >= auLive.rule(projectState.audio,slides[index].dataset.mediaId,Number(slides[index].dataset.time)).seconds * 1000)
-          show(index + 1);
+          advanceSlide(true);
       }
       progress();
     }
@@ -393,7 +418,7 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
   $("notes").onclick = toggleNotes;
   $("notes-close").onclick = toggleNotes;
   $("prev").onclick = () => show(index - 1);
-  $("next").onclick = () => show(index + 1);
+  $("next").onclick = () => advanceSlide();
   $("play").onclick = () => setPlaying(!playing);
   $("full").onclick = fullscreen;
   $("kiosk").onclick = () => {
@@ -437,7 +462,7 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     if ([" ", "arrowright", "arrowleft", "home", "end"].includes(key))
       e.preventDefault();
     if (key === " ") setPlaying(!playing);
-    else if (key === "arrowright") show(index + 1);
+    else if (key === "arrowright") advanceSlide();
     else if (key === "arrowleft") show(index - 1);
     else if (key === "home") show(0);
     else if (key === "end") show(slides.length - 1);

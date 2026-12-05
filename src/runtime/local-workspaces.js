@@ -191,6 +191,14 @@ async function lwOpen() {
   if (projectPlayback || boothBlocked() || document.body.classList.contains("obs")) return;
   hubMenusClose(); $("lw-panel").showModal(); lwStatus();
 }
+async function lwDownloadInstructionPack() {
+  const zip = new JSZip();
+  for (const [name, content] of Object.entries(lwPackFiles)) zip.file(name, content);
+  zip.file("presentation.schema.json", JSON.stringify(paSchema(), null, 2));
+  zip.file("presentation-v2.schema.json", JSON.stringify(paSchema(2), null, 2));
+  zip.file("capabilities.json", JSON.stringify(paCatalog(), null, 2));
+  mediaDownload(await zip.generateAsync({ type: "blob" }), "studio-ai-authoring-v1.zip");
+}
 function lwMount() {
   const dialog = document.createElement("dialog"); dialog.id = "lw-panel"; dialog.setAttribute("aria-labelledby", "lw-title");
   dialog.innerHTML = `<div class="lw-heading"><h2 id="lw-title">AI presentations</h2><button id="lw-close">Close</button></div>
@@ -235,13 +243,7 @@ function lwMount() {
   $("hub-open-file").parentElement.append(lwButton("AI presentations…", "lw-hub-open", lwOpen));
   $("lw-save-actions").append(lwButton("Download editable ZIP", "lw-save-copy", lwDownload));
   $("lw-review-actions").append(lwButton("Open reviewed version", "lw-review-open", () => lwAccept()), lwButton("Open as copy", "lw-review-copy", () => lwAccept(true)));
-  $("lw-pack").onclick = () => lwRun(async () => {
-    const zip = new JSZip(); for (const [name, content] of Object.entries(lwPackFiles)) zip.file(name, content);
-    zip.file("presentation.schema.json", JSON.stringify(paSchema(), null, 2));
-    zip.file("presentation-v2.schema.json", JSON.stringify(paSchema(2), null, 2));
-    zip.file("capabilities.json", JSON.stringify(paCatalog(), null, 2));
-    mediaDownload(await zip.generateAsync({ type: "blob" }), "studio-ai-authoring-v1.zip");
-  });
+  $("lw-pack").onclick = () => lwRun(lwDownloadInstructionPack);
   $("lw-file").onchange = event => {
     const file = event.target.files[0]; event.target.value = ""; if (file) lwRun(() => lwStage(file));
   };

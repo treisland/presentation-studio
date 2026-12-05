@@ -134,7 +134,7 @@ body #full-editor #fe-show {
   border-radius: 6px;
 }
 body #full-editor #fe-show:hover:not(:disabled) { background: var(--wb-blue-hover); border-color: var(--wb-blue-hover); }
-body #full-editor #wb-export { border-color: var(--wb-line); background: var(--wb-surface); color: var(--wb-ink); }
+body #full-editor :is(#wb-export, #wb-ai-pack) { border-color: var(--wb-line); background: var(--wb-surface); color: var(--wb-ink); }
 body #full-editor #wb-snap[aria-pressed="true"],
 body #component-toolbar button[aria-pressed="true"] { background: var(--wb-selected); color: var(--wb-selected-ink); border-color: var(--wb-focus); }
 

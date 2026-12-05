@@ -252,9 +252,9 @@
     $("fe-message").textContent = text;
   }
   function projectIsLoop(id) {
-    return projectReady
-      ? !!projectState.loops[id]
-      : projectLoopDefaults.includes(id);
+    if (!projectReady) return projectLoopDefaults.includes(id);
+    const policy = projectState.sections?.find((section) => section.id === id)?.endBehavior;
+    return policy ? policy === "loop" : !!projectState.loops[id];
   }
   function projectCreateTemplate(template, title = "New slide") {
     const h = (tag, cls, text) => projectNode(tag, cls, [text]),
@@ -1860,6 +1860,9 @@
     const pack = projectPack(playback),
       refs = [...projectReferenced(pack)],
       missing = refs.filter((asset) => !mediaBlobs.has(asset));
+    if (playback) {
+      for (const section of pack.state.sections) section.endBehavior ??= "advance";
+    }
     if (missing.length) {
       const message =
         "Import the editable project ZIP before exporting, so media in slides, Trash, and recovery history is available. " +

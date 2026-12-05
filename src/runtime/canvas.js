@@ -421,7 +421,7 @@ projectPreview = function (...args) {
 function ceGesture(e) {
   const root = projectPreviewNode,
     figure = e.target.closest(".media-box");
-  if (!root?.contains(figure) || vbMode !== "edit" || e.button !== 0) return;
+  if (!root?.contains(figure) || vbMode !== "edit" || e.button !== 0 || weSpace) return;
   if (e.target.closest(".ce-placement-handle")) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -438,7 +438,7 @@ function ceGesture(e) {
   const cfg = ceConfig(),
     corner = e.target.dataset.corner,
     crop = !e.target.closest('.ce-move') && $("ce-crop").checked && cfg.kind === "image";
-  if (!cfg.canvas?.placement && !corner && !crop) return;
+  if (!cfg.canvas?.placement && cePrimaryProtected() && !corner && !crop) return;
   projectFlush();
   const slide = figure.closest(".slide"),
     bounds = slide.getBoundingClientRect(),

@@ -224,3 +224,35 @@ test('legacy projects retain block placement/content through editable and playba
     }
   } finally { await p.close(); }
 });
+
+test("dragging the body of an overlapping free block moves only the top block", async () => {
+  const p = await setup();
+  try {
+    const snapshot = await read(p);
+    const slideId = snapshot.state.slides[0].id;
+    const result = await p.evaluate((slideId) => {
+      const api = window.presentationStudioEditing;
+      const { projectId, revision } = api.read();
+      const placement = { x: 0.42, y: 0.3, w: 0.28, h: 0.24 };
+      const operations = [20, 21].map((layer) => ({
+        type: "block.create", blockId: "block-overlap-" + layer, kind: "rectangle",
+        slideId, placement, layer,
+      }));
+      return api.apply({ apiVersion: 1, projectId, expectedRevision: revision, operations });
+    }, slideId);
+    assert.equal(result.ok, true);
+    const before = blocks((await read(p)).state);
+    const body = await p.locator("#fe-preview .block-overlap-21").boundingBox();
+    await p.mouse.move(body.x + body.width / 2, body.y + body.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(body.x + body.width / 2 + 45, body.y + body.height / 2, { steps: 7 });
+    await p.mouse.up();
+    const after = blocks((await read(p)).state);
+    assert.deepEqual(after.find((block) => idOf(block) === "block-overlap-20"), before.find((block) => idOf(block) === "block-overlap-20"));
+    assert.notEqual(after.find((block) => idOf(block) === "block-overlap-21").attrs.style, before.find((block) => idOf(block) === "block-overlap-21").attrs.style);
+    await p.locator("#fe-undo").click();
+    assert.deepEqual(blocks((await read(p)).state), before);
+  } finally {
+    await p.close();
+  }
+});

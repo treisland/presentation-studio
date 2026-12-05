@@ -230,3 +230,47 @@ test("theme logos, brand presets, and transition overrides survive editable and 
     await page.close();
   }
 });
+
+test("a playback ZIP reaches all 50 slides across sections despite a legacy five-slide loop", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  const pack = JSON.parse(await readFile(resolve(root, "templates/blank/presentation.json"), "utf8"));
+  const base = pack.state.slides[0];
+  const groups = ["first", "second", "third"];
+  pack.state.sections = groups.map((id) => ({ ...pack.state.sections[0], id, name: id }));
+  pack.state.slides = Array.from({ length: 50 }, (_, i) => ({
+    ...base,
+    id: "slide-" + (i + 1),
+    title: "Slide " + (i + 1),
+    group: groups[i < 10 ? 0 : i < 30 ? 1 : 2],
+    duration: 3,
+  }));
+  pack.state.loops = { first: { name: "Five slides", slideIds: pack.state.slides.slice(0, 5).map((slide) => slide.id) } };
+  try {
+    await page.goto("file://" + resolve(root, "dist/presentation-studio-blank.html") + "?start=present");
+    await click(page, "#hub-presentations");
+    await page.locator("#hub-file").setInputFiles({ name: "long.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
+    await page.waitForFunction(() => document.querySelector("#vf-title").textContent === "Slide 1");
+    await page.locator("#open-full-editor").click();
+    const download = page.waitForEvent("download");
+    await click(page, "#fe-playback");
+    const destination = resolve(root, "test-results", "long-section-playback");
+    const exported = await unpack(await (await download).path(), destination);
+    assert.equal(exported.state.slides.length, 50);
+    assert.deepEqual(exported.state.sections.map((section) => section.endBehavior), ["advance", "advance", "advance"]);
+    const reopened = await browser.newPage();
+    try {
+      await reopened.clock.install();
+      await reopened.goto("file://" + resolve(destination, "index.html"));
+      for (let i = 1; i <= 50; i++) {
+        assert.equal(await reopened.locator("#vf-title").textContent(), "Slide " + i);
+        await reopened.clock.fastForward(3010);
+      }
+      assert.equal(await reopened.locator("#vf-title").textContent(), "Slide 50");
+      assert.equal(await reopened.locator("#play").textContent(), "Play");
+    } finally {
+      await reopened.close();
+    }
+  } finally {
+    await page.close();
+  }
+});
