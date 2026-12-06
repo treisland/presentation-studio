@@ -1,7 +1,7 @@
 # Create a presentation with any AI assistant
 
 1. Unzip the pack and attach this guide, `presentation.schema.json`, `capabilities.json`, and `example.json` to your AI chat.
-2. Describe your topic, audience, and desired slide count. Ask for a complete downloadable JSON file.
+2. Describe your topic, audience, and desired slide count. **AI presentations → Build a Prompt** can draft these instructions for you. Ask for a complete downloadable JSON file, or a single JSON code block when downloads are unavailable.
 3. In Presentation Studio, open **AI presentations → Create / import**. Import the file or paste its JSON, then review the slides before opening.
 
 To revise an existing deck, use **AI Editing → Export for AI Editing** and follow the bundled `REVISION.txt`. Import the returned project through **AI Editing → Review AI Changes**.

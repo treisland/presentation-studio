@@ -1,6 +1,6 @@
 # 0.7.0 — Portable AI authoring, import/export and recovery
 
-Use **AI Instruction Pack** in the editor header for a direct ZIP download. **AI presentations** includes the setup steps, a copyable starter prompt, and the import and review tools.
+Use **AI Instruction Pack** in the editor header for a direct ZIP download. **AI presentations** includes the setup steps, a copyable starter prompt, an optional prompt builder, and the import and review tools.
 
 Approved revised scope: #119, milestone 0.7.0, merged PR #118. Initial #115/#116 is merged; this revision defers live filesystem access. Feature review passed; separate 0.7.0-rc.1 release preparation is tracked in #120. Direct providers, MCP, containers and collaboration remain outside scope.
 
@@ -12,7 +12,7 @@ not file links. **On startup** is a browser preference and is excluded from
 portable exports. See [start screen and recovery precedence](start-screen.md).
 
 1. Open **Project → AI presentations → Create / import**. Download the generic instruction pack: instructions, generated schema, capability catalog and examples. No user presentation is included.
-2. Give the pack to an LLM of your choice. Generate a complete authoring JSON document. No provider connection, API key or MCP server is needed.
+2. Use **Build a Prompt** to describe your deck and optionally specify a type, audience, slide count, desired outcome, must-cover topics, source material, and speaker notes. Edit and copy the generated prompt, or use the starter prompt or your own instructions. Send your prompt with the pack files to an assistant that can return structured JSON. **Using your AI assistant** explains what to do if attachments or downloadable JSON are unavailable.
 3. Select an individual JSON/editable ZIP file or paste JSON. Validate it, review the inert slide previews, native elements, layouts, placeholders and fit warnings. Use copyable repair instructions for invalid output. Validation does not establish factual accuracy, licensing or readability.
 4. Open the reviewed version or an independent copy. AI imports create a new identity; native imports retain IDs unless opened as a copy. A differing same-ID browser version is preserved by the existing previous-local-version mechanism.
 5. Edit native elements, add media, reflow through **Project → AI slide layout**, and rehearse. Browser recovery retains content and media in this browser profile.

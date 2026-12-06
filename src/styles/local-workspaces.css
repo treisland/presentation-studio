@@ -67,3 +67,12 @@
   max-width: 100%;
   max-height: none;
 }
+
+#lw-panel :is(.lw-prompt-builder, .lw-ai-help) { margin-block: 12px; }
+#lw-panel :is(.lw-prompt-builder, .lw-ai-help) summary { cursor: pointer; font-weight: 600; }
+#lw-panel .lw-prompt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#lw-panel .lw-prompt-fields label { align-content: start; margin-bottom: 0; }
+#lw-panel .lw-prompt-check { display: flex; align-items: center; }
+#lw-panel .lw-prompt-check input { width: auto; }
+#lw-panel .lw-ai-help li { overflow-wrap: anywhere; margin-block: 6px; }
+@media (max-width: 520px) { #lw-panel .lw-prompt-fields { grid-template-columns: minmax(0, 1fr); } }

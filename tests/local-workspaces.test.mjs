@@ -134,6 +134,45 @@ test('traversal archives, decompression limits, future project versions and unsu
   }finally{await page.close();}
 });
 
+test('optional prompt builder creates editable prompts with model and import guidance', async () => {
+  const { page, errors } = await open();
+  try {
+    const description = page.getByRole("textbox", { name: "Description" });
+    assert.equal(await description.isVisible(), false);
+    assert.equal(await page.locator("#lw-pack").isVisible(), true);
+    assert.equal(await page.locator("#lw-file").isVisible(), true);
+    await page.getByText("Build a Prompt", { exact: false }).click();
+    const generate = page.getByRole("button", { name: "Generate prompt" });
+    const output = page.getByRole("textbox", { name: "Generated prompt" });
+    await description.fill("   ");
+    await generate.click();
+    assert.equal(await output.isVisible(), false);
+    await description.fill("Show new hires how to triage support tickets.");
+    await generate.click();
+    assert.match(await output.inputValue(), /Suggest a slide count/);
+    await page.getByLabel("Presentation type").selectOption("Training");
+    await page.getByLabel("What should learners be able to do afterward?").fill("Recognize urgent tickets");
+    await page.getByLabel("Target slide count").fill("8");
+    await page.getByLabel("Audience", { exact: true }).fill("New support hires");
+    await page.getByLabel("Source material").fill("Support handbook");
+    await page.getByLabel("Include speaker notes").check();
+    await generate.click();
+    const generated = await output.inputValue();
+    for (const text of ["Training", "Recognize urgent tickets", "Aim for 8 slides", "New support hires",
+      "Support handbook", "speaker notes", "presentation.schema.json", "single code block"]) {
+      assert(generated.includes(text), text);
+    }
+    await output.fill(generated + "\nUse concise slide titles.");
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await page.getByRole("button", { name: "Copy prompt", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#lw-prompt-status").textContent.includes("Copy the selected prompt"));
+    assert.match(await output.inputValue(), /Use concise slide titles\.$/);
+    await page.getByText("Using your AI assistant", { exact: true }).click();
+    assert.equal(await page.getByText(/If it cannot accept attachments/).isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
 test('imported browser project survives reopening while downloads remain independent',async()=>{
   const {page,errors}=await open({nativeAvailable:true});try{
     await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
