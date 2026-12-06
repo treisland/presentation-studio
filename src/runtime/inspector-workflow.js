@@ -177,8 +177,7 @@ projectInit = function (...args) {
   heading.before(parent);
   parent.append(heading);
   parent.dataset.wpPart="content";
-  const selectedInfo=$("sg-guide");
-  fields.append(selectedInfo);
+  fields.before($("sg-guide"));
 
   iwReady=true;
   iwPaint();
