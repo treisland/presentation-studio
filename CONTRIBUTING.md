@@ -23,7 +23,9 @@ Edit source files rather than `dist/`. The runtime files share a single ordered 
 
 ### Linux CI toolchain
 
-Linux validation and tagged release builds run the full check/package commands in the same official Playwright image, pinned by version and digest in `.github/playwright-image.json`. The image supplies browsers and OS dependencies; no apt installation runs during tests. Node 22 from `actions/setup-node` is mounted read-only into the container. Windows validation remains native. The full validation matrix has a bounded 30-minute job budget: the expanded native Windows suite reached its final regression at the former 15-minute deadline. No check or packaging step is skipped. Both platform results are required; matrix fail-fast is disabled so an infrastructure failure does not hide the other platform's result.
+Feature PRs targeting dev run `npm run check:pr` and package on Linux and Windows. The PR check builds the app, runs unit tests, and exercises browser authoring, portability, and canvas selection. Run `npm run check` locally for the full suite. Pushes to dev/main, promotion PRs targeting main, manual validation, and tagged release builds continue to run the full checks and packaging. Container validation and scanning run independently.
+
+Linux uses the official Playwright image pinned in `.github/playwright-image.json` with Node 22 from `actions/setup-node` mounted read-only. Windows validation remains native. Both platform results are required and matrix fail-fast is disabled.
 
 For local reproduction, use a fresh ordinary clone on Linux/WSL, Node 22 installed with its `bin/` and `lib/` distribution layout, and Docker. From that clone run:
 
@@ -31,6 +33,8 @@ For local reproduction, use a fresh ordinary clone on Linux/WSL, Node 22 install
 node scripts/ci-toolchain.mjs --check
 node scripts/ci-toolchain.mjs
 ```
+
+Set `STUDIO_CHECK_SCRIPT=check:pr` when invoking the Linux runner to reproduce the shorter feature PR check.
 
 The runner mounts this checkout read/write and runs as your numeric user/group, so outputs remain owned by you. It installs Linux dependencies into this clone's `node_modules`; do not share that directory with a Windows checkout. Linked worktrees with Git metadata outside the mount are not supported for this reproduction. The image pull and npm downloads still require network access. A failure stops the job; there is no retry loop or fallback that skips tests.
 

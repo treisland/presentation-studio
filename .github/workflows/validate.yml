@@ -22,7 +22,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # The complete native Windows suite now exceeds the old 15-minute budget.
+    env:
+      STUDIO_CHECK_SCRIPT: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' && 'check:pr' || 'check' }}
+    # Full integration and release validation retains the longer budget.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +34,7 @@ jobs:
           cache: npm
       - name: Check matched CI toolchain
         run: node scripts/ci-toolchain.mjs --check
-      - name: Linux checks and packaging in pinned Playwright image
+      - name: Linux validation and packaging in pinned Playwright image
         if: runner.os == 'Linux'
         run: node scripts/ci-toolchain.mjs
       - if: runner.os == 'Windows'
@@ -40,7 +42,7 @@ jobs:
       - if: runner.os == 'Windows'
         run: npx playwright install chromium
       - if: runner.os == 'Windows'
-        run: npm run check
+        run: npm run $env:STUDIO_CHECK_SCRIPT
       - if: runner.os == 'Windows'
         run: npm run package
       - name: Prepare isolated review site
