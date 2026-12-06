@@ -464,7 +464,7 @@ test("legacy ZIP supports theme and block editing through export and reopen", as
     assert.equal(await p.locator(".fe-slide-button").count(), 9);
     const initial = await pack(p, "legacy-visual-before.json");
     const h = p.locator("#fe-preview h1");
-    await h.click();
+    await h.dblclick();
     await h.fill("Customer security workshop");
     await selectText(p, "#fe-preview h1");
     await reveal(p,"#vb-bold");

@@ -28,7 +28,12 @@ for (const surface of ['canvas','Inspector']) test(`rapid Library typing in ${su
     await exportZip(page);
     await page.waitForFunction(()=>document.getElementById('fe-status').dataset.saveState==='saved');
     assert.match(await page.locator('#fe-status').textContent(),/Editable ZIP created/);
-    if(surface==='canvas')await page.locator('#fe-preview .'+key+' p').dblclick();
+    if(surface==='canvas'){
+      const textBlock=page.locator('#fe-preview .'+key+' p');
+      await textBlock.click();
+      await textBlock.press('e');
+      await page.locator('#fe-preview .'+key+' p[contenteditable="true"]').waitFor();
+    }
     else {await page.locator('#fe-preview .'+key).click();await page.locator('#fe-block-text').focus();await page.locator('#fe-block-text').focus();}
     await page.keyboard.press('Control+a');
     await page.evaluate(()=>{

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh the pinned Node container image with patched BusyBox and OpenSSL packages.
+
 - Preview an image from the connected folder beside the selected slide image before linking or adding it.
 
 - Reuse a saved image, text, or spreadsheet source to link an existing slide block or add linked content to another slide. Review shared updates together.

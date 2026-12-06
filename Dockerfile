@@ -1,5 +1,5 @@
 # Official library/node OCI index, verified against registry-1.docker.io.
-FROM node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS runtime-base
+FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS runtime-base
 
 ARG VERSION=development
 ARG REVISION=unknown
@@ -31,7 +31,7 @@ USER 1000:1000
 
 # Source builds need Docker only. Build scripts use built-ins and vendored code;
 # npm, Playwright, Git and host-generated outputs are not build prerequisites.
-FROM node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS source-build
+FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS source-build
 WORKDIR /build
 COPY package.json build.config.json LICENSE THIRD_PARTY_NOTICES.md ./
 COPY scripts/build.mjs scripts/site.mjs scripts/delivery.mjs scripts/branch-policy.mjs ./scripts/
