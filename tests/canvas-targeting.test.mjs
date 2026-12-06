@@ -158,6 +158,18 @@ test('template heading and a free shape group and drag together from the object 
   assert.equal(separated[key].group,undefined);
   assert.equal(separated[heading[0]].group,undefined);
   assert(separated[heading[0]].templatePosition);
+  await page.locator('#fe-undo').click();
+  const extra=await operations(page,[{type:'block.create',slideId:grouped.state.slides[0].id,kind:'circle',placement:{x:.82,y:.66,w:.10,h:.10}}]);
+  assert.equal(extra.ok,true,extra.message);
+  const beforeAdd=await snapshot(page);
+  await page.locator('#fe-preview .'+key).click();
+  await page.locator('#fe-preview .'+extra.created[0]).click({modifiers:['Shift']});
+  const add=page.getByRole('button',{name:'Add to group',exact:true});
+  await add.click();
+  const added=(await snapshot(page)).state.design.slides[grouped.state.slides[0].id].objects;
+  assert.equal(added[extra.created[0]].group,heading[1].group);
+  await page.locator('#fe-undo').click();
+  assert.deepEqual((await snapshot(page)).state,beforeAdd.state);
   assert.deepEqual(errors,[]);
 
  }finally{await page.close();}

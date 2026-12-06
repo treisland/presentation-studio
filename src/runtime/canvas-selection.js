@@ -123,7 +123,8 @@ function gsPaint(){
     const addToGroup=!group&&selected.some(entry=>entry.meta.group);
     $('gs-actions').hidden=(!group&&!gsEditing&&selected.length<2)||!editable;
     $('gs-status').textContent=gsEditing?'Editing '+enGroupLabel(projectState,projectSelected,gsEditing):group?enGroupLabel(projectState,projectSelected,group)+' · '+selected.length+' items':selected.length+' items selected';
-    $('gs-group').textContent=addToGroup?'Add to group':'Group';
+    const groupLabel=addToGroup?'Add to group':'Group';
+    $('gs-group').textContent=groupLabel;$('gs-group').setAttribute('aria-label',groupLabel);
     $('component-group').disabled=!!reason;
     $('gs-group').hidden=!!group||!!gsEditing;$('gs-group').disabled=!!reason;$('gs-group').title=reason||'Group selected items (Ctrl/Cmd+G)';
     $('gs-ungroup').hidden=!group;$('gs-ungroup').disabled=locked;
