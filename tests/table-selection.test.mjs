@@ -96,7 +96,7 @@ test('panel cell edits repaint the canvas and survive returning to inline editin
     const field=page.getByRole('textbox',{name:'Row 1 column 1',exact:true});await field.fill('Panel value');await page.waitForTimeout(500);
     assert.equal(await cell.textContent(),'Panel value');assert.equal(await field.evaluate(el=>el===document.activeElement),true);
     assert.equal(await page.locator('#tbl-toolbar').isVisible(),true);
-    await cell.click();await cell.press('End');await page.keyboard.type(' plus inline');await page.waitForTimeout(500);
+    await cell.dblclick();await cell.press('End');await page.keyboard.type(' plus inline');await page.waitForTimeout(500);
     assert.equal(await cell.textContent(),'Panel value plus inline');
     const pack=JSON.parse(await exportZip(page,'#fe-export-json'));
     assert.match(JSON.stringify(pack.state.slides.find(item=>item.id===slide.id).tree),/Panel value plus inline/);
@@ -215,7 +215,7 @@ test('styled table playback and independent booth exports reopen offline with ma
 
 test('table controls remain compact and Shift-selection excludes hidden objects; ungroup in member mode selects all children',async()=>{
   const {page,errors,id}=await empty();try{
-    await insertTable(page,id);await page.locator('#fe-preview td').first().click();await page.locator('#wp-tab-style').click();
+    await insertTable(page,id);await page.locator('#fe-preview td').first().dblclick();await page.locator('#wp-tab-style').click();
     assert.equal(await page.locator('#tbl-presets').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),4);
     await page.setViewportSize({width:1024,height:768});assert.equal(await page.locator('#we-inspector').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);assert.equal(await page.locator('#gs-actions').isVisible(),false);
     await page.locator('#ic-select-parent').click();

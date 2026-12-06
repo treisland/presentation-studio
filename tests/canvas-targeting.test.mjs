@@ -123,3 +123,42 @@ test('canvas move mode cancels or commits once and lock prevents nudging',async(
   assert.deepEqual(errors,[]);
  } finally {await page.close();}
 });
+
+test('template heading and a free shape group and drag together from the object body',async()=>{
+ const {page,errors}=await openExample(browser,'template');
+ try {
+  const original=await snapshot(page);
+  const result=await operations(page,[{type:'block.create',slideId:original.state.slides[0].id,kind:'rectangle',placement:{x:.65,y:.66,w:.14,h:.12}}]);
+  assert.equal(result.ok,true);
+  const key=result.created[0];
+  const title=page.locator('#fe-preview h1[data-vb-path]').first();
+  await page.locator('#fe-preview .'+key).click({position:{x:8,y:8}});
+  await title.click({modifiers:['Shift']});
+  await page.locator('#gs-group').click();
+  const grouped=await snapshot(page);
+  const items=Object.entries(grouped.state.design.slides[grouped.state.slides[0].id].objects);
+  const heading=items.find(([,meta])=>meta.templatePosition && meta.group);
+  assert(heading);
+  assert.equal(items.find(([id])=>id===key)[1].group,heading[1].group);
+  const body=await page.locator('#fe-preview .'+key).boundingBox();
+  await page.mouse.move(body.x+body.width/2,body.y+body.height/2);
+  await page.mouse.down();
+  await page.mouse.move(body.x+body.width/2+25,body.y+body.height/2+25,{steps:6});
+  await page.mouse.up();
+  assert.notDeepEqual((await snapshot(page)).state,grouped.state);
+  await page.locator('#fe-undo').click();
+  assert.deepEqual((await snapshot(page)).state,grouped.state);
+  const placedTitle=page.locator('#fe-preview h1.db-template');
+  await placedTitle.dblclick();
+  assert.equal(await placedTitle.getAttribute('contenteditable'),'true');
+  await page.keyboard.press('Escape');
+  await placedTitle.dblclick();
+  await page.locator('#gs-remove-member').click();
+  const separated=(await snapshot(page)).state.design.slides[grouped.state.slides[0].id].objects;
+  assert.equal(separated[key].group,undefined);
+  assert.equal(separated[heading[0]].group,undefined);
+  assert(separated[heading[0]].templatePosition);
+  assert.deepEqual(errors,[]);
+
+ }finally{await page.close();}
+});

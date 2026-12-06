@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Drag groups by the body of a member. Hover shows the group outline before moving.
+- Group eligible template items and media with free objects, and add or remove members without shifting the layout.
+
 - Choose where to start presenting and return to the slide you last presented when reopening the editor.
 - Show the next slide and section in Presenter View, with a control to leave looping sections.
 - Open the affected media or code controls directly from readiness findings.

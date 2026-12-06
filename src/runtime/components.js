@@ -58,12 +58,36 @@ editingRegisterOperation('media.place',(state,operation)=>{
   if(entry?.meta.group)componentMoveMember(state,slide,entry,operation.placement);
   else editingPlace(state,slide.id,operation.objectId||'primary',operation.placement);
 });
-editingRegisterOperation('component.group', (state, operation) => {
-  const slide = editingSlide(state,operation.slideId), targets = componentTargets(state,slide,operation.keys,false);
-  if (targets.length<2||targets.some(entry=>entry.meta.group)) editingFail('INVALID','Select at least two ungrouped free blocks or floating media. Nested groups are not supported.');
-  targets.forEach(componentRect);
-  const group = projectID('group'), data = spData(state,slide.id,true);
-  for (const entry of targets) (data.objects[entry.key]??={}).group = group;
+editingRegisterOperation('component.group', (state, operation, created) => {
+  const slide = editingSlide(state,operation.slideId);
+  const entries=spEntries(slide,state);
+  const originals=operation.keys?.map((key)=>entries.find((entry)=>entry.key===key))||[];
+  const targets=componentTargets(state,slide,operation.keys,false);
+  const groups=new Set(targets.map((entry)=>entry.meta.group).filter(Boolean));
+  if(targets.length<2||groups.size>1||groups.size&&targets.every((entry)=>entry.meta.group))
+    editingFail('INVALID','Select ungrouped objects, or one group and objects to add.');
+  const group=groups.values().next().value||projectID('group');
+  const existing=groups.size ? componentTargets(state,slide,[targets.find((entry)=>entry.meta.group).key]) : [];
+  const data=spData(state,slide.id,true);
+  const added=[];
+  for(const [index,entry] of targets.entries()){
+    if(entry.meta.group)continue;
+    const original=originals[index],position=operation.positions?.find((item)=>item.key===original.key);
+    let key=entry.key;
+    if(entry.kind==='media'&&!entry.media.canvas?.placement&&position?.placement)
+      editingPlace(state,slide.id,entry.object,position.placement);
+    else if(entry.kind==='content'&&position?.template){
+      const path=position.template.path,root=String(slide.tree.indexOf(entry.node));
+      if(root==='-1'||typeof path!=='string'||path!==root&&!path.startsWith(root+'.'))
+        editingFail('INVALID','The measured template item no longer belongs to the selection.');
+      const customized=[];
+      editingOperations.get('template.customize')(state,{...position.template,slideId:slide.id},customized);
+      key=customized[0];
+    }else componentRect(entry);
+    (data.objects[key]??={}).group=group;
+    added.push(key);
+  }
+  if(operation.positions)created.push(...existing.map((entry)=>entry.key),...added);
 });
 editingRegisterOperation('component.ungroup', (state, operation) => {
   const slide = editingSlide(state,operation.slideId), targets = componentTargets(state,slide,operation.keys), data = spData(state,slide.id,true);

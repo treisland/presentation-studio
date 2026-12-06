@@ -160,3 +160,16 @@ M starts move mode. Arrow keys adjust the preview, Enter applies it, and Escape
 cancels. L toggles the selected object's lock, and E opens its content.
 View, disable or rebind those single-letter shortcuts in **Help → Keyboard &
 menu help**. In playback, Shift+N advances to the next section.
+
+## Drag and edit groups
+
+Hover over a group member to see the group bounds. Drag from the member's
+body to move the entire group. Double-click a member to edit inside the group,
+then press Escape to return to the group selection. Select an existing group
+and another item to use **Add to group**. While editing a member, **Remove
+from group** leaves the member in place.
+
+Shift-click visible items to select them for grouping. Eligible template
+content keeps its layout slot, and eligible positioned media can join the group
+at its visible position. Tables, media grids, and other structured content
+use their layout controls. Undo restores the previous group and positioning.
