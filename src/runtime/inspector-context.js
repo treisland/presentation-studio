@@ -7,7 +7,9 @@ function icContains(node, predicate) {
   return !!node && projectFind({tree:[node]}, predicate).length > 0;
 }
 function icSelection() {
-  const model = projectModel(), entries = spEntries(), keys = wpKind === 'slide' && !spSelected.length ? [] : spActiveKeys();
+  const model = projectModel();
+  if (!model) return {kind:'slide',title:'Slide settings',detail:'',path:'',locked:true,selected:[],identity:projectMeta.id+':loading'};
+  const entries = spEntries(model), keys = wpKind === 'slide' && !spSelected.length ? [] : spActiveKeys();
   const selected = entries.filter(entry => keys.includes(entry.key));
   const target=icInspectorTarget, targetRoot=target&&entries.find(entry=>entry.node===model.tree[Number(target.path.split('.')[0])]);
   const retainedPath=target?.slide===projectSelected&&targetRoot?.key===target.key&&['text','block'].includes(wpKind)?target.path:'';
@@ -73,7 +75,7 @@ function icSelection() {
 }
 function icVisible(id, visible) { if ($(id)) $(id).dataset.icVisible = String(!!visible); }
 function icPaint() {
-  if (!icReady || icPainting || !projectReady) return;
+  if (!icReady || icPainting || !projectReady || !projectModel()) return;
   icPainting = true;
   try {
     const slide = projectMeta.id+':'+projectSelected;
@@ -152,6 +154,21 @@ function icPaint() {
     }
   } finally { icPainting = false; }
 }
+
+// Reset selection before another project is rendered.
+const icAccept = projectAcceptPack;
+projectAcceptPack = function (...args) {
+  vbEnd(false);
+  vbSelected = null;
+  spSelected = [];
+  dbSelected = '';
+  tblCell = null;
+  wpKind = 'slide';
+  icDestination = '';
+  icInspectorTarget = null;
+  icMember = '';
+  return icAccept(...args);
+};
 
 // Existing renderers retain their guards and transactions; the final view applies one context policy.
 const icWorkspacePaint = wpPaint;

@@ -479,6 +479,7 @@
       : studioNormalize(projectState);
     projectMeta.name = projectState.projectName || projectMeta.name;
     projectApplying = true;
+    if (!projectModel()) projectSelected = projectState.slides[0].id;
     mediaPauseAll();
     const activeID = slides[index]?.dataset.mediaId;
     studioSyncGroups();
@@ -597,8 +598,6 @@
     for (const [id, m] of Object.entries(memory))
       if (decks[id])
         m.index = Math.max(0, Math.min(m.index, decks[id].length - 1));
-    if (!nodes.has(projectSelected))
-      projectSelected = projectState.slides[0].id;
     projectTheme();
     buildDots();
     render();

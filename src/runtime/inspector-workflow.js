@@ -52,7 +52,7 @@ function iwCollapse() {
   $("we-toggle-inspector").focus({ preventScroll: true });
 }
 function iwPaint() {
-  if (!iwReady || !projectReady) return;
+  if (!iwReady || !projectReady || !projectModel()) return;
   const context = icSelection();
   const {kind, selected, locked} = context;
   const root = selected.length === 1 ? selected[0] : null;

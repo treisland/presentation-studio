@@ -198,7 +198,7 @@
     });
   }
   function projectAt(model, path) {
-    if (!path) return null;
+    if (!path || !model) return null;
     return path.split(".").reduce((v, k) => v?.[k], model.tree);
   }
   function projectSetText(node, text) {
@@ -1734,6 +1734,8 @@
     projectFuture = projectCopy(pack.history.future);
     projectBaseline = projectCopy(projectState);
     projectSelected = projectState.slides[0].id;
+    projectBlockPath = "";
+    projectTablePath = "";
     projectPlayback = !!pack.playbackOnly;
     document.body.classList.toggle("playback-only", projectPlayback);
     setPlaying(false);

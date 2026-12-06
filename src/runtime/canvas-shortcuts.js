@@ -3,7 +3,7 @@ const canvasEdges = { w:"top", a:"left", s:"bottom", d:"right" };
 const canvasDirections = { ArrowUp:[0,-1], ArrowLeft:[-1,0], ArrowDown:[0,1], ArrowRight:[1,0] };
 let canvasMoveSession = null;
 
-function canvasTemplateItem(element, entry, path = String(projectModel().tree.indexOf(entry?.node))) {
+function canvasTemplateItem(element, entry, path = String(projectModel()?.tree.indexOf(entry?.node) ?? -1)) {
   if (!element || element.closest("table,.terminal,.mg-grid") || !entry?.node || dbID(entry.node) || spProtected(entry) || path === "-1") return null;
   const node = projectAt(projectModel(), path);
   if (!node?.tag || icContains(node, (item) => ["table","td","th","figure","pre","code"].includes(item.tag) ||
