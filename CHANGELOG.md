@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review and apply a replacement linked image when the previously imported file can no longer be read. Reconnect the source folder from the affected review row if the replacement cannot be read.
+
 - Pick custom text colors visually with a hue slider and saturation/brightness field, with exact hex entry available separately.
 
 - Keep text alignment visible when widening the editor, expose it under Format, and move the manual template-detach action out of the toolbar.

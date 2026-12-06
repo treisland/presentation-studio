@@ -104,6 +104,10 @@ function contentSourceText(node) {
   if (typeof node.text === "string") return node.text;
   return (node.children || []).map(contentSourceText).join("");
 }
+function contentSourceUnreadable(error) {
+  return error?.name === "NotReadableError" ||
+    /the requested file could not be read/i.test(error?.message || "");
+}
 function contentSourceReadFiles(getFile, freshHandles) {
   const files = new Map();
   let bytes = 0;
@@ -122,8 +126,8 @@ function contentSourceReadFiles(getFile, freshHandles) {
         // Keep reviewed bytes independent of later writes to the source file.
         return new Blob([data], { type: source.type });
       } catch (error) {
-        if (freshHandles && attempt === 0 && error.name === "NotReadableError") continue;
-        if (["NotReadableError", "NotAllowedError", "SecurityError"].includes(error.name))
+        if (freshHandles && attempt === 0 && contentSourceUnreadable(error)) continue;
+        if (contentSourceUnreadable(error) || ["NotAllowedError", "SecurityError"].includes(error.name))
           throw Object.assign(Error("The file changed or folder access was lost. Choose Select folder to read it again."), { reconnect: true });
         throw error;
       }
@@ -178,7 +182,11 @@ async function contentSourcePlan(state, getFile, freshHandles = false) {
       const current = media?.src ?? contentSourceText(node);
       if (media) {
         const previous = mediaBlobs.get(current);
-        if (previous && !hashes.has(current)) hashes.set(current, pmHash(previous));
+        if (previous && !hashes.has(current)) hashes.set(current, pmHash(previous).catch((error) => {
+          // A browser-backed copy of the old image may expire when its file is replaced.
+          if (!contentSourceUnreadable(error)) throw error;
+          return undefined;
+        }));
         if (previous && await hashes.get(current) === incoming.digest) continue;
       } else {
         if (incoming.length > 10000) throw Error("Linked text must be at most 10,000 characters.");

@@ -302,6 +302,7 @@ function contentSourceMount() {
         if (!group.errors.length) row.append(compare(group, snapshot.state));
       }
       for (const message of new Set(group.errors)) row.append(element("p", message));
+      if (group.reconnect) row.append(componentButton("Select folder again…", () => folder.click()));
       changes.append(row);
       proposal.rows.push({ group, checkbox });
     }

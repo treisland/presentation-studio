@@ -481,11 +481,25 @@ test("folder sync groups SKU changes, keeps skipped media pending, and exports l
     const before = (await read()).state;
     assert.equal(before.contentLinks.length, 4);
     const chooseFolder = () => panel.locator("#content-source-folder").setInputFiles(folder);
+    await page.evaluate(() => {
+      const read = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = function () {
+        if (this.name === "original.png") {
+          window.stalePreviousReads = (window.stalePreviousReads || 0) + 1;
+          return Promise.reject(new DOMException("Stale file", "NotReadableError"));
+        }
+        return read.call(this);
+      };
+      window.restorePreviousImage = () => { File.prototype.arrayBuffer = read; };
+    });
     await chooseFolder();
     const offer = panel.getByRole("checkbox", { name: "Headphones offer" });
     const image = panel.getByRole("checkbox", { name: "headphones.png" });
     await offer.waitFor();
+    assert.equal(await image.isDisabled(), false);
     assert.equal(await image.isChecked(), false);
+    assert.equal(await page.evaluate(() => window.stalePreviousReads), 1);
+    await page.evaluate(() => window.restorePreviousImage());
     await panel.getByRole("button", { name: "Clear selection" }).click();
     assert.equal(await offer.isChecked(), false);
     const selectAll = panel.getByRole("checkbox", { name: "Select all changes" });
@@ -637,7 +651,7 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
           return { getFile() {
             const file = new File([new Uint8Array(entries[name])], name);
             if (name === "headphones.jpg" && ++window.imageReads === 1) {
-              file.arrayBuffer = async () => { throw new DOMException("Stale file", "NotReadableError"); };
+              file.arrayBuffer = async () => { throw new Error("The requested file could not be read."); };
             }
             return file;
           } };
@@ -661,6 +675,7 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     await panel.getByText("Some files could not be read. Choose Select folder to refresh access.").waitFor();
     assert.equal(await photo.isDisabled(), true);
     assert.equal(await panel.getByRole("button", { name: "Select folder…", exact: true }).isVisible(), true);
+    assert.equal(await panel.getByRole("button", { name: "Select folder again…" }).isVisible(), true);
     await page.evaluate(() => window.restoreFileReader());
     await panel.locator("#content-source-folder").setInputFiles(update);
     await panel.getByText("Choose which source changes to apply.", { exact: true }).waitFor();
