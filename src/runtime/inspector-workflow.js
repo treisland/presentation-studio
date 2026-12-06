@@ -63,6 +63,7 @@ function iwPaint() {
   let action = iwActions[kind];
   let secondary = null;
   if (shape) action = ["Appearance","sp-style","style"];
+  else if (kind==="text" && root?.node && mgHas(root.node,"nav-button")) secondary=["Interaction","nav-type"];
   else if (kind === "text" && !context.path) action = null;
   else if (kind === "media") action = media ? [media.kind==="video"?"Replace video":"Replace image","ce-replace"] : ["Add media","ce-upload"];
   else if (kind === "grid") action = [media ? "Replace media" : "Add media","mi-add-cell"];
@@ -158,18 +159,17 @@ projectInit = function (...args) {
   const caption=$("ce-caption").closest("label"),alt=$("ce-alt").closest("label");
   mediaContent.querySelector("summary").after(caption,alt);
   const mediaOptions=ciDetails("iw-media-options","Media options");
-  mediaOptions.append($("mi-thumb"),$("ce-upload"),$("ce-replace"),$("mi-add-cell"),$("mi-restore"),$("ce-zone").closest("label"));
+  mediaOptions.append($("mi-thumb"),$("ce-upload"),$("ce-replace"),$("mi-add-cell"),$("mi-restore"));
   mediaContent.append(mediaOptions);
   const frame=document.createElement("section");
   frame.id="iw-media-frame";
   frame.dataset.wpPart="style";
   frame.append($("mi-frame").closest("label"));
   fields.prepend(frame);
-  $("we-font-controls").dataset.wpPart="content";
   const typography=document.createElement("div");
   typography.id="iw-typography";
   typography.dataset.wpPart="content";
-  typography.append($("we-font-controls"),$("tt-control"));
+  typography.append(componentButton("Typography…",()=> $("component-text-trigger").click()));
   fields.prepend(typography);
   const heading=$("ci-field-target");
   heading.firstChild.textContent="Content in parent";

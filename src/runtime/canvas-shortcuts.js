@@ -20,12 +20,14 @@ function canvasMovementSelection() {
   if (!entries.length || !projectPreviewNode) return { reason:"Select an object on the canvas." };
   if (ceLocked() || entries.some(spProtected)) return { reason:"Unlock the selected objects before moving them." };
   const slide = projectPreviewNode.querySelector(".slide");
+  if (!slide) return { reason:"Select an object on the canvas." };
   const selected = vbSelected?.el;
   const selectedPath = selected?.isConnected && gsEntryAt(selected)?.key === entries[0]?.key ? vbSelected.path : undefined;
   const template = entries.length === 1 && canvasTemplateItem(selectedPath ? selected : spElement(slide,entries[0]), entries[0], selectedPath);
   if (template) return { template, rect:template.placement, keys };
   const media = entries.length === 1 && entries[0].media && !entries[0].media.canvas?.placement && entries[0].kind === "media" && entries[0];
-  if (media) return { media, rect:ceDefaultRect(spElement(slide,media)), keys };
+  const figure = media && spElement(slide,media);
+  if (figure) return { media, rect:ceDefaultRect(figure), keys };
   try {
     const rectangles = entries.map(componentRect);
     const x = Math.min(...rectangles.map((rect) => rect.x)), y = Math.min(...rectangles.map((rect) => rect.y));

@@ -363,3 +363,12 @@ body #full-editor .hub-menu-items { background: var(--wb-surface); color: var(--
 }
 #full-editor #we-inspector[data-ic-kind=slide] #iw-actions,
 #full-editor #we-inspector[data-ic-kind=notes] #iw-actions { display: none; }
+body #full-editor #iw-primary:not(:disabled) {
+  background: #2054cb;
+  border-color: #2054cb;
+  color: white;
+  font-weight: 650;
+}
+body #full-editor #iw-primary:not(:disabled):hover {
+  background: #1646b8;
+}
