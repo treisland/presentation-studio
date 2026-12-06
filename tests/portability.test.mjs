@@ -663,6 +663,23 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     await photo.waitFor();
     assert.equal(await photo.isDisabled(), false);
     assert.equal(await page.evaluate(() => window.imageReads), 2);
+    await panel.getByText("Add or link slide content", { exact: true }).click();
+    await panel.locator("#content-source-target").selectOption("image:primary");
+    const imagePreview = panel.locator(".content-source-image-preview");
+    const previewFolder = panel.getByRole("button", { name: "Preview folder image" });
+    await previewFolder.click();
+    await imagePreview.getByText("In folder", { exact: true }).waitFor();
+    await imagePreview.getByText("On slide", { exact: true }).waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll(".content-source-image-preview img")]
+      .every((image) => image.complete && image.naturalWidth > 0));
+    assert.deepEqual((await read()).state, original);
+    await panel.locator("#content-source-saved").selectOption({ label: "headphones.jpg (image)" });
+    await panel.getByRole("button", { name: "Preview saved image" }).click();
+    await panel.locator("#content-source-reuse").getByText("In folder", { exact: true }).waitFor();
+    await panel.locator('input[name="file"]').fill("../headphones.jpg");
+    assert.equal(await previewFolder.isVisible(), false);
+    assert.equal(await imagePreview.count(), 0);
+    await panel.locator('input[name="file"]').fill("headphones.jpg");
     await page.evaluate(() => {
       const read = File.prototype.arrayBuffer;
       File.prototype.arrayBuffer = function () {
@@ -676,8 +693,13 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     assert.equal(await photo.isDisabled(), true);
     assert.equal(await panel.getByRole("button", { name: "Select folder…", exact: true }).isVisible(), true);
     assert.equal(await panel.getByRole("button", { name: "Select folder again…" }).isVisible(), true);
+    await previewFolder.click();
+    const reconnect = imagePreview.getByRole("button", { name: "Select folder again…" });
+    await reconnect.waitFor();
     await page.evaluate(() => window.restoreFileReader());
-    await panel.locator("#content-source-folder").setInputFiles(update);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), reconnect.click()]);
+    await chooser.setFiles(update);
+    await imagePreview.getByText("In folder", { exact: true }).waitFor();
     await panel.getByText("Choose which source changes to apply.", { exact: true }).waitFor();
     const offer = panel.getByRole("checkbox", { name: "Transit 30 offer" });
     await offer.waitFor();
@@ -725,7 +747,6 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     await panel.locator("#content-source-folder").setInputFiles(update);
     await panel.getByText("Choose which source changes to apply.", { exact: true }).waitFor();
     assert.equal(await photo.isDisabled(), false);
-    await panel.getByText("Add or link slide content", { exact: true }).click();
     const slideSelect = panel.locator("#content-source-slide");
     const targetSelect = panel.locator("#content-source-target");
     const sources = panel.locator("#content-source-saved");

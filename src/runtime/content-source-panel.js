@@ -28,10 +28,12 @@ function contentSourceMount() {
           <div class="fe-inline">
             <button type="button" id="content-source-reuse-link">Link selected block</button>
             <button type="button" id="content-source-reuse-add">Add content to slide</button>
+            <button type="button" id="content-source-preview-saved" hidden>Preview saved image</button>
           </div>
         </fieldset>
         <label>File path inside the folder <input name="file" required maxlength="240" placeholder="weekly-deals.xlsx" list="content-source-files"></label>
         <datalist id="content-source-files"></datalist>
+        <button type="button" id="content-source-preview-file" hidden>Preview folder image</button>
         <fieldset id="content-source-columns"><legend>Spreadsheet record</legend>
           <label>Worksheet (optional) <input name="sheet" maxlength="200" placeholder="First worksheet"></label>
           <label>Key column <input name="keyColumn" maxlength="200" placeholder="SKU"></label>
@@ -70,6 +72,11 @@ function contentSourceMount() {
   const review = $("content-source-review"), changes = $("content-source-changes");
   const mapping = $("content-source-mapping"), inlinePreviews = new Set();
   const saved = $("content-source-saved"), reuseLink = $("content-source-reuse-link"), reuseAdd = $("content-source-reuse-add");
+  const filePath = form.elements.namedItem("file");
+  const previewFile = $("content-source-preview-file"), previewSaved = $("content-source-preview-saved");
+  const imagePreview = document.createElement("div");
+  imagePreview.className = "content-source-image-preview";
+  let imageRequest, imageURL;
   let sources = [];
   let connection, projectId, proposal, busy = false;
   const element = (tag, text) => {
@@ -77,6 +84,58 @@ function contentSourceMount() {
     if (text !== undefined) node.textContent = text;
     return node;
   };
+  const imagePath = (path) => contentSourcePath(path) && /\.(jpe?g|png|webp|gif|avif)$/i.test(path);
+  function clearImagePreview() {
+    imageRequest = null;
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageURL = null;
+    imagePreview.replaceChildren();
+    imagePreview.remove();
+  }
+  async function showImagePreview(path, button) {
+    clearImagePreview();
+    if (!imagePath(path)) return;
+    const request = { path, button };
+    imageRequest = request;
+    (button === previewSaved ? button.parentElement : button).after(imagePreview);
+    const message = element("p");
+    message.setAttribute("role", "status");
+    imagePreview.append(message);
+    if (!connection) {
+      request.refreshOnSelect = true;
+      message.textContent = "Connect a folder to preview this image.";
+      return;
+    }
+    message.textContent = "Reading " + path + "…";
+    try {
+      const { file } = await contentSourceReadFiles(connection.read, !connection.reselect)({ file: path, kind: "image" });
+      if (imageRequest !== request) return;
+      const { kind, target } = selectedTarget();
+      const current = kind === "image" && spEntries(projectModel(slideSelect.value))
+        .find((entry) => entry.object === target)?.media;
+      const figures = element("div");
+      function thumbnail(label, url, description) {
+        const figure = element("figure"), image = element("img");
+        image.alt = description;
+        image.src = url;
+        figure.append(element("figcaption", label), image);
+        figures.append(figure);
+      }
+      if (current && mediaURLs.has(current.src))
+        thumbnail("On slide", mediaURLs.get(current.src), current.name || "Current slide image");
+      imageURL = URL.createObjectURL(file);
+      thumbnail("In folder", imageURL, path);
+      message.textContent = path;
+      imagePreview.append(figures);
+    } catch (error) {
+      if (imageRequest !== request) return;
+      message.textContent = error.message;
+      if (error.reconnect) imagePreview.append(componentButton("Select folder again…", () => {
+        request.refreshOnSelect = true;
+        folder.click();
+      }));
+    }
+  }
   function syncControls() {
     $("content-source-connect").disabled = $("content-source-close").disabled = fallback.disabled = busy;
     $("content-source-scan").disabled = busy || !connection || !projectState.contentLinks?.length;
@@ -102,6 +161,9 @@ function contentSourceMount() {
     syncControls();
   }
   function showConnection() {
+    const previous = imageRequest;
+    clearImagePreview();
+    if (previous?.refreshOnSelect) showImagePreview(previous.path, previous.button);
     $("content-source-folder-label").textContent = connection
       ? "Folder · " + connection.name
       : "Connect a folder to review changes.";
@@ -140,7 +202,9 @@ function contentSourceMount() {
     return { kind, target: node ? node.attrs?.[contentSourceMarker] : target, path: node ? target : undefined };
   }
   function mappingFields() {
-    const spreadsheet = /\.(csv|tsv|xlsx)$/i.test(form.elements.namedItem("file").value.trim());
+    const path = filePath.value.trim();
+    const spreadsheet = /\.(csv|tsv|xlsx)$/i.test(path);
+    previewFile.hidden = !imagePath(path);
     $("content-source-columns").hidden = !spreadsheet;
     $("content-source-columns").disabled = !spreadsheet;
   }
@@ -150,6 +214,7 @@ function contentSourceMount() {
     for (const name of ["file", "group", "sheet", "keyColumn", "key", "field"]) {
       form.elements.namedItem(name).value = link?.[name] || (name === "keyColumn" ? "SKU" : "");
     }
+    clearImagePreview();
     mappingFields();
     paintSourceDetail();
   }
@@ -158,6 +223,7 @@ function contentSourceMount() {
     const detail = $("content-source-saved-detail");
     reuseLink.disabled = !source || selectedTarget().kind !== source.links[0].kind;
     reuseAdd.disabled = !source?.donor;
+    previewSaved.hidden = source?.links[0].kind !== "image";
     if (!source) { detail.textContent = ""; return; }
     const link = source.links[0];
     const titles = [...new Set(source.links.map((item) => item.slideId))]
@@ -427,7 +493,9 @@ function contentSourceMount() {
   };
   slideSelect.onchange = () => { populateTargets(); fillMapping(); };
   targetSelect.onchange = fillMapping;
-  saved.onchange = paintSourceDetail;
+  saved.onchange = () => { clearImagePreview(); paintSourceDetail(); };
+  previewSaved.onclick = () => showImagePreview(sources[saved.selectedIndex]?.links[0].file, previewSaved);
+  previewFile.onclick = () => showImagePreview(filePath.value.trim(), previewFile);
   function reuseSource(insert) {
     run(() => {
       const source = sources[saved.selectedIndex];
@@ -444,7 +512,7 @@ function contentSourceMount() {
   }
   reuseLink.onclick = () => reuseSource(false);
   reuseAdd.onclick = () => reuseSource(true);
-  form.elements.namedItem("file").oninput = mappingFields;
+  filePath.oninput = () => { clearImagePreview(); mappingFields(); };
   form.onsubmit = (event) => {
     event.preventDefault();
     run(() => {
@@ -482,12 +550,13 @@ function contentSourceMount() {
       }
       throw error;
     }
+    clearImagePreview();
     paintProposal(remaining, studioEditing.read());
     status.textContent = remaining.length ? "Changes applied. Unselected changes are still pending." : "Changes applied. Undo reverses this sync.";
   });
   $("content-source-close").onclick = () => dialog.close();
   dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
-  dialog.addEventListener("close", clearReview);
+  dialog.addEventListener("close", () => { clearImagePreview(); clearReview(); });
   return (preferred = null) => {
     if (!weEditing()) return;
     vbEnd(false);

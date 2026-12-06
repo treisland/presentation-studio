@@ -128,6 +128,12 @@ file path, spreadsheet fields, and approval group. Sync reviews the shared
 source across its linked slides. To stop syncing one block, use its **Unlink**
 button under **Saved links**.
 
+For image sources, choose **Preview folder image** beside the file path or
+**Preview saved image** in the saved source picker. **In folder** shows the
+latest readable file. **On slide** shows the current image when an image block
+is selected. Previewing leaves the slide untouched. Use **Select folder again**
+in the preview if you overwrote the file and the browser needs fresh access.
+
 **Sync from Folder** scans only mapped files. If the browser loses access after
 a file is replaced, use **Select folder** to scan fresh copies. If a file changes
 after the review opens, apply uses the version you reviewed. Sync again to see
