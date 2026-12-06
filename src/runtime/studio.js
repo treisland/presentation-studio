@@ -579,7 +579,7 @@
     mediaConfig = { schemaVersion: 1, slides: projectCopy(projectState.media) };
     allSlides.forEach(mediaApply);
     projectUpdateQABanks();
-    if (projectPlayback && !activeID && projectState.sections.every((s) => s.endBehavior))
+    if (projectPlayback && !nodes.has(activeID) && projectState.sections.every((s) => s.endBehavior))
       deck = projectState.sections.find((s) => decks[s.id]?.length)?.id;
     if (!decks[deck]?.length)
       deck =

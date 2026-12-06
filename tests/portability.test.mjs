@@ -246,7 +246,7 @@ test("a playback ZIP reaches all 50 slides across sections despite a legacy five
     group: groups[i < 10 ? 0 : i < 30 ? 1 : 2],
     duration: 3,
   }));
-  pack.state.loops = { first: { name: "Five slides", slideIds: pack.state.slides.slice(0, 5).map((slide) => slide.id) } };
+  pack.state.loops = { "custom-loop": { name: "Five slides", slideIds: pack.state.slides.slice(0, 5).map((slide) => slide.id) } };
   try {
     await page.goto("file://" + resolve(root, "dist/presentation-studio-blank.html") + "?start=present");
     await click(page, "#hub-presentations");
