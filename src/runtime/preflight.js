@@ -18,7 +18,25 @@ function pfNavigate(finding) {
     projectList();
     projectForm();
     projectPreview();
-    idsReveal('fe-slide-title',true);
+    if (finding.mediaId) {
+      const cell = mgMember(finding.mediaId);
+      if (cell) mgChoose(mgCellID(cell));
+      else spSelect("media-"+finding.mediaId);
+      wePanels.inspector.open=true;
+      wePanelView();
+      wpChooseTab("content");
+      idsReveal(finding.kind==="video" ? "mi-preview" : "mi-target",true);
+    } else if (finding.kind==="code-overflow") {
+      const entry=spEntries().find((item)=>icContains(item.node,(node)=>mgHas(node,"terminal")||node.tag==="pre"));
+      if (entry) {
+        spSelect(entry.key);
+        wePanels.inspector.open=true;
+        wePanelView();
+        wpChooseTab("content");
+        if (icSelection().kind==="code") idsReveal("code-text",true);
+        else $("iw-primary")?.focus();
+      } else idsReveal("fe-slide-title",true);
+    } else idsReveal('fe-slide-title',true);
   } else {
     weOpenSettings(finding.tab || "recovery");
   }
@@ -35,7 +53,7 @@ function pfShow(findings) {
     const title = document.createElement("strong"), detail = document.createElement("p"), action = document.createElement("button");
     title.textContent = `${finding.severity === "blocker" ? "Blocker" : "Advisory"}: ${finding.title}`;
     detail.textContent = finding.detail;
-    action.textContent = finding.slideId ? "Edit slide" : "Open " + (finding.tab === "brand" ? "Branding" : "Recovery & reset");
+    action.textContent = finding.mediaId ? "Open media settings" : finding.kind==="code-overflow" ? "Open code block" : finding.slideId ? "Edit slide" : "Open " + (finding.tab === "brand" ? "Branding" : "Recovery & reset");
     action.setAttribute("aria-label", action.textContent + ": " + finding.title);
     action.onclick = () => pfNavigate(finding);
     item.append(title, detail, action);
@@ -57,12 +75,14 @@ async function pfScan() {
     if (run !== pfRun || !$("pf-dialog").open || !pfAllowed()) return;
     const pack = pfPack(), state = pack.state, findings = [], loop = state.loops[$("pf-loop").value];
     const add = (kind, severity, title, detail, extra = {}) => findings.push({ kind, severity, title, detail, ...extra });
-    const mediaFor = model => [state.media[model.id], ...(state.mediaObjects?.[model.id] || []).map(object => object.media)].filter(Boolean);
+    const mediaFor = model => [{id:"primary",media:state.media[model.id]}, ...(state.mediaObjects?.[model.id] || [])].filter((item)=>item.media);
     for (const path of projectReferenced(pack)) {
       if (mediaBlobs.has(path)) continue;
-      const slide = state.slides.find(model => mediaFor(model).some(media => media.src === path || media.poster === path));
+      const refers = ({media}) => media.src===path || media.poster===path;
+      const slide = state.slides.find(model => mediaFor(model).some(refers));
+      const mediaId = slide && mediaFor(slide).find(refers)?.id;
       const logo = [state.brand.logo, state.brand.logoLight, state.brand.logoDark].includes(path);
-      add("missing-asset", "blocker", slide ? `${slide.title}: missing media` : logo ? "Missing logo" : "Missing recovery or baseline asset", path + ". Import the complete editable ZIP containing this asset before saving or exporting.", { slideId: slide?.id, tab: logo ? "brand" : "recovery" });
+      add("missing-asset", "blocker", slide ? `${slide.title}: missing media` : logo ? "Missing logo" : "Missing recovery or baseline asset", path + ". Import the complete editable ZIP containing this asset before saving or exporting.", { slideId: slide?.id, mediaId, tab: logo ? "brand" : "recovery" });
     }
     if (hubBackupContent !== hubContent(pack)) add("backup", "advisory", "Portable backup needs attention", "No matching editable ZIP was created in this session. Export and keep an editable ZIP; browser-local saves are recovery copies, not portable backups.");
     $("full-editor").append(measure);
@@ -81,12 +101,17 @@ async function pfScan() {
         footer.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
         slide.querySelectorAll("video").forEach(video => { video.removeAttribute("autoplay"); video.removeAttribute("src"); video.preload = "none"; });
         measure.replaceChildren(slide, footer);
+        const code = slide.querySelector(".pa-code,.data-block.db-code,.terminal");
+        if (code) {
+          const fit=paCodeOverflow(code);
+          if(fit.wide||fit.tall) add("code-overflow","blocker",model.title+": code overflows","Shorten the code, split it, or increase the block size.",{slideId:model.id});
+        }
         if (projectLayoutOverflow(measure)) add("overflow", "blocker", `${model.title}: content reaches slide edge`, "Content reaches outside the slide or into its footer. Shorten content, reduce its size, or choose another layout.", { slideId: model.id });
       }
-      for (const media of mediaFor(model).filter(media => media.kind === "video")) {
+      for (const {id,media} of mediaFor(model).filter(({media}) => media.kind === "video")) {
         const type = mediaBlobs.get(media.src)?.type || ({ mp4: "video/mp4", webm: "video/webm", ogg: "video/ogg" })[media.src.split(".").pop().toLowerCase()] || "";
         const support = type ? document.createElement("video").canPlayType(type) : "";
-        add("video", "advisory", `${model.title}: verify video playback`, `${media.src}: ${support ? "Browser reports container support" : "Browser support is unknown or unavailable"}. This does not verify the encoded codec or autoplay. Preview the actual file in the delivery browser and OBS if used.`, { slideId: model.id });
+        add("video", "advisory", `${model.title}: verify video playback`, `${media.src}: ${support ? "Browser reports container support" : "Browser support is unknown or unavailable"}. This does not verify the encoded codec or autoplay. Preview the actual file in the delivery browser and OBS if used.`, { slideId: model.id, mediaId:id });
       }
       if (position % 10 === 9) {
         await new Promise(resolve => requestAnimationFrame(resolve));

@@ -113,7 +113,7 @@ test('traversal archives, decompression limits, future project versions and unsu
   const {page,errors}=await open();try{
     const traversal=new zipContext.JSZip();traversal.file('presentation.json',JSON.stringify(blank));traversal.file('assets/../secret.txt','untrusted');
     const expansion=new zipContext.JSZip();expansion.file('presentation.json',' '.repeat(21*1024*1024));
-    for(const [archive,expected] of [[traversal,/Unsafe ZIP entry/],[expansion,/expansion limit/]]) {
+    for(const [archive,expected] of [[traversal,/Unsafe ZIP entry/],[expansion,/presentation\.json exceeded the 20 MiB limit while unpacking/]]) {
       const bytes=await archive.generateAsync({type:'uint8array',compression:'DEFLATE'});
       const error=await page.evaluate(async bytes=>{
         try{await __lwTest.load(new File([new Uint8Array(bytes)],'bad.zip'));return 'accepted';}catch(e){return e.message;}
@@ -156,4 +156,22 @@ test('imported browser project survives reopening while downloads remain indepen
     assert.deepEqual(recordsAfter.find(record=>record.pack.meta.id===before.meta.id).pack.state,before.state);
     assert.deepEqual(await page.evaluate(()=>__forbiddenCalls),[]);assert.deepEqual(errors,[]);
   }finally{await page.close();}
+});
+
+test('AI review splits overflowing code at line boundaries without losing text',async()=>{
+  const {page,errors}=await open();
+  try {
+    const code=Array.from({length:70},(_,index)=>'    operation_'+index+'()').join('\n');
+    const doc={format:'presentation-studio-authoring',version:1,title:'Code fit',slides:[{title:'Example',blocks:[{type:'code',text:code}]}]};
+    await page.locator('#lw-json').fill(JSON.stringify(doc));
+    await page.locator('#lw-validate').click();
+    await page.locator('#pa-review-warnings').getByText(/Code runs below/).waitFor();
+    await page.getByRole('button',{name:'Fit code on dedicated slides'}).click();
+    await page.getByText(/No measured text overflow detected/).waitFor();
+    await accept(page);
+    const pack=await page.evaluate(()=>__lwTest.pack());
+    assert(pack.state.slides.length>1);
+    assert.equal(pack.state.slides.map((slide)=>slide.commands.shared).join('\n'),code);
+    assert.deepEqual(errors,[]);
+  } finally {await page.close();}
 });

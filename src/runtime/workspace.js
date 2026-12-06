@@ -373,44 +373,203 @@ function weThumb(button, model, refresh = false) {
   holder.replaceChildren(root);
   root.style.transform = "scale(" + holder.clientWidth / 1920 + ")";
 }
-function weReorder(sourceID, targetID, after = false) {
-  if (!weEditing() || $("fe-search").value.trim() || sourceID === targetID)
-    return;
-  const source = projectModel(sourceID),
-    target = projectModel(targetID);
-  if (
-    !source ||
-    !target ||
-    source.group !== target.group ||
-    ceLocked(sourceID) ||
-    ceLocked(targetID)
-  ) {
-    projectMessage(
-      "Reorder unlocked slides within the same section. Clear search before dragging.",
-    );
-    return;
+function weReorder(sourceID, targetID, after = false, sorter = false) {
+  if (!weEditing() || (!sorter && $("fe-search").value.trim())) return false;
+  if (sourceID === targetID) return false;
+  const sourceIDs = new Set(Array.isArray(sourceID) ? sourceID : [sourceID]);
+  const target = projectModel(targetID);
+  const moving = projectState.sections.flatMap((section) =>
+    projectState.slides.filter((slide) => slide.group === section.id && sourceIDs.has(slide.id)),
+  );
+  if (!target || !moving.length || sourceIDs.has(targetID) || ceLocked(targetID) ||
+      moving.some((slide) => ceLocked(slide.id) || !sorter && slide.group !== target.group)) {
+    projectMessage("Choose an unlocked destination outside the selected slides.");
+    return false;
+  }
+  const destination = projectState.sections.find((section) => section.id === target.group);
+  if (destination.hidden && !projectState.slides.some((slide) => !sourceIDs.has(slide.id) && studioEffectiveVisible(slide))) {
+    projectMessage("Keep a visible slide in a visible section.");
+    return false;
   }
   vbEnd(false);
   projectFlush();
   projectChange(() => {
-    const ids = projectState.slides
-        .filter((s) => s.group === source.group)
-        .map((s) => s.id),
-      ordered = ids.filter((id) => id !== sourceID);
-    ordered.splice(ordered.indexOf(targetID) + (after ? 1 : 0), 0, sourceID);
-    const byID = new Map(projectState.slides.map((s) => [s.id, s]));
-    let i = 0;
-    projectState.slides = projectState.slides.map((s) =>
-      s.group === source.group ? byID.get(ordered[i++]) : s,
-    );
-    const loop = projectState.loops[source.group];
-    if (loop) {
-      const positions = ordered.filter((id) => loop.slideIds.includes(id));
-      let j = 0;
-      loop.slideIds = loop.slideIds.map((id) =>
-        positions.includes(id) ? positions[j++] : id,
-      );
+    for (const slide of moving) {
+      if (slide.group === target.group) continue;
+      const previousLoop = projectState.loops[slide.group];
+      const destinationLoop = projectState.loops[target.group];
+      if (previousLoop) previousLoop.slideIds = previousLoop.slideIds.filter((id) => id !== slide.id);
+      if (destinationLoop && !destinationLoop.slideIds.includes(slide.id))
+        destinationLoop.slideIds.push(slide.id);
+      slide.group = target.group;
+      if (destination.kind === "qa" && !slide.topic) slide.topic = "General";
     }
+    const ordered = projectState.slides.filter((slide) => !sourceIDs.has(slide.id));
+    ordered.splice(ordered.indexOf(target) + Number(after), 0, ...moving);
+    const loop = projectState.loops[target.group];
+    if (loop) {
+      const ids = new Set(loop.slideIds);
+      const localOrder = ordered.filter((slide) => slide.group === target.group && ids.has(slide.id)).map((slide) => slide.id);
+      const localIDs = new Set(localOrder);
+      let next = 0;
+      loop.slideIds = loop.slideIds.map((id) => localIDs.has(id) ? localOrder[next++] : id);
+    }
+    projectState.slides = ordered;
+  });
+  return true;
+}
+function weMountSorter() {
+  const dialog = document.createElement("dialog");
+  dialog.id = "we-sorter";
+  dialog.setAttribute("aria-labelledby", "we-sorter-title");
+  dialog.innerHTML = `<div class="studio-dialog-head"><h2 id="we-sorter-title">Slide Sorter</h2><button id="we-sorter-close">Close</button></div>
+    <p>Select slides with their checkboxes, then drag a selected thumbnail or choose a destination.</p>
+    <div class="fe-inline"><label>Destination <select id="we-sorter-destination"></select></label>
+    <button id="we-sorter-export">Export selected slides…</button><button id="we-sorter-before">Move before</button><button id="we-sorter-after">Move after</button></div>
+    <p id="we-sorter-status" role="status"></p><div id="we-sorter-grid"></div>`;
+  $("full-editor").append(dialog);
+  const grid = $("we-sorter-grid");
+  const destination = $("we-sorter-destination");
+  const status = $("we-sorter-status");
+  const selected = new Set();
+  let observer, dragged = [], marker, frame, scrollSpeed = 0;
+  function clearDrag() {
+    delete marker?.dataset.weDrop;
+    marker = null;
+    dragged = [];
+    scrollSpeed = 0;
+    cancelAnimationFrame(frame);
+    frame = null;
+  }
+  function scrollGrid() {
+    grid.scrollTop += scrollSpeed;
+    frame = requestAnimationFrame(scrollGrid);
+  }
+  function updateControls() {
+    $("we-sorter-export").disabled = !exportVisibleSlides().some((slide) => selected.has(slide.id));
+    const target = destination.value;
+    $("we-sorter-before").disabled = $("we-sorter-after").disabled =
+      !selected.size || !target || selected.has(target);
+  }
+  function move(ids, target, after) {
+    const success = weReorder(ids, target, after, true);
+    status.textContent = success ? "Moved " + ids.length + " slide" + (ids.length === 1 ? "." : "s.") : $("fe-message").textContent;
+    clearDrag();
+    if (success) {
+      renderGrid();
+      destination.focus();
+    }
+  }
+  function renderGrid() {
+    const previousTarget = destination.value;
+    observer?.disconnect();
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const slide = projectModel(entry.target.dataset.slideId);
+        if (slide) weThumb(entry.target, slide);
+        observer.unobserve(entry.target);
+      }
+    }, { root: grid, rootMargin: "120px" });
+    grid.replaceChildren();
+    destination.replaceChildren();
+    let number = 0;
+    for (const section of projectState.sections) {
+      const sectionNode = document.createElement("section");
+      const heading = document.createElement("h3");
+      heading.textContent = section.name + (section.hidden ? " · Hidden" : "");
+      const cards = document.createElement("div");
+      cards.className = "we-sorter-cards";
+      sectionNode.append(heading, cards);
+      grid.append(sectionNode);
+      for (const slide of projectState.slides.filter((item) => item.group === section.id)) {
+        number++;
+        const locked = ceLocked(slide.id);
+        const title = number + ". " + slide.title;
+        destination.add(new Option(title, slide.id, false, false));
+        destination.lastElementChild.disabled = locked;
+        const card = document.createElement("label");
+        card.className = "we-sorter-card";
+        card.dataset.slideId = slide.id;
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = selected.has(slide.id);
+        checkbox.disabled = locked;
+        checkbox.onchange = () => {
+          if (checkbox.checked) selected.add(slide.id);
+          else selected.delete(slide.id);
+          updateControls();
+        };
+        const thumb = document.createElement("span");
+        thumb.className = "we-thumbnail";
+        thumb.dataset.slideId = slide.id;
+        card.draggable = !locked;
+        card.append(thumb, checkbox, document.createTextNode(title + (locked ? " · Locked" : "")));
+        cards.append(card);
+        observer.observe(card);
+      }
+    }
+    if (Array.from(destination.options).some((option) => option.value === previousTarget))
+      destination.value = previousTarget;
+    updateControls();
+  }
+  $("we-sorter-export").onclick = () => exportOpenSlides([...selected]);
+  destination.onchange = updateControls;
+  $("we-sorter-before").onclick = () => move([...selected], destination.value, false);
+  $("we-sorter-after").onclick = () => move([...selected], destination.value, true);
+  grid.addEventListener("dragstart", (event) => {
+    const card = event.target.closest(".we-sorter-card");
+    if (!card?.draggable) { event.preventDefault(); return; }
+    const id = card.dataset.slideId;
+    dragged = selected.has(id) ? [...selected] : [id];
+    event.dataTransfer.setData("application/x-presentation-slide", id);
+    event.dataTransfer.effectAllowed = "move";
+  });
+  grid.addEventListener("dragover", (event) => {
+    if (!dragged.length) return;
+    const box = grid.getBoundingClientRect();
+    scrollSpeed = event.clientY < box.top + 40 ? -12 : event.clientY > box.bottom - 40 ? 12 : 0;
+    if (!frame) frame = requestAnimationFrame(scrollGrid);
+    delete marker?.dataset.weDrop;
+    marker = event.target.closest(".we-sorter-card");
+    if (!marker?.draggable || dragged.includes(marker.dataset.slideId)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    marker.dataset.weDrop = event.clientX > marker.getBoundingClientRect().left + marker.clientWidth / 2 ? "after" : "before";
+  });
+  grid.addEventListener("dragleave", (event) => {
+    if (grid.contains(event.relatedTarget)) return;
+    scrollSpeed = 0;
+    delete marker?.dataset.weDrop;
+    marker = null;
+  });
+  grid.addEventListener("drop", (event) => {
+    if (!marker?.dataset.weDrop || !dragged.length) return;
+    event.preventDefault();
+    move(dragged, marker.dataset.slideId, marker.dataset.weDrop === "after");
+  });
+  grid.addEventListener("dragend", clearDrag);
+  const button = document.createElement("button");
+  button.id = "we-sorter-open";
+  button.textContent = "Slide Sorter";
+  button.onclick = () => {
+    if (!weEditing()) return;
+    vbEnd(false);
+    projectFlush();
+    selected.clear();
+    status.textContent = "";
+    renderGrid();
+    dialog.showModal();
+  };
+  $("fe-count").before(button);
+  $("we-sorter-close").onclick = () => dialog.close();
+  dialog.addEventListener("keydown", (event) => event.stopPropagation());
+  dialog.addEventListener("cancel", (event) => event.stopPropagation());
+  dialog.addEventListener("close", () => {
+    observer?.disconnect();
+    clearDrag();
+    grid.replaceChildren();
+    button.focus();
   });
 }
 const weList = projectList;
@@ -741,6 +900,7 @@ function weBind() {
   viewport.before(tools);
   const panels = document.createElement("div");
   panels.id = "we-panel-tools";
+  weMountSorter();
   panels.innerHTML = '<button id="we-toggle-slides" aria-controls="we-slides" aria-expanded="true">Slides</button><button id="we-toggle-inspector" aria-controls="we-inspector" aria-expanded="true">Inspector</button><details id="we-panel-sizes"><summary>Panel sizes</summary><div><label for="we-size-slides">Slides width</label><input id="we-size-slides" type="range" min="140" max="320" step="10" value="210"><label for="we-size-inspector">Inspector width</label><input id="we-size-inspector" type="range" min="250" max="480" step="5" value="335"><button id="we-panel-reset">Reset panels</button><p>View only. Widths adapt to available space.</p></div></details>';
   tools.before(panels);
   for (const [name, panel] of Object.entries(wePanels)) {

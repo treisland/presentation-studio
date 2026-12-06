@@ -1,5 +1,7 @@
 # 0.7.0 — Portable AI authoring, import/export and recovery
 
+Use **AI Instruction Pack** in the editor header for a direct ZIP download. The import and review tools are still available under **AI presentations**.
+
 Approved revised scope: #119, milestone 0.7.0, merged PR #118. Initial #115/#116 is merged; this revision defers live filesystem access. Feature review passed; separate 0.7.0-rc.1 release preparation is tracked in #120. Direct providers, MCP, containers and collaboration remain outside scope.
 
 ## Supported workflow
@@ -45,3 +47,28 @@ Unbundled developer source tools/folder-picker-probe.html remains for future res
 - Reload and exercise browser recovery separately from ZIP restoration. Confirm keyboard and screen-reader behavior; record exact versions/results.
 
 Automated tests do not establish manual accessibility or LLM output quality. Feature acceptance passed. Release gates and publication are tracked separately in the 0.7.0-rc.1 validation record.
+
+## Revise a deck with an AI agent
+
+Open **File → Revisions → Export for AI revision**. The download includes the
+AI Instruction Pack, a portable editable project, and revision guidance.
+Preserve existing slide IDs and the `revisionBase` field when editing native
+project JSON. Return the complete JSON or an editable ZIP that includes any
+new media. Give changed media a new asset path so older revisions retain
+their originals.
+
+In the original project, open **File → Revisions → Import as revision**.
+Check the base and the slide change list, name the revision, and save it.
+**Make current** creates a checkpoint of the previous version.
+**Restore as copy** puts an independent copy in Recent presentations.
+
+ZIP imports allow a 100 MiB input file and 200 MiB of unpacked project contents.
+Project Media shows the separate 95 MiB portable project budget, which includes
+revisions, retained originals and recovery history.
+
+## Code that fits a slide
+
+Prefer short, readable excerpts and split lengthy snippets at line boundaries.
+Avoid long unbroken lines where possible. In Studio's AI import review, inspect
+code overflow and use **Fit code on dedicated slides** when needed. Visual line
+wrapping preserves the original copyable code.

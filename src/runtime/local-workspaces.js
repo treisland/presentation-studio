@@ -1,6 +1,8 @@
 // Portable AI imports and downloads. Browser drafts remain independent recovery.
 const lwPackFiles = /* @AUTHORING_PACK */;
 const lwLimits = { input: 100 * 1024 * 1024, expanded: 200 * 1024 * 1024, json: 20 * 1024 * 1024, entries: 1000 };
+const lwZipHint = "ZIP limit: 100 MiB file size and 200 MiB of unpacked project contents.";
+function lwMiB(bytes) { return (bytes / 1048576).toFixed(1) + " MiB"; }
 let lwCandidate = null, lwBusy = false, lwEpoch = 0;
 function lwMessage(message) { $("lw-message").textContent = message; }
 function lwButton(label, id, action) {
@@ -62,15 +64,15 @@ function lwCheckJSON(raw) {
   for (const item of raw.checkpoints || []) assets(item.state);
   for (const item of [...raw.history?.past || [], ...raw.history?.future || []]) assets(item);
 }
-async function lwLoad(file, { identity = null, browserAssets = false, allowLegacy = false, allowMissingAssets = false, cancelled = () => false } = {}) {
-  if (file.size > lwLimits.input) throw new Error("File exceeds the 100 MB input limit.");
+async function lwLoad(file, { identity = null, browserAssets = false, allowLegacy = false, allowMissingAssets = false, revisionAssets = null, cancelled = () => false } = {}) {
+  if (file.size > lwLimits.input) throw new Error("This file is " + lwMiB(file.size) + ". The input limit is 100 MiB.");
   if (!/\.(json|zip)$/i.test(file.name)) throw new Error("Choose a presentation JSON or editable ZIP.");
   let raw, zip = null, expanded = 0, jsonBytes = file.size;
   const decoded = new Map();
   if (/\.zip$/i.test(file.name)) {
     zip = await JSZip.loadAsync(file);
     const entries = Object.values(zip.files);
-    if (entries.length > lwLimits.entries) throw new Error("ZIP has too many entries.");
+    if (entries.length > lwLimits.entries) throw new Error("This ZIP has " + entries.length + " entries. The limit is 1,000.");
     for (const entry of entries) {
       const path = entry.unsafeOriginalName || entry.name;
       if (/^[\\/]|^[a-z]:/i.test(path) || path.split(/[\\/]/).includes("..")) throw new Error("Unsafe ZIP entry path.");
@@ -84,8 +86,17 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
         const stream = entry.internalStream("uint8array");
         stream.on("data", chunk => {
           length += chunk.length; expanded += chunk.length;
-          if (expanded > lwLimits.expanded || (path === "presentation.json" && length > lwLimits.json) || cancelled()) {
-            stream.pause(); reject(new Error("ZIP expansion limit exceeded or operation cancelled.")); return;
+          const failure = cancelled()
+            ? new DOMException("Cancelled", "AbortError")
+            : expanded > lwLimits.expanded
+              ? new Error("ZIP expansion limit exceeded. Studio can unpack up to 200 MiB of project contents.")
+              : path === "presentation.json" && length > lwLimits.json
+                ? new Error("presentation.json exceeded the 20 MiB limit while unpacking.")
+                : null;
+          if (failure) {
+            stream.pause();
+            reject(failure);
+            return;
           }
           chunks.push(chunk);
         });
@@ -100,7 +111,7 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
     jsonBytes = decoded.get("presentation.json").byteLength;
     raw = lwParseJSON(new TextDecoder("utf-8", { fatal: true }).decode(decoded.get("presentation.json")));
   } else {
-    if (file.size > lwLimits.json) throw new Error("JSON exceeds the 20 MB limit.");
+    if (file.size > lwLimits.json) throw new Error("This JSON file is " + lwMiB(file.size) + ". The project JSON limit is 20 MiB.");
     raw = lwParseJSON(await file.text());
   }
   lwCheckJSON(raw);
@@ -113,7 +124,9 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
   const assets = new Map();
   for (const path of projectReferenced(pack)) {
     if (!lwSafePath(path)) throw new Error("Unsafe project asset path.");
-    if (zip) {
+    if (revisionAssets?.has(path) && !decoded.has(path)) {
+      assets.set(path, revisionAssets.get(path));
+    } else if (zip) {
       if (!decoded.has(path)) throw new Error("Missing asset: " + path);
       assets.set(path, new Blob([decoded.get(path)], { type: hubMime(path) }));
     } else if (browserAssets) {
@@ -126,7 +139,7 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
       assets.set(path, blob);
     } else throw new Error("JSON references media. Use a complete editable ZIP.");
   }
-  return { ...built, assets, authoring, ...(authoring ? { authoringDoc: raw } : {}) };
+  return { ...built, assets, authoring, revisionBase: revisionAssets ? raw.revisionBase : undefined, ...(authoring ? { authoringDoc: raw } : {}) };
 }
 function lwReview(candidate) {
   lwPreviewCleanup();
@@ -191,6 +204,17 @@ async function lwOpen() {
   if (projectPlayback || boothBlocked() || document.body.classList.contains("obs")) return;
   hubMenusClose(); $("lw-panel").showModal(); lwStatus();
 }
+function lwInstructionZip() {
+  const zip = new JSZip();
+  for (const [name, content] of Object.entries(lwPackFiles)) zip.file(name, content);
+  zip.file("presentation.schema.json", JSON.stringify(paSchema(), null, 2));
+  zip.file("presentation-v2.schema.json", JSON.stringify(paSchema(2), null, 2));
+  zip.file("capabilities.json", JSON.stringify(paCatalog(), null, 2));
+  return zip;
+}
+async function lwDownloadInstructionPack() {
+  mediaDownload(await lwInstructionZip().generateAsync({ type: "blob" }), "studio-ai-authoring-v1.zip");
+}
 function lwMount() {
   const dialog = document.createElement("dialog"); dialog.id = "lw-panel"; dialog.setAttribute("aria-labelledby", "lw-title");
   dialog.innerHTML = `<div class="lw-heading"><h2 id="lw-title">AI presentations</h2><button id="lw-close">Close</button></div>
@@ -200,6 +224,7 @@ function lwMount() {
     <section id="lw-create-panel" role="tabpanel" aria-labelledby="lw-tab-create"><h3>Create with your AI</h3><p>Download the generic instructions, schema and example. No project content is included.</p>
     <button id="lw-pack">Download AI instruction pack</button>
     <label>Presentation JSON or editable ZIP <input id="lw-file" type="file" accept=".json,.zip"></label>
+    <p class="fe-hint">${lwZipHint}</p>
     <label>Or paste authoring JSON<textarea id="lw-json" rows="5" maxlength="2000000" placeholder="Paste the complete JSON document"></textarea></label>
     <button id="lw-validate">Validate pasted JSON</button></section>
     <section id="lw-save-panel" role="tabpanel" aria-labelledby="lw-tab-save" hidden><h3>Export and recovery</h3><div class="lw-actions" id="lw-save-actions"></div>
@@ -235,13 +260,7 @@ function lwMount() {
   $("hub-open-file").parentElement.append(lwButton("AI presentations…", "lw-hub-open", lwOpen));
   $("lw-save-actions").append(lwButton("Download editable ZIP", "lw-save-copy", lwDownload));
   $("lw-review-actions").append(lwButton("Open reviewed version", "lw-review-open", () => lwAccept()), lwButton("Open as copy", "lw-review-copy", () => lwAccept(true)));
-  $("lw-pack").onclick = () => lwRun(async () => {
-    const zip = new JSZip(); for (const [name, content] of Object.entries(lwPackFiles)) zip.file(name, content);
-    zip.file("presentation.schema.json", JSON.stringify(paSchema(), null, 2));
-    zip.file("presentation-v2.schema.json", JSON.stringify(paSchema(2), null, 2));
-    zip.file("capabilities.json", JSON.stringify(paCatalog(), null, 2));
-    mediaDownload(await zip.generateAsync({ type: "blob" }), "studio-ai-authoring-v1.zip");
-  });
+  $("lw-pack").onclick = () => lwRun(lwDownloadInstructionPack);
   $("lw-file").onchange = event => {
     const file = event.target.files[0]; event.target.value = ""; if (file) lwRun(() => lwStage(file));
   };

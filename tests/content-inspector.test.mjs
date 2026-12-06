@@ -10,7 +10,7 @@ async function content(page,key){await selectElement(page,key);if(!await page.lo
 test('Content has one navigation strip and keeps Library insertion, widget fields and slide settings reachable',async()=>{
  const {page,errors}=await openExample(browser,'template');try{
   assert.equal(await page.locator('#ci-legacy-tabs').isVisible(),false);
-  assert.deepEqual(await page.locator('#wp-tabs [role=tab]').allTextContents(),['Content','Arrange','Style']);
+  assert.deepEqual(await page.locator('#wp-tabs [role=tab]').allTextContents(),['Slide','Locks','Appearance']);
   for(const id of ['fe-block-select','fe-table-select','db-list'])assert.equal(await page.locator('#'+id).isVisible(),false);
   await page.locator('#component-open').click();await page.getByRole('tab',{name:'Widgets',exact:true}).click();await page.getByRole('button',{name:'Insert Quote',exact:true}).click();
   assert.equal(await page.locator('#component-widget-fields').isVisible(),true);
@@ -30,6 +30,7 @@ test('scoped legacy field navigation preserves pending edits and never targets a
   assert(fields.length>1);assert(!fields.some(item=>item.text.includes('Start with something useful')));
   const heading=fields.find(item=>item.text.startsWith('H1')),lead=fields.find(item=>item.text.includes('Build a clear story'));
   assert(heading&&lead);const beforeHeading=await page.locator('#fe-preview h1').textContent();
+  await reveal(page,'#ci-field-select');
   await page.locator('#ci-field-select').selectOption(lead.value);await page.locator('#fe-block-text').fill('Changed only the introduction');
   await page.locator('#ci-field-select').selectOption(heading.value);
   assert.equal(await page.locator('#fe-block-text').inputValue(),beforeHeading);
@@ -122,6 +123,34 @@ test('file cancellation preserves the editor and notes leave content scrollable 
     assert(sizes['wp-fields'].height>24,'Content retains a scrollable viewport at '+width+'×'+height+': '+JSON.stringify(sizes));
     assert.equal(await page.locator('#we-inspector').evaluate(node=>node.scrollWidth<=node.clientWidth),true);
   }
+  assert.deepEqual(errors,[]);
+ }finally{await page.close();}
+});
+
+test('contextual actions edit the selection and collapsing restores canvas space without changing the project',async()=>{
+ const {page,errors}=await openExample(browser,'template');try{
+  const heading=page.locator('#fe-preview h1').first();
+  await heading.click();
+  assert.equal(await page.locator('#wp-selection-title').textContent(),'Heading');
+  assert.equal(await heading.getAttribute('contenteditable'),null);
+  await page.getByRole('button',{name:'Edit text',exact:true}).click();
+  assert.equal(await heading.getAttribute('contenteditable'),'true');
+  await heading.press('Escape');
+  await page.locator('.fe-slide-button[data-slide-id="studio-media"]').click();
+  await page.locator('#fe-preview .media-box').first().click();
+  assert.equal(await page.getByRole('button',{name:'Replace image',exact:true}).isVisible(),true);
+  await page.getByRole('button',{name:'Crop',exact:true}).click();
+  assert.equal(await page.locator('#mask-shape').isVisible(),true);
+  await page.locator('#wp-tab-arrange').click();
+  assert.equal(await page.locator('#mi-layout').isVisible(),true);
+  const before=await snapshot(page), viewport=page.locator('#we-viewport');
+  const width=(await viewport.boundingBox()).width;
+  await page.locator('#iw-collapse').click();
+  assert.equal(await page.locator('#we-inspector').isVisible(),false);
+  assert((await viewport.boundingBox()).width>width);
+  await page.locator('#we-toggle-inspector').press('Enter');
+  assert.equal(await page.locator('#wp-tab-arrange').getAttribute('aria-selected'),'true');
+  assert.deepEqual(await snapshot(page),before);
   assert.deepEqual(errors,[]);
  }finally{await page.close();}
 });

@@ -56,3 +56,14 @@
 #pa-reflow label { display:grid; gap:8px; }
 #pa-reflow select { padding:10px; margin-bottom:12px; }
 #pa-reflow button { margin:6px 8px 0 0; }
+
+.pa-slide .pa-code :is(pre,code) {
+  font-size: 24px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pa-slide .pa-code pre {
+  max-width: 100%;
+  max-height: none;
+}

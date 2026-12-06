@@ -101,11 +101,14 @@ test("compact controls and recent drafts support safe switching, duplication, ba
   page.on("pageerror", (e) => errors.push(e.message));
   try {
     await page.goto(("file://" + resolve(root, "dist/presentation-studio.html")) + '?start=present');
-    await page.locator("#controls .vf-center > button:visible").nth(2).waitFor({state:"visible"});
-    assert.equal(await page.locator("#controls .vf-center > button:visible").count(), 3);
+    await page.locator("#vf-next-section").waitFor({state:"visible"});
+    assert.equal(await page.locator("#controls .vf-center > button:visible").count(), 4);
     await page.locator("#open-full-editor").click();
-    for(const id of ['we-settings-open','wb-export','fe-show','fe-close'])
+    for(const id of ['we-settings-open','wb-ai-pack','wb-export','fe-show','fe-close'])
       assert.equal(await page.locator('.fe-top-actions > #'+id).isVisible(),true,id);
+    const instructions = page.waitForEvent('download');
+    await page.locator('#wb-ai-pack').click();
+    assert.equal((await instructions).suggestedFilename(), 'studio-ai-authoring-v1.zip');
     for(const id of ['fe-undo','fe-redo']) {
       const action=page.locator('#component-toolbar > #'+id);
       assert.equal(await action.isVisible(),true,id);

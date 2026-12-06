@@ -1,7 +1,7 @@
 const auDocumentKind=window.__studioAudienceBootstrap?.kind||'normal';
 let auAudienceAlive=true,auLiveReady=false,auLeaseChannel=null,auRemoteOwner=false;
 const auOwnerId=projectID('audio-owner');
-const auLive=studioAudioPlayer({resolve:path=>mediaBlobs.has(path)?mediaAssetURL(path):mediaSafePath(path)?path:'',advance:id=>{if(slides[index]?.dataset.mediaId!==id||!playing)return;if(index===slides.length-1&&!projectIsLoop(deck)){setPlaying(false);auLive.end();return;}show(index+1);}});
+const auLive=studioAudioPlayer({resolve:path=>mediaBlobs.has(path)?mediaAssetURL(path):mediaSafePath(path)?path:'',advance:id=>{if(slides[index]?.dataset.mediaId!==id||!playing)return;advanceSlide(true,true);}});
 function auCanOwn(){return auAudienceAlive&&(auDocumentKind==='audience'||auDocumentKind==='normal'&&!pvSession)&&!['live','preview','catalog','holding'].includes(auDocumentKind);}
 function auLiveOwner(){return auCanOwn()&&!auRemoteOwner;}
 function auLiveSync(){if(!projectReady)return;const masked=document.body.classList.contains('pv-blackout')||document.body.classList.contains('pv-holding'),editing=$('full-editor')?.open;
@@ -30,4 +30,4 @@ const auLiveInit=projectInit;projectInit=function(...args){const result=auLiveIn
 };
 addEventListener('beforeunload',()=>{auLive.dispose();auLeaseChannel?.close();if(pvSession)pvEnd();});
 
-const auLiveShow=show;show=function(i){if(projectState?.audio&&i>=slides.length&&projectIsLoop(deck))auLive.restart();return auLiveShow(i);};
+const auLiveShow=show;show=function(i,wrapped=false){if(projectState?.audio&&(wrapped||i>=slides.length)&&projectIsLoop(deck))auLive.restart();return auLiveShow(i);};

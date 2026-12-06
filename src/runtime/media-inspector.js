@@ -141,7 +141,7 @@ icPaint=function(...args){const result=miPreviousPaint(...args);miPaint();return
 const miPreviousMaskPaint=maskPaint;
 maskPaint=function(...args){const result=miPreviousMaskPaint(...args);miPaint();return result;};
 const miPreviousExport=projectExport;
-projectExport=async function(playback=false){projectFlush();const saved=projectCopy(projectState);await miPreviousExport(playback);if(!playback&&!mediaDirty){miSaved=saved;miProject=projectMeta.id;miPaint();}};
+projectExport=async function(playback=false,...options){projectFlush();const saved=projectCopy(projectState);await miPreviousExport(playback,...options);if(!playback&&!mediaDirty){miSaved=saved;miProject=projectMeta.id;miPaint();}};
 const miPreviousAccept=projectAcceptPack;
 projectAcceptPack=function(...args){const result=miPreviousAccept(...args);miProject='';miPaint();return result;};
 const miPreviousState=mediaState;

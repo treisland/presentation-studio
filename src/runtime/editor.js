@@ -198,7 +198,7 @@
     });
   }
   function projectAt(model, path) {
-    if (!path) return null;
+    if (!path || !model) return null;
     return path.split(".").reduce((v, k) => v?.[k], model.tree);
   }
   function projectSetText(node, text) {
@@ -252,9 +252,9 @@
     $("fe-message").textContent = text;
   }
   function projectIsLoop(id) {
-    return projectReady
-      ? !!projectState.loops[id]
-      : projectLoopDefaults.includes(id);
+    if (!projectReady) return projectLoopDefaults.includes(id);
+    const policy = projectState.sections?.find((section) => section.id === id)?.endBehavior;
+    return policy ? policy === "loop" : !!projectState.loops[id];
   }
   function projectCreateTemplate(template, title = "New slide") {
     const h = (tag, cls, text) => projectNode(tag, cls, [text]),
@@ -591,6 +591,7 @@
           name: String(c.name || "Checkpoint").slice(0, 200),
           created: String(c.created || ""),
           state: projectValidateState(c.state),
+          ...(c.source === "import" ? { source: "import" } : {}),
         })),
       history: {
         past: (raw.history?.past || []).slice(-80).map(projectValidateState),
@@ -1733,6 +1734,8 @@
     projectFuture = projectCopy(pack.history.future);
     projectBaseline = projectCopy(projectState);
     projectSelected = projectState.slides[0].id;
+    projectBlockPath = "";
+    projectTablePath = "";
     projectPlayback = !!pack.playbackOnly;
     document.body.classList.toggle("playback-only", projectPlayback);
     setPlaying(false);
@@ -1854,12 +1857,16 @@
           "<\/script>",
       );
   }
-  async function projectExport(playback = false) {
+  async function projectExport(playback = false, selection = null) {
     if (projectPlayback || mediaExporting) return;
     projectFlush();
-    const pack = projectPack(playback),
-      refs = [...projectReferenced(pack)],
+    const pack = projectPack(playback);
+    if (playback && selection) exportFilterSlides(pack, selection);
+    const refs = [...projectReferenced(pack)],
       missing = refs.filter((asset) => !mediaBlobs.has(asset));
+    if (playback) {
+      for (const section of pack.state.sections) section.endBehavior ??= "advance";
+    }
     if (missing.length) {
       const message =
         "Import the editable project ZIP before exporting, so media in slides, Trash, and recovery history is available. " +
@@ -2548,23 +2555,7 @@
         "Project JSON exported without media bytes. Export an editable ZIP for the complete project.",
       );
     };
-    $("fe-show").onclick = () => {
-      projectFlush();
-      const s = projectModel();
-      if (s.hidden) {
-        projectMessage("Unhide this slide before presenting it.");
-        return;
-      }
-      let target = s.group;
-      if (!decks[target]?.some((n) => n.dataset.mediaId === s.id)) {
-        target = "editor-preview";
-        decks[target] = [allSlides.find((n) => n.dataset.mediaId === s.id)];
-        memory[target] = { index: 0, playing: false };
-      }
-      switchDeck(target, false);
-      show(decks[target].findIndex((n) => n.dataset.mediaId === s.id));
-      projectClose();
-    };
+    $("fe-show").onclick = () => presentationStart("current");
     $("fe-media").onclick = () => {
       projectFlush();
       const id = projectSelected;

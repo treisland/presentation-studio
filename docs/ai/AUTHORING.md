@@ -59,3 +59,10 @@ In Studio open Project → AI presentations. Select an authoring JSON file or pa
 After import, Project → AI slide layout can reflow an authoring slide without regenerating or replacing edited content. Unlock and ungroup its elements first. Reflow is one undoable change; it may still require manual resizing or a shorter/split slide. Layout selection is deterministic and does not call an LLM.
 
 Portable authoring v1 is an input format. Native editable ZIPs remain the lossless storage/export format: ordinary projects retain schemaVersion 2, background effects require guarded native v3, custom backdrops require v4 and audio-enabled projects require v5. Recovery/history can also require the corresponding newer format. These native versions are separate from portable authoring v1/v2. Existing native v1/v2 imports remain supported; use a compatible Studio build for newer formats and never ask an assistant to downgrade native files. Charts are additive native block data and do not themselves change the native format generation. Saving from Studio uses Export / recovery → Download editable ZIP and does not rewrite the AI source.
+
+## Code that fits a slide
+
+Prefer short, readable excerpts and split lengthy snippets at line boundaries.
+Avoid long unbroken lines where possible. In Studio's AI import review, inspect
+code overflow and use **Fit code on dedicated slides** when needed. Visual line
+wrapping preserves the original copyable code.

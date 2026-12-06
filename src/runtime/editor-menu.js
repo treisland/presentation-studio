@@ -90,6 +90,13 @@ function emRender(panel,rows,back){
     const button=componentButton('',()=>{});button.setAttribute('role',row.checked===undefined?'menuitem':'menuitemcheckbox');
     if(row.checked!==undefined)button.setAttribute('aria-checked',String(row.checked));
     const label=document.createElement('span');label.textContent=row.label;button.append(label);
+    if(row.shortcut){
+      const shortcut=document.createElement('kbd');
+      shortcut.textContent=row.shortcut;
+      shortcut.setAttribute('aria-hidden','true');
+      button.setAttribute('aria-keyshortcuts',row.shortcut);
+      button.append(shortcut);
+    }
     if(row.children){const arrow=document.createElement('span');arrow.textContent='›';button.append(arrow);button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');}
     button.disabled=!!row.disabled;button.title=row.reason||(row.disabled?'Unavailable for the current selection or editing mode.':'');
     if(row.danger)button.classList.add('em-danger');

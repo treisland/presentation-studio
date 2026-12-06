@@ -744,6 +744,10 @@ function hubMount() {
     hubChooseFile(e.target.files[0]);
     e.target.value = "";
   };
+  const zipHint = document.createElement("p");
+  zipHint.className = "hub-hint";
+  zipHint.textContent = lwZipHint;
+  $("hub-drop").after(zipHint);
   $("hub-drop").onclick = () => $("hub-file").click();
   $("hub-drop").onkeydown = (e) => {
     if (["Enter", " "].includes(e.key)) {

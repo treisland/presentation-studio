@@ -102,7 +102,27 @@ projectInit = function(...args) {
   arrangeFields.append(arrangeTitle, $('db-arrange')); $('wp-fields').prepend(arrangeFields);
   const exportButton = document.createElement('button'); exportButton.id = 'wb-export'; exportButton.textContent = 'Export';
   exportButton.title = 'Download a complete editable ZIP'; exportButton.onclick = () => $('fe-export').click();
-  $('fe-show').before(exportButton);
+  const instructions = document.createElement('button');
+  instructions.id = 'wb-ai-pack';
+  instructions.textContent = '↓ AI Instruction Pack';
+  instructions.setAttribute('aria-label', 'Download AI Instruction Pack');
+  instructions.onclick = async () => {
+    instructions.disabled = true;
+    const status = $('wb-ai-pack-status');
+    try {
+      await lwDownloadInstructionPack();
+      status.textContent = 'AI Instruction Pack download started.';
+    } catch (error) {
+      status.textContent = 'Could not download the AI Instruction Pack. Try again. ' + error.message;
+    } finally {
+      instructions.disabled = false;
+    }
+  };
+  const instructionStatus = document.createElement('span');
+  instructionStatus.id = 'wb-ai-pack-status';
+  instructionStatus.setAttribute('role', 'status');
+  identity.append(instructionStatus);
+  $('fe-show').before(instructions, exportButton);
   const snap = document.createElement('button'); snap.id = 'wb-snap'; snap.textContent = 'Snap';
   snap.title = 'Snap to alignment and equal spacing; hold Alt while dragging to bypass';
   snap.onclick = () => { $('sp-snap').click(); wbPaint(); };

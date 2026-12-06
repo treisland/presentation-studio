@@ -192,6 +192,7 @@ function dbFinish(cancel = false) {
   const gesture = dbDrag;
   if (!gesture) return;
   dbDrag = null;
+  if (gesture.pending) return;
   try { gesture.el.releasePointerCapture(gesture.pointer); } catch {}
   gesture.el.style.cssText = gesture.style;
   if (!cancel && projectSelected === gesture.slideId && weEditing() && vbMode === "edit" && !ceLocked() && !spMeta(gesture.id).locked && ["x", "y", "w", "h"].some(key => Math.abs(gesture.next[key] - gesture.p[key]) > .00000001)) dbRun({ type: "block.place", blockId: gesture.id, placement: gesture.next }, gesture.snapshot);
@@ -238,22 +239,42 @@ projectInit = function () {
   $("db-remove").onclick = () => dbRun({ type: "block.remove", blockId: dbSelected });
   window.addEventListener("pointerdown", e => {
     const handle = e.target.closest?.("[data-db-drag]");
-    let block = handle?.closest(".db-block");
-    if (!block || !projectPreviewNode.contains(block) || !weEditing() || vbMode !== "edit" || ceLocked() || spMeta(dbID({attrs:{class:block.className}})).locked || e.button !== 0 || weSpace || ceDrag || ceRelocate) return;
-    e.preventDefault(); e.stopImmediatePropagation(); vbEnd(false); projectFlush();
-    dbSelected = [...block.classList].find(c => c.startsWith("block-"));
+    let block = e.target.closest?.(".db-block");
+    if (!block || !projectPreviewNode?.contains(block) || !weEditing() || vbMode !== "edit" || ceLocked() || e.button !== 0 || weSpace || ceDrag || ceRelocate) return;
+    const entry = gsEntryAt(block);
+    if (!entry || spProtected(entry)) return;
+    if (!handle && (e.shiftKey || vbSession || entry.meta.group && !gsEditing ||
+        e.target.closest("button,input,select,textarea,a,[contenteditable=true],.media-box"))) return;
+    if (handle) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      vbEnd(false);
+      projectFlush();
+    }
+    dbSelected = entry.key;
     block = projectPreviewNode.querySelector('.' + dbSelected);
     if (!block) return;
-    dbPanel();
-    dbDrag = { el: block, id: dbSelected, slideId: projectSelected, p: dbRect(dbNode()), next: dbRect(dbNode()),
-      bounds: block.closest(".slide").getBoundingClientRect(), x: e.clientX, y: e.clientY, mode: handle.dataset.dbDrag, direction: handle.dataset.dbDirection || "se",
-      style: block.style.cssText, pointer: e.pointerId, snapshot: studioEditing.read() };
-    block.setPointerCapture(e.pointerId);
+    if (handle) dbPanel();
+    const placement = dbRect(dbNode());
+    dbDrag = { el: block, id: dbSelected, slideId: projectSelected, p: placement, next: placement,
+      bounds: block.closest(".slide").getBoundingClientRect(), x: e.clientX, y: e.clientY,
+      mode: handle?.dataset.dbDrag || "move", direction: handle?.dataset.dbDirection || "se",
+      style: block.style.cssText, pointer: e.pointerId, snapshot: studioEditing.read(), pending: !handle };
+    if (handle) block.setPointerCapture(e.pointerId);
   }, true);
   function move(e) {
     if (!dbDrag || e.pointerId !== dbDrag.pointer) return;
     if(projectSelected!==dbDrag.slideId||projectMeta.id!==dbDrag.snapshot.projectId){dbFinish(true);return;}
-    e.preventDefault(); const d = dbDrag, p = { ...d.p }, dx = (e.clientX - d.x) / d.bounds.width, dy = (e.clientY - d.y) / d.bounds.height;
+    const d = dbDrag;
+    if (d.pending) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 5) return;
+      d.pending = false;
+      d.el.setPointerCapture(e.pointerId);
+      gsSuppressClick = true;
+      canvasChoose(gsEntryAt(d.el));
+      if (!d.el.isConnected) { dbFinish(true); return; }
+    }
+    e.preventDefault(); const p = { ...d.p }, dx = (e.clientX - d.x) / d.bounds.width, dy = (e.clientY - d.y) / d.bounds.height;
     d.lastX=e.clientX;d.lastY=e.clientY;
     if (d.mode === "move") {
       const snapped = spMove(d,p,dx,dy,e,d.el.closest('.slide'),d.id);if(!snapped)return;

@@ -184,3 +184,6 @@ in Holding screen settings can restore an unavailable choice. Explicitly select
 Built-in design before Show holding screen. This is accepted for a patch under
 [#241](https://github.com/treisland/presentation-studio/issues/241); see
 [known issues](known-issues.md).
+
+Live controls show the upcoming slide and section. **Next section** skips to
+the following visible, nonempty section, including from a loop.

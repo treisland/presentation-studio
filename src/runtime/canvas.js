@@ -421,7 +421,7 @@ projectPreview = function (...args) {
 function ceGesture(e) {
   const root = projectPreviewNode,
     figure = e.target.closest(".media-box");
-  if (!root?.contains(figure) || vbMode !== "edit" || e.button !== 0) return;
+  if (!root?.contains(figure) || vbMode !== "edit" || e.button !== 0 || weSpace) return;
   if (e.target.closest(".ce-placement-handle")) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -438,7 +438,8 @@ function ceGesture(e) {
   const cfg = ceConfig(),
     corner = e.target.dataset.corner,
     crop = !e.target.closest('.ce-move') && $("ce-crop").checked && cfg.kind === "image";
-  if (!cfg.canvas?.placement && !corner && !crop) return;
+  const pending = !cfg.canvas?.placement && !corner && !crop;
+  if (pending && cePrimaryProtected()) return;
   projectFlush();
   const slide = figure.closest(".slide"),
     bounds = slide.getBoundingClientRect(),
@@ -459,14 +460,18 @@ function ceGesture(e) {
     nextCrop: ceObject(cfg.canvas).crop,
     snapshot:{projectId:projectMeta.id,revision:editingRevision()},
     pointer: e.pointerId,
+    pending,
   };
+  if (!pending) ceCaptureDrag(ceDrag);
+}
+function ceCaptureDrag({ root, figure, pointer }) {
   try {
-    root.setPointerCapture(e.pointerId);
+    root.setPointerCapture(pointer);
   } catch {}
   figure.classList.add("ce-dragging");
   const guides = document.createElement("div");
   guides.className = "ce-guides";
-  slide.append(guides);
+  figure.closest(".slide").append(guides);
 }
 function ceMove(e) {
   if (ceRelocate?.pointer === e.pointerId) {
@@ -479,6 +484,11 @@ function ceMove(e) {
   const d = ceDrag;
   if (!d || d.pointer !== e.pointerId) return;
   if(projectSelected!==d.id||projectMeta.id!==d.snapshot.projectId){ceEnd(true);return;}
+  if (d.pending) {
+    if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) <= 5) return;
+    d.pending = false;
+    ceCaptureDrag(d);
+  }
   e.preventDefault();
   d.lastX=e.clientX;d.lastY=e.clientY;
   const dx = (e.clientX - d.startX) / d.bounds.width,
@@ -552,6 +562,7 @@ function ceEnd(cancel = false) {
   const d = ceDrag;
   if (!d) return;
   ceDrag = null;
+  if (d.pending) return;
   try {
     d.root.releasePointerCapture(d.pointer);
   } catch {}

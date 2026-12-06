@@ -21,3 +21,19 @@ test('audience Classic footer stays passive, switches privately and survives rec
 
 
 test('private Previous/Next do not navigate the audience and double-click explicitly presents List/Grid slides',async()=>{const {page,errors,ids}=await setup();try{const audience=await launch(page,errors),initial=await live(audience);assert.equal(await page.locator('#pv-preview-prev').isDisabled(),true);await page.locator('#pv-preview-next').click();assert.equal(await page.locator('#pv-select').inputValue(),ids[1]);assert.equal(await live(audience),initial);await page.locator('#pv-preview-prev').click();assert.equal(await page.locator('#pv-select').inputValue(),ids[0]);for(const [mode,id] of [['list',ids[2]],['grid',ids[3]]]){await page.locator('#pb-'+mode).click();const card=page.locator('[data-pb-slide="'+id+'"]');await card.click();assert.equal(await live(audience),mode==='list'?initial:ids[2]);await card.dblclick();await page.waitForFunction(id=>window.__pvTest.session().live===id,id);assert.equal(await live(audience),id);}await page.locator('#pv-select').selectOption(ids[1]);await page.locator('#pv-preview-frame').dblclick();await page.waitForFunction(id=>window.__pvTest.session().live===id,ids[1]);assert.equal(await live(audience),ids[1]);await page.locator('#pv-select').selectOption(ids.at(-1));assert.equal(await page.locator('#pv-preview-next').isDisabled(),true);assert.equal(await page.getByRole('button',{name:'Previous audience slide',exact:true}).isVisible(),true);assert.equal(await page.getByRole('button',{name:'Next audience slide',exact:true}).isVisible(),true);await page.screenshot({path:'test-results/presenter-slide-navigation.png'});assert.deepEqual(errors,[]);await page.locator('#pv-end').click();}finally{await page.close();}});
+
+test('Presenter View forecasts and advances sections while looping', async () => {
+  const {page,errors}=await setup();
+  try {
+    const ids=await page.evaluate(()=>window.__pvTest.loopFixture());
+    const audience=await launch(page,errors);
+    assert.match(await page.locator('#pc-up-section').textContent(),/Looping · Next section: Questions/);
+    assert.match(await page.locator('#pc-up-next').textContent(),/^Next slide:/);
+    await page.locator('#pc-next-section').click();
+    await page.waitForFunction(id=>window.__pvTest.session().live===id,ids.q);
+    assert.equal(await live(audience),ids.q);
+    assert.equal(await page.locator('#pc-next-section').isDisabled(),true);
+    assert.deepEqual(errors,[]);
+    await page.locator('#pv-end').click();
+  } finally {await page.close();}
+});

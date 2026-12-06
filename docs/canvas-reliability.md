@@ -1,5 +1,7 @@
 # Canvas reliability — milestone 34
 
+In **Edit blocks** mode, drag a free block or unlocked image by its visible body. Click to select an object. Double-click text or press **E** to edit it. Resize handles and the media crop mode remain available.
+
 Implementation started from `v0.20.0-alpha.1` (`5de60e4`). On 2026-11-16 the
 maintainer reported testing passed and authorized beta sign-off plus production
 promotion after passing CI. Release/deployment authority and observed receipts
@@ -141,3 +143,33 @@ Maintainer testing passed and release sign-off is recorded in #305. Individual
 physical device/browser/screen-reader details were not supplied, so no expanded
 certification is claimed. Stage PRs #300–#303 were superseded by #304; release
 integration proceeds through the explicit beta preparation #306.
+
+## Move and align with the keyboard
+
+Focus the slide canvas and select an object. Drag supported template content
+directly or nudge it with the arrow keys. Shift+Arrow moves farther. Undo
+reverses the move and **Reset to template position** restores its layout slot.
+Tables, code and grids use their dedicated controls.
+
+Shift+W/A/S/D aligns top, left, bottom and right. The **Align to** setting
+chooses the slide or the selection bounds. **Arrange → Move to corner** previews
+and places the selection. Shift+1–4 moves directly in reading order.
+The corner command preserves spacing between selected objects.
+
+M starts move mode. Arrow keys adjust the preview, Enter applies it, and Escape
+cancels. L toggles the selected object's lock, and E opens its content.
+View, disable or rebind those single-letter shortcuts in **Help → Keyboard &
+menu help**. In playback, Shift+N advances to the next section.
+
+## Drag and edit groups
+
+Hover over a group member to see the group bounds. Drag from the member's
+body to move the entire group. Double-click a member to edit inside the group,
+then press Escape to return to the group selection. Select an existing group
+and another item to use **Add to group**. While editing a member, **Remove
+from group** leaves the member in place.
+
+Shift-click visible items to select them for grouping. Eligible template
+content keeps its layout slot, and eligible positioned media can join the group
+at its visible position. Tables, media grids, and other structured content
+use their layout controls. Undo restores the previous group and positioning.
