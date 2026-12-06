@@ -69,7 +69,10 @@ test('linked button labels remain editable and external resources open an isolat
     const initial=await snapshot(page),slideId=initial.state.slides[0].id;
     const result=await operations(page,[{type:'block.create',slideId,kind:'text-link'}]),key=result.created[0];
     await operations(page,[{type:'navigation.set',slideId,keys:[key],action:{type:'url',url:'https://example.com/resources'}}]);
-    await page.locator('#fe-preview .nav-button p').dblclick();
+    const label=page.locator('#fe-preview .nav-button p');
+    await label.click();
+    await label.press('e');
+    await page.locator('#fe-preview .nav-button p[contenteditable=true]').waitFor();
     await page.keyboard.press('Control+a');await page.keyboard.type('Resource library');await page.keyboard.press('Escape');
     assert.match(await page.locator('#fe-preview .nav-button').textContent(),/Resource library/);
     await page.locator('#vb-preview-mode').click();await page.context().setOffline(true);
