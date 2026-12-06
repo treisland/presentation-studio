@@ -1,4 +1,3 @@
-import {chooseViewerSlide} from './ui.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -63,7 +62,10 @@ for (const name of ['pattern.mp4', 'pattern.webm']) {
         const reopened = await context.newPage();
         const bootErrors=[];reopened.on('pageerror',e=>bootErrors.push(e.message));
         await reopened.goto('file://' + resolve(destination, 'index.html'));
-        await chooseViewerSlide(reopened,4);await reopened.locator('#play').click();
+        await reopened.locator('#menu').click();
+        await reopened.locator('#vf-results .vf-slide[data-slide-id="studio-media"]').click();
+        assert.equal(await reopened.locator('#stage .slide.active').getAttribute('data-media-id'), 'studio-media');
+        await reopened.locator('#play').click();
         await playing(reopened, '#stage .slide.active video');
         assert.deepEqual(bootErrors,[]);
         if(kind==='editable') {
