@@ -1,6 +1,6 @@
 # 0.7.0 — Portable AI authoring, import/export and recovery
 
-Use **AI Instruction Pack** in the editor header for a direct ZIP download. The import and review tools are still available under **AI presentations**.
+Use **AI Instruction Pack** in the editor header for a direct ZIP download. **AI presentations** includes the setup steps, a copyable starter prompt, and the import and review tools.
 
 Approved revised scope: #119, milestone 0.7.0, merged PR #118. Initial #115/#116 is merged; this revision defers live filesystem access. Feature review passed; separate 0.7.0-rc.1 release preparation is tracked in #120. Direct providers, MCP, containers and collaboration remain outside scope.
 
@@ -58,9 +58,21 @@ new media. Give changed media a new asset path so older revisions retain
 their originals.
 
 In the original project, open **File → Revisions → Import as revision**.
-Check the base and the slide change list, name the revision, and save it.
-**Make current** creates a checkpoint of the previous version.
-**Restore as copy** puts an independent copy in Recent presentations.
+Open a slide comparison to see the current and proposed versions side by
+side. Select the edits, additions, or removals you want. Slide order and moves
+between sections are a separate choice. The deck keeps its current theme and
+section settings.
+
+Studio remembers recent export fingerprints in this browser. If the AI and
+you both edited a slide, Studio flags it and keeps your version by default.
+Proposed removals also start unselected. When the original export cannot be
+matched, review and select every change you want to apply.
+
+Give the revision a name and choose **Apply selected changes**. This updates
+the original project and saves the previous version in history. Use **Undo**
+or choose **Make current** on a checkpoint to return to it. **Restore as copy**
+puts an independent copy in Recent presentations. **Save full proposal to history**
+keeps the complete imported version available as its own checkpoint.
 
 ZIP imports allow a 100 MiB input file and 200 MiB of unpacked project contents.
 Project Media shows the separate 95 MiB portable project budget, which includes

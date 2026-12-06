@@ -136,6 +136,9 @@ test('traversal archives, decompression limits, future project versions and unsu
 
 test('imported browser project survives reopening while downloads remain independent',async()=>{
   const {page,errors}=await open({nativeAvailable:true});try{
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await page.getByRole("button", { name: "Copy starter prompt" }).click();
+    assert.match(await page.getByRole("textbox", { name: "Starter prompt" }).inputValue(), /presentation.schema.json/);
     const instructionDownload=page.waitForEvent('download');await page.locator('#lw-pack').click();
     const instructionZip=await zipContext.JSZip.loadAsync(new Uint8Array(await readFile(await(await instructionDownload).path())));
     assert(instructionZip.file('presentation.schema.json'));assert(instructionZip.file('capabilities.json'));

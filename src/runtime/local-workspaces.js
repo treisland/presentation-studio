@@ -221,8 +221,16 @@ function lwMount() {
     <p id="lw-destination" role="status"></p>
     <p>Import JSON or an editable ZIP, review it, then open it. Export editable ZIPs for portable backups. Browser recovery stays in this browser profile.</p>
     <div id="lw-tabs" role="tablist" aria-label="AI presentation tools"></div>
-    <section id="lw-create-panel" role="tabpanel" aria-labelledby="lw-tab-create"><h3>Create with your AI</h3><p>Download the generic instructions, schema and example. No project content is included.</p>
-    <button id="lw-pack">Download AI instruction pack</button>
+    <section id="lw-create-panel" role="tabpanel" aria-labelledby="lw-tab-create"><h3>Create with your AI</h3><p>The Instruction Pack describes the Studio format and includes examples. It contains no project content.</p>
+    <ol class="lw-ai-steps">
+      <li>Download and unzip the pack.</li>
+      <li>Attach <code>AUTHORING.md</code>, <code>presentation.schema.json</code>, <code>capabilities.json</code>, and <code>example.json</code> to your AI chat. Ask for a complete presentation JSON file.</li>
+      <li>Return here to import the JSON file or paste its contents. Review the slides before opening.</li>
+    </ol>
+    <div class="lw-actions"><button id="lw-pack">Download AI instruction pack</button>
+    <button id="lw-copy-prompt">Copy starter prompt</button></div>
+    <label id="lw-prompt-fallback" hidden>Starter prompt <textarea id="lw-prompt" rows="3" readonly></textarea></label>
+    <p>To update your current deck, use <strong>Revisions → Export for AI revision</strong>, then <strong>Import as revision</strong> to review the result.</p>
     <label>Presentation JSON or editable ZIP <input id="lw-file" type="file" accept=".json,.zip"></label>
     <p class="fe-hint">${lwZipHint}</p>
     <label>Or paste authoring JSON<textarea id="lw-json" rows="5" maxlength="2000000" placeholder="Paste the complete JSON document"></textarea></label>
@@ -261,6 +269,16 @@ function lwMount() {
   $("lw-save-actions").append(lwButton("Download editable ZIP", "lw-save-copy", lwDownload));
   $("lw-review-actions").append(lwButton("Open reviewed version", "lw-review-open", () => lwAccept()), lwButton("Open as copy", "lw-review-copy", () => lwAccept(true)));
   $("lw-pack").onclick = () => lwRun(lwDownloadInstructionPack);
+  $("lw-prompt").value = "Follow the attached Presentation Studio instructions. Create a six-slide onboarding deck for new hires, with short speaker notes. Return a complete .json file that conforms to presentation.schema.json so I can import it into Presentation Studio.";
+  $("lw-copy-prompt").onclick = () => lwRun(async () => {
+    const prompt = $("lw-prompt");
+    try { await navigator.clipboard.writeText(prompt.value); lwMessage("Starter prompt copied."); }
+    catch {
+      $("lw-prompt-fallback").hidden = false;
+      prompt.focus(); prompt.select();
+      lwMessage("Copy the selected prompt and paste it into your AI chat.");
+    }
+  });
   $("lw-file").onchange = event => {
     const file = event.target.files[0]; event.target.value = ""; if (file) lwRun(() => lwStage(file));
   };

@@ -1,5 +1,11 @@
 # Create a presentation with any AI assistant
 
+1. Unzip the pack and attach this guide, `presentation.schema.json`, `capabilities.json`, and `example.json` to your AI chat.
+2. Describe your topic, audience, and desired slide count. Ask for a complete downloadable JSON file.
+3. In Presentation Studio, open **AI presentations → Create / import**. Import the file or paste its JSON, then review the slides before opening.
+
+To revise an existing deck, use **Revisions → Export for AI revision** and follow the bundled `REVISION.txt`. Import the returned project through **Revisions → Import as revision**.
+
 Attach this guide, presentation.schema.json, CAPABILITIES.md (or capabilities.json), and an example to your preferred assistant, or paste their contents. The pack includes classroom/research, project-update, technical-walkthrough and charts.json examples. No account, MCP, API key, browser automation or provider integration is required in Studio. This pack contains no current project content. Anything you choose to send to an external assistant is subject to that provider's privacy practices.
 
 The pack also includes background-effects.json. An optional background object at presentation level supplies defaults; a slide background object replaces that complete effect configuration for that slide. Choose only the effect IDs/options in the generated schema/catalog: orbit, aurora, waves, constellation, drift or none. Mode static retains a composition without motion; effect none removes it. Theme-role colors follow the palette, while six-digit hex overrides remain explicit. Viewers can reduce/disable motion. Never supply animation code or external assets. Effect-enabled native projects require Studio 0.12.0+ and native format v3.

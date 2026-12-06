@@ -75,14 +75,11 @@ function revisionDialog(id, label, html) {
   $("full-editor").append(dialog);
   return dialog;
 }
-async function revisionDigest(state) {
-  const result = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(state)));
-  return Array.from(new Uint8Array(result), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 async function revisionExport() {
   const pack = projectPack();
   const assets = new Map(mediaBlobs);
   pack.revisionBase = { projectId: pack.meta.id, digest: await revisionDigest(pack.state) };
+  revisionRememberBase(pack.meta.id, pack.revisionBase.digest, await revisionManifest(pack.state));
   pack.checkpoints = [];
   pack.history = { past: [], future: [] };
   delete pack.state.startingState;
@@ -121,26 +118,128 @@ async function revisionPersist(pack, assets) {
     throw error;
   }
 }
+async function revisionStore(pack, incomingAssets) {
+  pack.schemaVersion = Math.max(pack.schemaVersion, pmHas(pack) ? 6 : auHas(pack) ? 5 : cbHasSettings(pack) ? 4 : bgHasSettings(pack) ? 3 : 2);
+  const refs = projectReferenced(pack);
+  const assets = new Map([...incomingAssets].filter(([path]) => refs.has(path)));
+  const size = new TextEncoder().encode(JSON.stringify(pack)).length +
+    [...refs].reduce((total, path) => total + (assets.get(path)?.size || 0), 0);
+  if (size > pmBudget) throw new Error("This revision exceeds the 95 MiB portable project budget.");
+  await revisionPersist(pack, assets);
+  for (const [path, blob] of assets) if (!mediaBlobs.has(path)) mediaRemember(path, blob);
+  projectCheckpoints = pack.checkpoints;
+}
 function revisionMount() {
   const dialog = revisionDialog("studio-revisions", "Presentation revisions", `
     <div class="studio-dialog-head"><h2>Revisions</h2><button id="revision-close">Close</button></div>
     <p id="revision-project"></p>
+    <p>Export this deck with instructions for your AI chat. Ask it to return an updated project file, then import it here to choose which changes to apply.</p>
     <div class="fe-inline"><button id="revision-export">Export for AI revision</button>
     <label>Import as revision <input id="revision-file" type="file" accept=".json,.zip"></label></div>
     <p class="fe-hint">${lwZipHint} Revisions count toward the portable project budget.</p>
     <p id="revision-status" role="status"></p>
-    <section id="revision-review" hidden><h3>Review revision</h3><p id="revision-base"></p>
-    <ul id="revision-outline"></ul><label>Revision name <input id="revision-name" maxlength="200"></label>
-    <label id="revision-confirm-row" hidden><input id="revision-confirm" type="checkbox"> Save this revision to the project shown above.</label>
-    <button id="revision-save">Save revision</button></section>
+    <section id="revision-review" hidden><h3>Review AI changes</h3><p id="revision-base"></p>
+    <p>Choose which slide changes to apply. Open a slide comparison to see both versions. This review applies slide content and optional slide order. The deck keeps its current theme and section settings.</p>
+    <ul id="revision-outline"></ul>
+    <label id="revision-order-row" hidden><input id="revision-order" type="checkbox"> <span id="revision-order-label"></span></label>
+    <details id="revision-order-preview" hidden><summary>Compare slide order</summary><div class="revision-pair" id="revision-order-lists"></div></details>
+    <label>Revision name <input id="revision-name" maxlength="200"></label>
+    <label id="revision-confirm-row" hidden><input id="revision-confirm" type="checkbox"> Apply the selected changes to the project shown above.</label>
+    <div class="fe-inline"><button id="revision-save">Apply selected changes</button>
+    <button id="revision-save-full">Save full proposal to history</button></div></section>
     <h3>Revision history</h3><div id="revision-history"></div>`);
-  const controls = ["revision-export", "revision-file", "revision-save", "revision-close"].map($);
+  const controls = ["revision-export", "revision-file", "revision-save", "revision-save-full", "revision-close"].map($);
   const status = $("revision-status");
   const review = $("revision-review");
   const history = $("revision-history");
   let busy = false, candidate, epoch = 0;
+  const urls = new Map();
+  const resize = new ResizeObserver((entries) => {
+    for (const { target } of entries) target.firstElementChild.style.transform = "scale(" + target.clientWidth / 1920 + ")";
+  });
+  function clearPreview() {
+    resize.disconnect();
+    $("revision-order-lists").replaceChildren();
+    $("revision-order-preview").open = false;
+    $("revision-outline").replaceChildren();
+    for (const url of urls.values()) URL.revokeObjectURL(url);
+    urls.clear();
+  }
+  function preview(state, slide, label, assets) {
+    const panel = document.createElement("div");
+    const heading = document.createElement("strong");
+    heading.textContent = label + (slide ? " · " + slide.title : " · No slide");
+    panel.append(heading);
+    if (!slide) return panel;
+    const viewport = document.createElement("div");
+    viewport.className = "revision-preview";
+    const root = paPreviewStage(slide, state);
+    const section = root.querySelector(".slide");
+    section.dataset.mediaId = slide.id;
+    section.studioPreviewModel = slide;
+    studioCanvasVars(root, studioPalette(state.brand));
+    const resolver = (path) => {
+      const blob = assets.get(path);
+      if (!blob) return "";
+      if (!urls.has(blob)) urls.set(blob, URL.createObjectURL(blob));
+      return urls.get(blob);
+    };
+    cbPaint(root, state, slide.id, resolver);
+    const primary = state.media[slide.id];
+    if (primary) {
+      const original = document.createElement("div");
+      original.className = "media-original";
+      original.append(...section.childNodes);
+      section.append(original);
+      section.classList.add("media-on", "media-" + primary.layout, "corner-" + primary.corner.replace(" ", "-"));
+      section.style.setProperty("--media-share", primary.ratio === "media" ? "62%" : primary.ratio === "text" ? "38%" : "50%");
+    }
+    for (const { id, media } of [...(primary ? [{ id: "primary", media: primary }] : []), ...(state.mediaObjects?.[slide.id] || [])]) {
+      const figure = document.createElement("figure");
+      figure.className = "media-box frame-" + media.frame + (media.captionPlace === "overlay" ? " caption-overlay" : "");
+      figure.dataset.objectId = id;
+      figure.style.setProperty("--media-fit", media.fit);
+      figure.style.setProperty("--media-pos", media.position);
+      figure.style.setProperty("--media-overlay", media.overlay / 100);
+      const image = document.createElement("img");
+      image.alt = media.alt || media.name || "";
+      image.className = "media-asset";
+      const src = resolver(media.kind === "video" ? media.poster : media.src);
+      if (src) image.src = src;
+      const view = document.createElement("div");
+      view.className = "media-viewport";
+      view.append(src ? image : document.createTextNode(image.alt || "Media preview unavailable"));
+      figure.append(view);
+      if (media.caption) {
+        const caption = document.createElement("figcaption");
+        caption.textContent = media.caption;
+        figure.append(caption);
+      }
+      section.append(figure);
+      ceStyle(figure, media, section);
+    }
+    for (const node of section.querySelectorAll(":scope > .media-original > :is(.db-block, .mg-grid)")) section.append(node);
+    const grid = mgRoot(slide);
+    if (grid) mgPaint(section, mgSettings(grid));
+    viewport.append(root);
+    resize.observe(viewport);
+    panel.append(viewport);
+    requestAnimationFrame(() => {
+      if (!root.isConnected) return;
+      spApply(section, studioPalette(state.brand), state);
+      authoringGeometry(root);
+    });
+    if (slide.notes) {
+      const notes = document.createElement("p");
+      notes.textContent = "Speaker notes · " + slide.notes;
+      panel.append(notes);
+    }
+    return panel;
+  }
   function updateSave() {
-    $("revision-save").disabled = busy || !candidate || (!candidate.sameBase && !$("revision-confirm").checked);
+    const unavailable = busy || !candidate || (!candidate.sameProject && !$("revision-confirm").checked);
+    $("revision-save-full").disabled = unavailable;
+    $("revision-save").disabled = unavailable || (!candidate.selected.size && !$("revision-order").checked);
   }
   async function run(action) {
     if (busy || !weEditing()) return;
@@ -215,8 +314,8 @@ function revisionMount() {
   }
   $("revision-close").onclick = () => dialog.close();
   dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
-  dialog.addEventListener("close", () => { epoch++; candidate = null; review.hidden = true; });
-  $("revision-confirm").onchange = updateSave;
+  dialog.addEventListener("close", () => { epoch++; candidate = null; review.hidden = true; clearPreview(); });
+  $("revision-confirm").onchange = $("revision-order").onchange = updateSave;
   $("revision-export").onclick = () => run(async () => {
     await revisionExport();
     status.textContent = "AI revision package download started.";
@@ -231,6 +330,7 @@ function revisionMount() {
       const currentAssets = new Map(mediaBlobs);
       candidate = null;
       review.hidden = true;
+      clearPreview();
       status.textContent = "Validating revision…";
       const loaded = await lwLoad(file, { revisionAssets: currentAssets, cancelled: () => session !== epoch });
       const base = loaded.revisionBase;
@@ -245,46 +345,131 @@ function revisionMount() {
       const state = loaded.pack.state;
       state.projectName = current.state.projectName;
       if (!state.startingState && current.state.startingState) state.startingState = projectCopy(current.state.startingState);
-      candidate = { state, assets: loaded.assets, sameBase, projectId: current.meta.id, digest: await revisionDigest(current.state) };
-      $("revision-base").textContent = sameBase ? "Based on the current version." :
-        sameProject ? "Based on an earlier version of this project. Saving keeps it separate from the current version." :
-          "The base project is unknown or differs from the current project. Confirm the destination before saving.";
-      $("revision-confirm-row").hidden = sameBase;
+      const [before, after, digest] = await Promise.all([
+        revisionManifest(current.state), revisionManifest(state), revisionDigest(current.state),
+      ]);
+      if (session !== epoch || current.meta.id !== projectMeta.id) return;
+      const baseline = sameBase ? before : sameProject
+        ? revisionBases().find((item) => item.projectId === current.meta.id && item.digest === base.digest)?.manifest
+        : null;
+      const changes = revisionChanges(before, after, baseline);
+      const selected = new Set();
+      const assets = new Map([...currentAssets, ...loaded.assets]);
+      candidate = { state, assets, selected, sameProject, projectId: current.meta.id, digest };
+      $("revision-base").textContent = sameBase ? "Based on the current version." : baseline
+        ? "Based on an earlier version. Slides edited in both versions are kept by default."
+        : "The original export is unavailable. Compare with the current deck and select changes explicitly.";
+      $("revision-confirm-row").hidden = sameProject;
       $("revision-confirm").checked = false;
+      $("revision-order-row").hidden = $("revision-order-preview").hidden = !changes.reorder;
+      if (changes.reorder) {
+        for (const [label, source] of [["Current order", current.state], ["Proposed order", state]]) {
+          const column = document.createElement("div");
+          const heading = document.createElement("strong");
+          heading.textContent = label;
+          const list = document.createElement("ol");
+          const titles = new Map(source.slides.map((slide) => [slide.id, slide.title]));
+          const sections = new Map(source.sections.map((section) => [section.id, section.name]));
+          for (const [id, group] of revisionOrder(source)) {
+            const row = document.createElement("li");
+            row.textContent = titles.get(id) + " · " + sections.get(group);
+            list.append(row);
+          }
+          column.append(heading, list);
+          $("revision-order-lists").append(column);
+        }
+      }
+      $("revision-order").checked = false;
+      $("revision-order-label").textContent = changes.orderConflict
+        ? "Use proposed slide order and moves between sections (your slide order also changed)"
+        : "Use proposed slide order and moves between sections";
       $("revision-name").value = file.name.replace(/\.(json|zip)$/i, "").slice(0, 200);
       const outline = $("revision-outline");
-      outline.replaceChildren();
-      for (const summary of revisionOutline(current.state, state)) {
+      const currentSlides = new Map(current.state.slides.map((slide) => [slide.id, slide]));
+      const proposedSlides = new Map(state.slides.map((slide) => [slide.id, slide]));
+      for (const change of changes.rows) {
+        const old = currentSlides.get(change.id), next = proposedSlides.get(change.id);
         const row = document.createElement("li");
-        row.textContent = summary;
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = !!baseline && !change.conflict && change.kind !== "Removed";
+        if (check.checked) selected.add(change.id);
+        check.onchange = () => {
+          if (check.checked) selected.add(change.id);
+          else selected.delete(change.id);
+          updateSave();
+        };
+        label.append(check, " " + change.kind + " · " + (next || old).title +
+          (change.conflict ? " · Edited in both versions" : ""));
+        const comparison = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "Compare " + (next || old).title;
+        const pair = document.createElement("div");
+        pair.className = "revision-pair";
+        comparison.append(summary, pair);
+        comparison.ontoggle = () => {
+          if (comparison.open && !pair.children.length)
+            pair.append(preview(current.state, old, "Current", currentAssets), preview(state, next, "Proposed", assets));
+        };
+        row.append(label, comparison);
         outline.append(row);
       }
-      if (!outline.children.length) outline.textContent = "No slide changes detected.";
+      if (!outline.children.length) {
+        const empty = document.createElement("li");
+        empty.textContent = "No slide content changes detected.";
+        outline.append(empty);
+      }
       review.hidden = false;
-      status.textContent = "Validated. Review the changes before saving.";
+      status.textContent = "Validated. Review the proposed slide changes before applying.";
+
     });
   };
-  $("revision-save").onclick = () => run(async () => {
-    if (!candidate || candidate.projectId !== projectMeta.id || !candidate.sameBase && !$("revision-confirm").checked) return;
+  async function reviewedPack() {
+    if (!candidate || candidate.projectId !== projectMeta.id || !candidate.sameProject && !$("revision-confirm").checked) return null;
     const pack = projectPack();
-    if (candidate.digest !== await revisionDigest(pack.state)) throw new Error("The current version changed during review. Import the file again to refresh the comparison.");
-    const assets = new Map([...mediaBlobs, ...candidate.assets]);
-    const name = $("revision-name").value.trim() || "Imported revision";
-    pack.checkpoints = [...pack.checkpoints, revisionCheckpoint(name, candidate.state, "import")].slice(-40);
-    // A newly imported revision can introduce a format feature used only by its checkpoint.
-    pack.schemaVersion = Math.max(pack.schemaVersion, pmHas(pack) ? 6 : auHas(pack) ? 5 : cbHasSettings(pack) ? 4 : bgHasSettings(pack) ? 3 : 2);
-    const size = new TextEncoder().encode(JSON.stringify(pack)).length +
-      [...projectReferenced(pack)].reduce((total, path) => total + (assets.get(path)?.size || 0), 0);
-    if (size > pmBudget) throw new Error("This revision exceeds the 95 MiB portable project budget.");
-    await revisionPersist(pack, assets);
-    for (const [path, blob] of candidate.assets) if (!mediaBlobs.has(path)) mediaRemember(path, blob);
-    projectCheckpoints = pack.checkpoints;
+    if (candidate.digest !== await revisionDigest(pack.state))
+      throw new Error("The current version changed during review. Import the file again to refresh the comparison.");
+    return pack;
+  }
+  function finishReview(message) {
     projectModified();
     projectRecoveryList();
     candidate = null;
     review.hidden = true;
+    clearPreview();
     paint();
-    status.textContent = "Revision saved. Choose Make current to open it in this project.";
+    status.textContent = message;
+  }
+  $("revision-save-full").onclick = () => run(async () => {
+    const pack = await reviewedPack();
+    if (!pack) return;
+    const name = $("revision-name").value.trim() || "Imported revision";
+    pack.checkpoints = [...pack.checkpoints, revisionCheckpoint(name, candidate.state, "import")].slice(-40);
+    await revisionStore(pack, candidate.assets);
+    finishReview("Full proposal saved to history. Choose Make current to open it in this project.");
+  });
+  $("revision-save").onclick = () => run(async () => {
+    const pack = await reviewedPack();
+    if (!pack) return;
+    const merged = revisionMerge(pack.state, candidate.state, candidate.selected, $("revision-order").checked);
+    if (ceViolates(projectValidateState(pack.state), merged)) throw new Error("Unlock protected content before applying this revision.");
+    if (revisionSignature(projectValidateState(pack.state)) === revisionSignature(merged))
+      throw new Error("Select at least one change that updates this presentation.");
+    const previous = pack.state;
+    const name = $("revision-name").value.trim() || "Imported revision";
+    pack.state = merged;
+    pack.checkpoints = [...pack.checkpoints, revisionCheckpoint("Before " + name, previous),
+      revisionCheckpoint(name, merged, "import")].slice(-40);
+    pack.history.past = [...pack.history.past, previous].slice(-80);
+    pack.history.future = [];
+    await revisionStore(pack, candidate.assets);
+    projectPast = pack.history.past;
+    projectFuture = [];
+    projectState = merged;
+    projectBaseline = projectCopy(merged);
+    projectRender(true);
+    finishReview("Revision applied. Restore the previous version from history or use Undo.");
   });
   return () => {
     if (!weEditing()) return;

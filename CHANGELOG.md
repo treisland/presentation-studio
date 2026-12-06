@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Follow a quick start and copy a starter prompt for the AI Instruction Pack.
+- Compare imported AI changes side by side, select individual slide updates, and apply them as a restorable revision.
+
 - Drag groups by the body of a member. Hover shows the group outline before moving.
 - Group eligible template items and media with free objects, and add or remove members without shifting the layout.
 

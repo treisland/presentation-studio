@@ -322,25 +322,65 @@ test("AI revision export and import preserve the project and checkpoint the prev
     const bundle = await downloadZip(exported);
     const archive = await sandbox.JSZip.loadAsync(await bundle.file("editable-project.zip").async("uint8array"));
     const pack = JSON.parse(await archive.file("presentation.json").async("string"));
-    const title = pack.state.slides[0].title;
+    const [opener, conflicted, retained] = pack.state.slides;
+    const title = opener.title;
     assert.equal(pack.revisionBase.projectId, pack.meta.id);
     pack.state.slides[0].title = "Updated by an agent";
+    pack.state.slides[1].title = "Agent conflicting title";
+    pack.state.slides = pack.state.slides.filter((slide) => slide.id !== retained.id);
+    const sameSection = pack.state.slides.findIndex((slide, index) => index > 1 && slide.group === opener.group);
+    assert(sameSection > 1);
+    [pack.state.slides[0], pack.state.slides[sameSection]] = [pack.state.slides[sameSection], pack.state.slides[0]];
+    await page.locator("#revision-close").click();
+    const changed = await page.evaluate((id) => {
+      const editor = window.presentationStudioEditing;
+      const current = editor.read();
+      return editor.apply({ apiVersion: 1, projectId: current.projectId, expectedRevision: current.revision,
+        operations: [{ type: "slide.update", slideId: id, changes: { title: "Local title" } }],
+      });
+    }, conflicted.id);
+    assert.equal(changed.ok, true, changed.message);
+    await page.locator("#hub-project-menu > summary").click();
+    await page.getByRole("menuitem", { name: "Revisions…" }).click();
     await page.locator("#revision-file").setInputFiles({
       name: "Agent proposal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)),
     });
     await page.locator("#revision-review").waitFor({ state: "visible" });
-    assert.match(await page.locator("#revision-base").textContent(), /current version/);
-    assert.match(await page.locator("#revision-outline").textContent(), /Changed · Updated by an agent/);
-    await page.locator("#revision-save").click();
-    await page.locator("#revision-history summary").first().waitFor();
+    assert.match(await page.locator("#revision-base").textContent(), /earlier version/);
+    assert.equal(await page.getByRole("checkbox", { name: "Changed · Updated by an agent" }).isChecked(), true);
+    assert.equal(await page.getByRole("checkbox", { name: /Agent conflicting title.*Edited in both versions/ }).isChecked(), false);
+    assert.equal(await page.getByRole("checkbox", { name: "Removed · " + retained.title }).isChecked(), false);
+    assert.equal(await page.locator("#revision-order").isChecked(), false);
+    await page.getByText("Compare Updated by an agent", { exact: true }).click();
+    await page.locator(".revision-preview").first().waitFor();
+    assert.equal(await page.locator(".revision-preview").count(), 2);
     const read = () => page.evaluate(() => window.presentationStudioEditing.read());
     assert.equal((await read()).state.slides[0].title, title);
-    await page.locator("#revision-history summary").first().click();
-    await page.getByRole("button", { name: "Make current", exact: true }).click();
+    await page.locator("#revision-save").click();
+    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision applied"));
+    const applied = await read();
+    assert.equal(applied.projectId, pack.meta.id);
+    assert.equal(applied.state.slides[0].title, "Updated by an agent");
+    assert.equal(applied.state.slides.find((slide) => slide.id === conflicted.id).title, "Local title");
+    assert(applied.state.slides.some((slide) => slide.id === retained.id));
+    const before = page.locator("#revision-history details").filter({ hasText: /Before Agent proposal/ });
+    await before.locator("summary").click();
+    await before.getByRole("button", { name: "Make current", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision is current"));
-    assert.equal((await read()).projectId, pack.meta.id);
-    assert.equal((await read()).state.slides[0].title, "Updated by an agent");
-    assert.match(await page.locator("#revision-history").textContent(), /Before restoring Agent proposal/);
+    assert.equal((await read()).state.slides[0].title, title);
+    const added = { ...pack.state.slides[0], id: "agent-added-slide", title: "Suggested summary" };
+    pack.state.slides.unshift(added);
+    await page.locator("#revision-file").setInputFiles({
+      name: "Ordered AI proposal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)),
+    });
+    await page.getByRole("checkbox", { name: "Added · Suggested summary" }).waitFor();
+    await page.getByRole("checkbox", { name: "Removed · " + retained.title }).check();
+    await page.locator("#revision-order").check();
+    await page.locator("#revision-save").click();
+    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision applied"));
+    const ordered = (await read()).state.slides;
+    assert.equal(ordered[0].id, added.id);
+    assert(!ordered.some((slide) => slide.id === retained.id));
   } finally {
     await page.close();
   }
