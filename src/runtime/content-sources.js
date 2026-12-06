@@ -1,0 +1,181 @@
+const contentSourceMaxLinks = 500;
+const contentSourceMarker = "data-content-source-target";
+const contentSourceID = (value) => typeof value === "string" && /^[\w-]{1,180}$/.test(value);
+function contentSourceBinding(raw) {
+  if (!raw || ![raw.id, raw.slideId, raw.target].every(contentSourceID) ||
+      !["text", "image"].includes(raw.kind) || !contentSourcePath(raw.file)) throw Error("Invalid content link.");
+  const binding = { id: raw.id, slideId: raw.slideId, target: raw.target, kind: raw.kind, file: raw.file };
+  for (const key of ["group", "sheet", "keyColumn", "key", "field"]) {
+    if (typeof (raw[key] ?? "") !== "string" || (raw[key]?.length || 0) > 200) throw Error("Invalid content link field.");
+    binding[key] = raw[key]?.trim() || "";
+  }
+  if (binding.kind === "image") {
+    if (!/\.(jpe?g|png|webp|gif|avif)$/i.test(binding.file)) throw Error("Choose a JPEG, PNG, WebP, GIF or AVIF image.");
+  } else if (/\.(csv|tsv|xlsx)$/i.test(binding.file)) {
+    if (!binding.keyColumn || !binding.key || !binding.field) throw Error("Enter the key column, record key, and field column.");
+  } else if (!/\.(txt|md)$/i.test(binding.file)) throw Error("Choose a CSV, TSV, XLSX, TXT or Markdown source.");
+  return binding;
+}
+const contentSourceValidateState = projectValidateState;
+projectValidateState = function (raw, ...args) {
+  const state = contentSourceValidateState(raw, ...args);
+  if (raw.contentLinks === undefined) return state;
+  if (!Array.isArray(raw.contentLinks) || raw.contentLinks.length > contentSourceMaxLinks) throw Error("Invalid content links.");
+  const links = raw.contentLinks.map(contentSourceBinding);
+  if (new Set(links.map((link) => link.id)).size !== links.length ||
+      new Set(links.map((link) => JSON.stringify([link.slideId, link.kind, link.target]))).size !== links.length)
+    throw Error("Duplicate content link.");
+  if (links.length) state.contentLinks = links;
+  return state;
+};
+const contentSourceProjectPack = projectPack;
+projectPack = function (playback = false) {
+  const pack = contentSourceProjectPack(playback);
+  if (playback) delete pack.state.contentLinks;
+  return pack;
+};
+function contentSourceEditableText(node) {
+  return vbIsText(node) && !projectFind({ tree: node.children || [] }, (child) => vbIsText(child)).length;
+}
+function contentSourceTarget(state, link) {
+  const slide = state.slides.find((item) => item.id === link.slideId);
+  if (!slide) throw Error("The linked slide is unavailable.");
+  if (state.editLocked || slide.editLocked) throw Error("Unlock the linked slide before syncing.");
+  const entries = spEntries(slide, state);
+  if (link.kind === "image") {
+    const entry = entries.find((item) => item.object === link.target && item.media?.kind === "image");
+    if (!entry) throw Error("The linked image has been removed or replaced.");
+    if (spProtected(entry)) throw Error("The linked image is locked.");
+    return { slide, media: entry.media };
+  }
+  const found = [];
+  projectWalk(slide.tree, (node, path) => {
+    if (node.attrs?.[contentSourceMarker] === link.target && contentSourceEditableText(node)) found.push({ node, path });
+  });
+  if (found.length !== 1) throw Error(found.length ? "The linked text target is duplicated. Assign the link again." : "The linked text was removed. Assign the link again.");
+  const { node, path } = found[0];
+  const root = entries.find((item) => item.node === slide.tree[path[0]]);
+  if (root && spProtected(root)) throw Error("The linked block is locked.");
+  return { slide, node };
+}
+editingRegisterOperation("content-source.link", (state, operation) => {
+  const slide = editingSlide(state, operation.slideId);
+  const links = state.contentLinks || [];
+  const input = operation.binding;
+  const node = input?.kind === "text" && projectAt(slide, operation.path);
+  if (input?.kind === "text" && (!node || !contentSourceEditableText(node))) throw Error("Select a text block first.");
+  const marker = node && node.attrs?.[contentSourceMarker];
+  const unique = marker && projectFind(slide, (item) => item.attrs?.[contentSourceMarker] === marker).length === 1;
+  const target = node ? unique ? marker : projectID("content") : input?.target;
+  const previous = links.find((link) => link.slideId === slide.id && link.kind === input?.kind && link.target === target);
+  if (node && marker !== target) (node.attrs ??= {})[contentSourceMarker] = target;
+  const binding = contentSourceBinding({ ...input, id: previous?.id || projectID("link"), slideId: slide.id, target });
+  contentSourceTarget(state, binding);
+  state.contentLinks = links.filter((link) => link !== previous).concat(binding);
+});
+editingRegisterOperation("content-source.unlink", (state, operation) => {
+  if (state.editLocked) throw Error("Unlock the presentation before removing links.");
+  const links = (state.contentLinks || []).filter((link) => link.id !== operation.id);
+  if (links.length) state.contentLinks = links;
+  else delete state.contentLinks;
+});
+function contentSourceReplace(state, link, value) {
+  const { slide, node, media } = contentSourceTarget(state, link);
+  if (media) { media.src = value; return; }
+  // Preserve the text container and its first run's inline styling.
+  let run = node;
+  while (run.children?.length === 1 && ["span", "strong", "em", "b", "i", "a", "u"].includes(run.children[0].tag)) run = run.children[0];
+  run.children = value.split(/\r?\n/).flatMap((text, index) => index ? [{ tag: "br", attrs: {}, children: [] }, { text }] : [{ text }]);
+  if (projectHeading(slide)?.node === node && value.trim()) slide.title = value.trim().slice(0, 500);
+}
+editingRegisterOperation("content-source.sync", (state, operation) => {
+  if (!Array.isArray(operation.changes) || !operation.changes.length || operation.changes.length > contentSourceMaxLinks)
+    throw Error("Invalid content sync selection.");
+  const links = new Map((state.contentLinks || []).map((link) => [link.id, link]));
+  for (const { id, value } of operation.changes) {
+    const link = links.get(id);
+    if (!link || typeof value !== "string" || value.length > 10000 ||
+        (link.kind === "image" && (!mediaSafePath(value) || !mediaBlobs.has(value)))) throw Error("A linked update is no longer available.");
+    contentSourceReplace(state, link, value);
+  }
+});
+function contentSourceText(node) {
+  if (node.tag === "br") return "\n";
+  if (typeof node.text === "string") return node.text;
+  return (node.children || []).map(contentSourceText).join("");
+}
+function contentSourceReadFiles(getFile) {
+  const files = new Map();
+  let bytes = 0;
+  const reserve = (size) => {
+    bytes += size;
+    if (bytes > 64 * 1024 * 1024) throw Error("This sync exceeds the 64 MiB source scan budget.");
+  };
+  const read = (path) => {
+    if (!files.has(path)) files.set(path, (async () => {
+      const file = await getFile(path);
+      if (!file) throw Error("Missing file “" + path + "”.");
+      if (file.size > contentSourceFileLimit) throw Error("Use source files of 8 MiB or less.");
+      reserve(file.size);
+      if (/\.xlsx$/i.test(path)) return contentSourceWorkbook(file, reserve);
+      if (/\.(csv|tsv)$/i.test(path)) return contentSourceDelimited(await file.text(), /\.tsv$/i.test(path) ? "\t" : ",");
+      if (/\.(txt|md)$/i.test(path)) return (await file.text()).replace(/\r\n?/g, "\n").trim();
+      if (!/\.(jpe?g|png|webp|gif|avif)$/i.test(path) || file.type === "image/svg+xml") throw Error("Unsupported image format.");
+      const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      const byteText = new TextDecoder().decode(signature);
+      const extension = path.split(".").at(-1).toLowerCase();
+      const valid = /^jpe?g$/.test(extension) ? signature[0] === 255 && signature[1] === 216 && signature[2] === 255
+        : extension === "png" ? signature[0] === 137 && byteText.slice(1, 4) === "PNG"
+        : extension === "gif" ? /^GIF8[79]a/.test(byteText)
+        : extension === "webp" ? byteText.startsWith("RIFF") && byteText.slice(8) === "WEBP"
+        : /ftypavi[fs]/.test(byteText);
+      if (!valid) throw Error("The image bytes do not match the filename.");
+      await cbValidateImage(file);
+      const digest = await pmHash(file);
+      if (!digest) throw Error("This browser cannot verify image changes.");
+      return { file, digest };
+    })());
+    return files.get(path);
+  };
+  return async (link) => {
+    const source = await read(link.file);
+    if (link.kind === "image" || typeof source === "string") return source;
+    const rows = typeof source === "function" ? await source(link.sheet) : source;
+    return contentSourceField(rows, link);
+  };
+}
+async function contentSourcePlan(state, getFile) {
+  const read = contentSourceReadFiles(getFile), groups = new Map(), hashes = new Map();
+  const sourceKey = (link) => JSON.stringify([link.file, link.sheet, link.keyColumn, link.key, link.field]);
+  const values = new Map();
+  for (const link of state.contentLinks || []) {
+    const key = link.group ? "group:" + link.group : sourceKey(link);
+    if (!groups.has(key)) groups.set(key, {
+      label: link.group || (link.field ? link.field + " · " + link.key : link.file),
+      changes: [], errors: [], warning: false,
+    });
+    const group = groups.get(key);
+    try {
+      const { slide, node, media } = contentSourceTarget(state, link);
+      const source = sourceKey(link);
+      if (!values.has(source)) values.set(source, read(link));
+      const incoming = await values.get(source);
+      const current = media?.src ?? contentSourceText(node);
+      if (media) {
+        const previous = mediaBlobs.get(current);
+        if (previous && !hashes.has(current)) hashes.set(current, pmHash(previous));
+        if (previous && await hashes.get(current) === incoming.digest) continue;
+      } else {
+        if (incoming.length > 10000) throw Error("Linked text must be at most 10,000 characters.");
+        if (incoming === current) continue;
+        if ((!incoming && current) || incoming.length > Math.max(current.length * 1.4, current.length + 18) ||
+            incoming.split("\n").length > current.split("\n").length) group.warning = true;
+      }
+      if (media) group.warning = true;
+      group.changes.push({ link, title: slide.title, current, incoming });
+    } catch (error) {
+      group.errors.push(link.file + " · " + error.message);
+    }
+  }
+  return [...groups.values()].filter((group) => group.changes.length || group.errors.length);
+}

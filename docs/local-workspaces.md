@@ -96,3 +96,41 @@ Prefer short, readable excerpts and split lengthy snippets at line boundaries.
 Avoid long unbroken lines where possible. In Studio's AI import review, inspect
 code overflow and use **Fit code on dedicated slides** when needed. Visual line
 wrapping preserves the original copyable code.
+
+## Refresh linked content from a folder
+
+Open **File → Content Sources** to map existing text blocks, table cells, or
+images to local files. You can also start from **Link content…** in the Inspector.
+Connect a folder, pick the slide and block, and enter the filename relative to the
+folder. Subfolder paths work as well. A browser that only offers a folder upload
+will prompt you to select the folder again each time you sync.
+
+For a weekly deals deck, link a price block and an offer date to
+`weekly-deals.xlsx`. Enter the worksheet name or leave it blank to use the first
+worksheet. The first nonempty row holds the column names. Enter `SKU` as the key
+column, the product SKU as the record key, and `sale_price` or `expiration` as the
+field. Reordering rows does not change the selected product. Repeat on each slide
+where that field is used. Give the price and expiration links the same approval
+group name so they apply together. Link the existing product image to
+`headphones.png` as its own change.
+
+**Sync from Folder** scans only mapped files. Preview the current and proposed
+content and use the affected-slide picker to check how it fits. **Select all
+ready changes** skips warnings and unresolved links. You can clear the selection
+or explicitly check a warned change after review. Missing files, duplicate keys,
+missing columns, and locked destinations block their approval groups.
+Unselected changes remain pending after a partial sync. Use **Undo** to reverse
+the whole approved batch. The source files keep their edits.
+
+CSV and TSV values are read as text. XLSX uses saved values, including cached
+formula results, with display support for common currency, percentage and date
+formats. TXT and Markdown sources are inserted as text. Linked images support
+JPEG, PNG, WebP, GIF and AVIF. Each source file can be up to 8 MiB and a scan can
+read up to 64 MiB including expanded workbook XML. The portable project media
+budget also applies to approved replacements.
+
+Editable ZIPs and snapshots retain the mappings and last applied slide content.
+Playback ZIPs retain the slide content and replacement images for offline use.
+Connect the original folder or another folder with matching paths and keys after
+opening the project on another device. Studio reads files only when you choose
+to sync.

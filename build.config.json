@@ -17,6 +17,7 @@
     "src/styles/layouts.css",
     "src/styles/components.css",
     "src/styles/local-workspaces.css",
+    "src/styles/content-sources.css",
     "src/styles/editor-workbench.css",
     "src/styles/layer-dock.css",
     "src/styles/inspector-style.css",
@@ -156,6 +157,9 @@
     "src/runtime/canvas-shortcuts.js",
     "src/runtime/inspector-workflow.js",
     "src/runtime/presentation-start.js",
+    "src/runtime/content-source-files.js",
+    "src/runtime/content-sources.js",
+    "src/runtime/content-source-panel.js",
     "src/runtime/boot.js"
   ],
   "vendor": "vendor/jszip-3.10.1.min.js"

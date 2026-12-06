@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Link slide text and images to structured folders and review grouped source changes before applying them together.
+
 - Build an optional, editable prompt for a new AI-authored deck and follow in-app guidance for attachments, JSON output, and import repair.
 
 - Save and restore named snapshots with per-project suggested numbers, timestamps, and a preview. Applying AI changes and restoring a snapshot each take one Undo step.

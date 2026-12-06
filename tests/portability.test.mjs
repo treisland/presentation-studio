@@ -5,7 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 import vm from "node:vm";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -409,5 +410,152 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
     assert(!ordered.some((slide) => slide.id === retained.id));
   } finally {
     await page.close();
+  }
+});
+
+test("folder sync groups SKU changes, keeps skipped media pending, and exports linked content", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  const folder = await mkdtemp(resolve(tmpdir(), "studio-deals-"));
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
+    await page.locator("#open-full-editor").click();
+    const read = () => page.evaluate(() => window.presentationStudioEditing.read());
+    const first = await page.locator("#fe-preview .slide").getAttribute("data-media-id");
+    const second = (await read()).state.slides.find((slide) => slide.id !== first).id;
+    const pixel = async (color) => Buffer.from(await page.evaluate((fill) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 20;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, 0, 20, 20);
+      return canvas.toDataURL().split(",")[1];
+    }, color), "base64");
+    await page.locator("#ce-file").setInputFiles({ name: "original.png", mimeType: "image/png", buffer: await pixel("red") });
+    await page.waitForFunction((id) => {
+      const state = window.presentationStudioEditing.read().state;
+      return state.media[id]?.kind === "image" || state.mediaObjects?.[id]?.some((entry) => entry.media.kind === "image");
+    }, first);
+    await writeFile(resolve(folder, "headphones.png"), await pixel("blue"));
+    async function workbook(duplicate = false) {
+      const zip = new sandbox.JSZip();
+      zip.file("xl/workbook.xml", '<workbook xmlns:r="urn:rel"><sheets><sheet name="Deals" r:id="rId1"/></sheets></workbook>');
+      zip.file("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Type="urn:doc/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+      zip.file("xl/styles.xml", '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>');
+      const text = (cell, value) => '<c r="' + cell + '" t="inlineStr"><is><t>' + value + '</t></is></c>';
+      zip.file("xl/worksheets/sheet1.xml", '<worksheet><sheetData><row>' +
+        text("A1", "SKU") + text("B1", "sale_price") + text("C1", "expiration") + '</row><row>' +
+        text("A2", duplicate ? "HP-102" : "OTHER") + '<c r="B2" s="1"><v>10</v></c>' +
+        text("C2", "Monday") + '</row><row>' + text("A3", "HP-102") + '<c r="B3" s="1"><v>149.99</v></c>' +
+        text("C3", "Sunday") + '</row></sheetData></worksheet>');
+      await writeFile(resolve(folder, "weekly-deals.xlsx"), await zip.generateAsync({ type: "uint8array" }));
+    }
+    await workbook();
+    async function openSources() {
+      await page.locator("#hub-project-menu > summary").click();
+      await page.getByRole("menuitem", { name: "Content Sources…" }).click();
+    }
+    await openSources();
+    const panel = page.locator("#content-sources");
+    const form = panel.locator("form");
+    async function link(slide, target, name, field, group) {
+      await panel.locator("#content-source-slide").selectOption(slide);
+      const choice = await panel.locator("#content-source-target option").evaluateAll((options, kind) =>
+        options.filter((opt) => opt.value.startsWith(kind === -1 ? "image:" : "text:"))[Math.max(0, kind)].value, target);
+      await panel.locator("#content-source-target").selectOption(choice);
+      await form.locator('[name="file"]').fill(name);
+      await form.locator('[name="group"]').fill(group);
+      if (field) {
+        await form.locator('[name="sheet"]').fill("Deals");
+        await form.locator('[name="keyColumn"]').fill("SKU");
+        await form.locator('[name="key"]').fill("HP-102");
+        await form.locator('[name="field"]').fill(field);
+      }
+      await form.getByRole("button", { name: "Save link" }).click();
+      await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.startsWith("Link saved"));
+    }
+    await link(first, 0, "weekly-deals.xlsx", "sale_price", "Headphones offer");
+    await link(first, 1, "weekly-deals.xlsx", "expiration", "Headphones offer");
+    await link(second, 0, "weekly-deals.xlsx", "sale_price", "Headphones offer");
+    await link(first, -1, "headphones.png", null, "");
+    const before = (await read()).state;
+    assert.equal(before.contentLinks.length, 4);
+    const chooseFolder = () => panel.locator("#content-source-folder").setInputFiles(folder);
+    await chooseFolder();
+    const offer = panel.getByRole("checkbox", { name: "Headphones offer" });
+    const image = panel.getByRole("checkbox", { name: "headphones.png" });
+    await offer.waitFor();
+    assert.equal(await image.isChecked(), false);
+    await panel.getByRole("button", { name: "Clear selection" }).click();
+    assert.equal(await offer.isChecked(), false);
+    await panel.getByRole("checkbox", { name: "Select all ready changes" }).check();
+    assert.equal(await offer.isChecked(), true);
+    assert.equal(await image.isChecked(), false);
+    await panel.getByText("Compare changes", { exact: true }).first().click();
+    await panel.locator(".revision-preview").first().waitFor();
+    await panel.locator("#content-source-apply").click();
+    await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.includes("still pending"));
+    const after = (await read()).state;
+    function textAt(link, state) {
+      const pending = [...state.slides.find((item) => item.id === link.slideId).tree];
+      while (pending.length) {
+        const node = pending.pop();
+        if (node.attrs?.["data-content-source-target"] === link.target) return node.children[0].text;
+        pending.push(...(node.children || []));
+      }
+      return null;
+    }
+    for (const link of after.contentLinks.filter((item) => item.kind === "text"))
+      assert.equal(textAt(link, after), link.field === "expiration" ? "Sunday" : "$149.99");
+    assert.deepEqual(after.mediaObjects, before.mediaObjects);
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+    await page.locator("#fe-undo").click();
+    assert.deepEqual((await read()).state, before);
+    await page.locator("#fe-redo").click();
+    assert.deepEqual((await read()).state, after);
+    await openSources();
+    await workbook(true);
+    await chooseFolder();
+    await panel.getByText(/Duplicate key/).waitFor();
+    assert.equal(await offer.isDisabled(), true);
+    assert.equal(await image.isChecked(), false);
+    await workbook();
+    await chooseFolder();
+    await panel.getByText("Choose which source changes to apply.").waitFor();
+    assert.equal(await offer.count(), 0);
+    await image.check();
+    await panel.locator("#content-source-apply").click();
+    await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.includes("Undo reverses"));
+    const synced = (await read()).state;
+    const linkedImage = synced.contentLinks.find((item) => item.kind === "image");
+    const cfg = linkedImage.target === "primary" ? synced.media[first] : synced.mediaObjects[first].find((item) => item.id === linkedImage.target).media;
+    assert.match(cfg.src, /^assets\/content-/);
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+    await page.locator("#fe-undo").click();
+    assert.deepEqual((await read()).state, after);
+    await page.locator("#fe-redo").click();
+    const event = page.waitForEvent("download");
+    await click(page, "#fe-export");
+    const archive = await sandbox.JSZip.loadAsync(new Uint8Array(await readFile(await (await event).path())));
+    const exported = JSON.parse(await archive.file("presentation.json").async("string"));
+    assert.deepEqual(exported.state.contentLinks, synced.contentLinks);
+    assert(archive.file(cfg.src));
+    const playbackEvent = page.waitForEvent("download");
+    await click(page, "#fe-playback");
+    const playback = await sandbox.JSZip.loadAsync(new Uint8Array(await readFile(await (await playbackEvent).path())));
+    const playbackPack = JSON.parse(await playback.file("presentation.json").async("string"));
+    assert.equal(playbackPack.state.contentLinks, undefined);
+    assert(playback.file(cfg.src));
+    assert.equal(textAt(synced.contentLinks.find((link) => link.field === "sale_price" && link.slideId === first), playbackPack.state), "$149.99");
+    await page.locator("#hub-file").setInputFiles({
+      name: "linked-deck.zip", mimeType: "application/zip", buffer: Buffer.from(await archive.generateAsync({ type: "uint8array" })),
+    });
+    await page.waitForFunction(() => document.getElementById("fe-status").dataset.saveState === "saved");
+    assert.deepEqual((await read()).state.contentLinks, synced.contentLinks);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+    await rm(folder, { recursive: true, force: true });
   }
 });

@@ -107,6 +107,7 @@
     const attrs = {};
     for (const a of node.attributes) {
       if (a.name === "class") attrs.class = a.value;
+      if (a.name === "data-content-source-target" && /^content-[\w-]+$/.test(a.value)) attrs[a.name] = a.value;
       if (a.name === "data-studio-chart") attrs[a.name] = JSON.stringify(chartNormalize(JSON.parse(a.value)));
       if (a.name === "style") {
         const style = projectSafeStyle(a.value);
@@ -150,6 +151,7 @@
           attrs.class = String(v)
             .replace(/[^\w\s-]/g, "")
             .slice(0, 500);
+        else if (k === "data-content-source-target" && /^content-[\w-]{1,150}$/.test(v)) attrs[k] = v;
         else if (k === "data-studio-chart") {
           if (typeof v !== "string" || v.length > 16000) throw Error("Invalid chart configuration.");
           attrs[k] = JSON.stringify(chartNormalize(JSON.parse(v)));

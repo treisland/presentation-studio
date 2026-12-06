@@ -1,0 +1,30 @@
+#full-editor #content-sources {
+  width: min(900px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--wb-line);
+  border-radius: 12px;
+  background: var(--wb-surface, Canvas);
+  color: var(--wb-ink, CanvasText);
+}
+#content-sources [hidden] { display: none !important; }
+#content-sources details, #content-source-review {
+  border: 1px solid var(--wb-line);
+  border-radius: 8px;
+  margin-block: 10px;
+  padding: 12px;
+}
+#content-sources summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+#content-source-form { padding-top: 12px; }
+#content-source-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; border: 1px solid var(--wb-line); }
+#content-source-list, #content-source-changes { list-style: none; padding: 0; }
+#content-source-list > li, #content-source-changes > li {
+  border-bottom: 1px solid var(--wb-line);
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+#content-source-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#content-source-changes .revision-pair p { white-space: pre-wrap; }
+#content-sources :is(button, summary, input, select):focus-visible { outline: 2px solid var(--wb-focus, #0066ff); outline-offset: 2px; }
+@media (max-width: 540px) { #content-source-columns { grid-template-columns: minmax(0, 1fr); } }
