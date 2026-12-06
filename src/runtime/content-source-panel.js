@@ -18,10 +18,18 @@ function contentSourceMount() {
     <p id="content-source-folder-label"></p>
     <input id="content-source-folder" type="file" webkitdirectory multiple hidden>
     <p id="content-source-status" role="status"></p>
-    <details id="content-source-mapping"><summary>Link a slide block</summary>
+    <details id="content-source-mapping"><summary>Add or link slide content</summary>
       <form id="content-source-form">
         <label>Slide <select id="content-source-slide"></select></label>
         <label>Block <select id="content-source-target" required></select></label>
+        <fieldset id="content-source-reuse" hidden><legend>Use a saved source</legend>
+          <label>Saved source <select id="content-source-saved"></select></label>
+          <p id="content-source-saved-detail"></p>
+          <div class="fe-inline">
+            <button type="button" id="content-source-reuse-link">Link selected block</button>
+            <button type="button" id="content-source-reuse-add">Add content to slide</button>
+          </div>
+        </fieldset>
         <label>File path inside the folder <input name="file" required maxlength="240" placeholder="weekly-deals.xlsx" list="content-source-files"></label>
         <datalist id="content-source-files"></datalist>
         <fieldset id="content-source-columns"><legend>Spreadsheet record</legend>
@@ -61,6 +69,8 @@ function contentSourceMount() {
   const list = $("content-source-list"), all = $("content-source-all"), apply = $("content-source-apply");
   const review = $("content-source-review"), changes = $("content-source-changes");
   const mapping = $("content-source-mapping"), inlinePreviews = new Set();
+  const saved = $("content-source-saved"), reuseLink = $("content-source-reuse-link"), reuseAdd = $("content-source-reuse-add");
+  let sources = [];
   let connection, projectId, proposal, busy = false;
   const element = (tag, text) => {
     const node = document.createElement(tag);
@@ -141,10 +151,33 @@ function contentSourceMount() {
       form.elements.namedItem(name).value = link?.[name] || (name === "keyColumn" ? "SKU" : "");
     }
     mappingFields();
+    paintSourceDetail();
+  }
+  function paintSourceDetail() {
+    const source = sources[saved.selectedIndex];
+    const detail = $("content-source-saved-detail");
+    reuseLink.disabled = !source || selectedTarget().kind !== source.links[0].kind;
+    reuseAdd.disabled = !source?.donor;
+    if (!source) { detail.textContent = ""; return; }
+    const link = source.links[0];
+    const titles = [...new Set(source.links.map((item) => item.slideId))]
+      .map((id) => projectModel(id)?.title || "Missing slide");
+    const mappingDetail = [link.file, link.sheet, link.field && link.keyColumn + " = " + link.key, link.field, link.group]
+      .filter(Boolean).join(" · ");
+    detail.textContent = mappingDetail + ". Used on " + titles.join(", ") + ". " +
+      (source.donor ? "New blocks start with the current content from “" + projectModel(source.donor.slideId).title + "”."
+        : "Link an existing block and sync to make this source available for insertion.");
   }
   function paintLinks() {
     list.replaceChildren();
     const bindings = projectState.contentLinks || [];
+    const selected = saved.value;
+    sources = contentSourceReusable(projectState);
+    $("content-source-reuse").hidden = !sources.length;
+    saved.replaceChildren(...sources.map(({ links }) => new Option(contentSourceLabel(links[0]) +
+      (links[0].group ? " · " + links[0].group : "") + " (" + links[0].kind + ")", links[0].id)));
+    if (sources.some(({ links }) => links[0].id === selected)) saved.value = selected;
+    paintSourceDetail();
     $("content-source-links").querySelector("summary").textContent = "Saved links (" + bindings.length + ")";
     if (!bindings.length) list.append(element("li", "No linked content yet."));
     for (const link of bindings) {
@@ -394,6 +427,23 @@ function contentSourceMount() {
   };
   slideSelect.onchange = () => { populateTargets(); fillMapping(); };
   targetSelect.onchange = fillMapping;
+  saved.onchange = paintSourceDetail;
+  function reuseSource(insert) {
+    run(() => {
+      const source = sources[saved.selectedIndex];
+      const sourceId = insert ? source?.donor?.id : source?.links[0]?.id;
+      if (!sourceId) return;
+      edit([{ type: "content-source.reuse", sourceId, slideId: slideSelect.value, insert, ...selectedTarget() }]);
+      clearReview();
+      populateTargets(targetSelect.value);
+      paintLinks();
+      fillMapping();
+      status.textContent = insert ? "Linked content added. Sync from Folder to check for updates."
+        : "Saved source linked. Sync from Folder to review its source value.";
+    });
+  }
+  reuseLink.onclick = () => reuseSource(false);
+  reuseAdd.onclick = () => reuseSource(true);
   form.elements.namedItem("file").oninput = mappingFields;
   form.onsubmit = (event) => {
     event.preventDefault();

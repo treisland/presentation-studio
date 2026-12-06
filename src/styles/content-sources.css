@@ -17,6 +17,9 @@
 }
 #content-sources summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
 #content-source-form { padding-top: 12px; }
+#content-source-reuse { min-inline-size: 0; margin: 0 0 16px; border: 1px solid var(--wb-line); border-radius: 8px; }
+#content-source-saved { width: 100%; }
+#content-source-saved-detail { overflow-wrap: anywhere; }
 #content-source-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; border: 1px solid var(--wb-line); }
 #content-source-list, #content-source-changes { list-style: none; padding: 0; }
 #content-source-list > li, #content-source-changes > li {

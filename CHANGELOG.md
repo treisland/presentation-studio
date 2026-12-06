@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reuse a saved image, text, or spreadsheet source to link an existing slide block or add linked content to another slide. Review shared updates together.
+
 - Review and apply a replacement linked image when the previously imported file can no longer be read. Reconnect the source folder from the affected review row if the replacement cannot be read.
 
 - Pick custom text colors visually with a hue slider and saturation/brightness field, with exact hex entry available separately.

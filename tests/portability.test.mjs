@@ -725,6 +725,54 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     await panel.locator("#content-source-folder").setInputFiles(update);
     await panel.getByText("Choose which source changes to apply.", { exact: true }).waitFor();
     assert.equal(await photo.isDisabled(), false);
+    await panel.getByText("Add or link slide content", { exact: true }).click();
+    const slideSelect = panel.locator("#content-source-slide");
+    const targetSelect = panel.locator("#content-source-target");
+    const sources = panel.locator("#content-source-saved");
+    const add = panel.getByRole("button", { name: "Add content to slide" });
+    const reuse = panel.getByRole("button", { name: "Link selected block" });
+    const imageSource = await sources.locator("option").filter({ hasText: "headphones.jpg" }).getAttribute("value");
+    const priceSource = await sources.locator("option").filter({ hasText: "sale price" }).getAttribute("value");
+    await slideSelect.selectOption("deal-summary");
+    await sources.selectOption(imageSource);
+    assert.equal(await reuse.isDisabled(), true);
+    await add.click();
+    await panel.getByText("Linked content added. Sync from Folder to check for updates.").waitFor();
+    const withImage = (await read()).state;
+    const insertedPhoto = withImage.mediaObjects["deal-summary"].at(-1);
+    assert.equal(insertedPhoto.media.src, "assets/content-" + reviewedHash + ".jpg");
+    assert(withImage.contentLinks.some((link) => link.slideId === "deal-summary" && link.target === insertedPhoto.id && link.file === "headphones.jpg"));
+    assert.equal(await sources.locator("option").filter({ hasText: "headphones.jpg" }).count(), 1);
+
+    await sources.selectOption(priceSource);
+    await add.click();
+    await panel.getByText("Linked content added. Sync from Folder to check for updates.").waitFor();
+    const withText = (await read()).state;
+    const textBlock = withText.slides.find((slide) => slide.id === "deal-summary").tree.at(-1);
+    assert.match(JSON.stringify(textBlock), /\$149\.99/);
+    assert(withText.contentLinks.some((link) => link.target === textBlock.children[0].attrs["data-content-source-target"] &&
+      link.file === "weekly-deals.csv" && link.key === "HP-102" && link.field === "sale_price"));
+
+    await slideSelect.selectOption("deal-cover");
+    await targetSelect.selectOption({ label: "H1 · Better sound for the road" });
+    await reuse.click();
+    await panel.getByText("Saved source linked. Sync from Folder to review its source value.").waitFor();
+    const rebound = (await read()).state;
+    const heading = rebound.slides.find((slide) => slide.id === "deal-cover").tree[0].children.find((node) => node.tag === "h1");
+    assert.equal(heading.children[0].text, "Better sound for the road");
+    assert.equal(rebound.contentLinks.filter((link) => link.field === "sale_price").length,
+      original.contentLinks.filter((link) => link.field === "sale_price").length + 2);
+    await panel.locator("#content-source-folder").setInputFiles(update);
+    await photo.waitFor();
+    assert.equal(await photo.count(), 1);
+    await photo.locator("..").locator("..").getByText(/Affects .*Offer at a glance/).waitFor();
+    await photo.check();
+    await panel.locator("#content-source-apply").click();
+    await panel.getByText(/Changes applied/).waitFor();
+    const reusedSync = (await read()).state;
+    assert.equal(reusedSync.mediaObjects["deal-summary"].at(-1).media.src, reusedSync.media["deal-cover"].src);
+    assert.notEqual(reusedSync.media["deal-cover"].src, insertedPhoto.media.src);
+
   } finally {
     await page.close();
     await rm(folder, { recursive: true, force: true });

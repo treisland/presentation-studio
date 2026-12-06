@@ -37,15 +37,15 @@ projectPack = function (playback = false) {
 function contentSourceEditableText(node) {
   return vbIsText(node) && !projectFind({ tree: node.children || [] }, (child) => vbIsText(child)).length;
 }
-function contentSourceTarget(state, link) {
+function contentSourceTarget(state, link, forWrite = true) {
   const slide = state.slides.find((item) => item.id === link.slideId);
   if (!slide) throw Error("The linked slide is unavailable.");
-  if (state.editLocked || slide.editLocked) throw Error("Unlock the linked slide before syncing.");
+  if (forWrite && (state.editLocked || slide.editLocked)) throw Error("Unlock the linked slide before syncing.");
   const entries = spEntries(slide, state);
   if (link.kind === "image") {
     const entry = entries.find((item) => item.object === link.target && item.media?.kind === "image");
     if (!entry) throw Error("The linked image has been removed or replaced.");
-    if (spProtected(entry)) throw Error("The linked image is locked.");
+    if (forWrite && spProtected(entry)) throw Error("The linked image is locked.");
     return { slide, media: entry.media };
   }
   const found = [];
@@ -55,10 +55,10 @@ function contentSourceTarget(state, link) {
   if (found.length !== 1) throw Error(found.length ? "The linked text target is duplicated. Assign the link again." : "The linked text was removed. Assign the link again.");
   const { node, path } = found[0];
   const root = entries.find((item) => item.node === slide.tree[path[0]]);
-  if (root && spProtected(root)) throw Error("The linked block is locked.");
+  if (forWrite && root && spProtected(root)) throw Error("The linked block is locked.");
   return { slide, node };
 }
-editingRegisterOperation("content-source.link", (state, operation) => {
+function contentSourceLink(state, operation) {
   const slide = editingSlide(state, operation.slideId);
   const links = state.contentLinks || [];
   const input = operation.binding;
@@ -72,6 +72,65 @@ editingRegisterOperation("content-source.link", (state, operation) => {
   const binding = contentSourceBinding({ ...input, id: previous?.id || projectID("link"), slideId: slide.id, target });
   contentSourceTarget(state, binding);
   state.contentLinks = links.filter((link) => link !== previous).concat(binding);
+  return binding;
+}
+editingRegisterOperation("content-source.link", contentSourceLink);
+function contentSourceKey(link) {
+  return JSON.stringify([link.kind, link.file, link.sheet, link.keyColumn, link.key, link.field]);
+}
+function contentSourceApprovalKey(link) {
+  return link.group ? "group:" + link.group : contentSourceKey(link);
+}
+function contentSourceLabel(link) {
+  return link.field ? link.field.replaceAll("_", " ") + " · " + link.key : link.file;
+}
+function contentSourceReusable(state) {
+  const sources = new Map();
+  for (const link of state.contentLinks || []) {
+    const key = JSON.stringify([contentSourceKey(link), link.group]);
+    const source = sources.get(key) || { links: [], donor: null };
+    sources.set(key, source);
+    source.links.push(link);
+    if (source.donor) continue;
+    try {
+      const { media } = contentSourceTarget(state, link, false);
+      if (!media || (mediaSafePath(media.src) && mediaBlobs.has(media.src))) source.donor = link;
+    } catch {
+      // A removed destination can still supply a mapping for another block.
+    }
+  }
+  return [...sources.values()];
+}
+editingRegisterOperation("content-source.reuse", (state, operation, created) => {
+  const source = state.contentLinks?.find((link) => link.id === operation.sourceId);
+  if (!source) throw Error("The saved source is no longer available.");
+  const slide = editingSlide(state, operation.slideId);
+  let { target, path } = operation;
+  let text;
+  if (operation.insert) {
+    const { node, media } = contentSourceTarget(state, source, false);
+    if (media) {
+      if (!mediaSafePath(media.src) || !mediaBlobs.has(media.src))
+        throw Error("Sync the source image before adding it to a slide.");
+      if ((state.mediaObjects?.[slide.id]?.length || 0) >= 30)
+        throw Error("This slide already has 30 media objects.");
+      target = projectID("object");
+      state.mediaObjects ??= {};
+      (state.mediaObjects[slide.id] ??= []).push({
+        id: target,
+        media: { ...mediaDefaults, src: media.src, name: media.name, kind: "image", layout: "inset",
+          canvas: ceObject({ placement: { x: .25, y: .25, w: .5, h: .5 } }) },
+      });
+    } else {
+      editingOperations.get("block.create")(state, { type: "block.create", slideId: slide.id, kind: "text" }, created);
+      path = (slide.tree.length - 1) + ".children.0";
+      text = contentSourceText(node);
+    }
+  } else if (operation.kind !== source.kind) {
+    throw Error("Select a block that matches the saved source.");
+  }
+  const binding = contentSourceLink(state, { slideId: slide.id, path, binding: { ...source, target } });
+  if (text !== undefined) contentSourceReplace(state, binding, text);
 });
 editingRegisterOperation("content-source.unlink", (state, operation) => {
   if (state.editLocked) throw Error("Unlock the presentation before removing links.");
@@ -165,18 +224,17 @@ function contentSourceReadFiles(getFile, freshHandles) {
 }
 async function contentSourcePlan(state, getFile, freshHandles = false) {
   const read = contentSourceReadFiles(getFile, freshHandles), groups = new Map(), hashes = new Map();
-  const sourceKey = (link) => JSON.stringify([link.file, link.sheet, link.keyColumn, link.key, link.field]);
   const values = new Map();
   for (const link of state.contentLinks || []) {
-    const key = link.group ? "group:" + link.group : sourceKey(link);
+    const key = contentSourceApprovalKey(link);
     if (!groups.has(key)) groups.set(key, {
-      label: link.group || (link.field ? link.field + " · " + link.key : link.file),
+      label: link.group || contentSourceLabel(link),
       changes: [], errors: [], affected: new Set(), warning: false,
     });
     const group = groups.get(key);
     try {
       const { slide, node, media } = contentSourceTarget(state, link);
-      const source = sourceKey(link);
+      const source = contentSourceKey(link);
       if (!values.has(source)) values.set(source, read(link));
       const incoming = await values.get(source);
       const current = media?.src ?? contentSourceText(node);

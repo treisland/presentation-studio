@@ -114,10 +114,19 @@ For a weekly deals deck, link a price block and an offer date to
 `weekly-deals.xlsx`. Enter the worksheet name or leave it blank to use the first
 worksheet. The first nonempty row holds the column names. Enter `SKU` as the key
 column, the product SKU as the record key, and `sale_price` or `expiration` as the
-field. Reordering rows does not change the selected product. Repeat on each slide
-where that field is used. Give the price and expiration links the same approval
+field. Reordering rows does not change the selected product. Give the price and expiration links the same approval
 group name so they apply together. Link the existing product image to
 `headphones.png` as its own change.
+
+To reuse a mapping, open **Add or link slide content** and choose the destination
+slide and a **Saved source**. Choose **Link selected block** to connect an existing
+text or image block. Its content stays in place until you approve a sync, and it
+keeps its formatting and placement. Choose **Add content to slide** to create a
+new block using the current text or image from the slide named in the picker.
+The new block keeps its own formatting and placement. Both actions reuse the
+file path, spreadsheet fields, and approval group. Sync reviews the shared
+source across its linked slides. To stop syncing one block, use its **Unlink**
+button under **Saved links**.
 
 **Sync from Folder** scans only mapped files. If the browser loses access after
 a file is replaced, use **Select folder** to scan fresh copies. If a file changes
