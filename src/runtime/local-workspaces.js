@@ -230,7 +230,7 @@ function lwMount() {
     <div class="lw-actions"><button id="lw-pack">Download AI instruction pack</button>
     <button id="lw-copy-prompt">Copy starter prompt</button></div>
     <label id="lw-prompt-fallback" hidden>Starter prompt <textarea id="lw-prompt" rows="3" readonly></textarea></label>
-    <p>To update your current deck, use <strong>Revisions → Export for AI revision</strong>, then <strong>Import as revision</strong> to review the result.</p>
+    <p>To update your current deck, use <strong>AI Editing → Export for AI Editing</strong>, then <strong>Review AI Changes</strong> to review the result.</p>
     <label>Presentation JSON or editable ZIP <input id="lw-file" type="file" accept=".json,.zip"></label>
     <p class="fe-hint">${lwZipHint}</p>
     <label>Or paste authoring JSON<textarea id="lw-json" rows="5" maxlength="2000000" placeholder="Paste the complete JSON document"></textarea></label>

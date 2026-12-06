@@ -4,7 +4,7 @@
 2. Describe your topic, audience, and desired slide count. Ask for a complete downloadable JSON file.
 3. In Presentation Studio, open **AI presentations → Create / import**. Import the file or paste its JSON, then review the slides before opening.
 
-To revise an existing deck, use **Revisions → Export for AI revision** and follow the bundled `REVISION.txt`. Import the returned project through **Revisions → Import as revision**.
+To revise an existing deck, use **AI Editing → Export for AI Editing** and follow the bundled `REVISION.txt`. Import the returned project through **AI Editing → Review AI Changes**.
 
 Attach this guide, presentation.schema.json, CAPABILITIES.md (or capabilities.json), and an example to your preferred assistant, or paste their contents. The pack includes classroom/research, project-update, technical-walkthrough and charts.json examples. No account, MCP, API key, browser automation or provider integration is required in Studio. This pack contains no current project content. Anything you choose to send to an external assistant is subject to that provider's privacy practices.
 

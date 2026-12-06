@@ -85,7 +85,7 @@ async function revisionExport() {
   delete pack.state.startingState;
   const bundle = lwInstructionZip();
   bundle.file("editable-project.zip", await hubPackBlob(pack, assets));
-  bundle.file("REVISION.txt", "Update the native presentation.json in editable-project.zip using the instruction pack as a capabilities reference. Preserve project and existing slide IDs, asset paths and the revisionBase field. Return the complete updated native JSON or editable ZIP. If adding media, return an editable ZIP containing the new files. In Studio, open the original project and choose Revisions → Import as revision.");
+  bundle.file("REVISION.txt", "Update the native presentation.json in editable-project.zip using the instruction pack as a capabilities reference. Preserve project and existing slide IDs, asset paths and the revisionBase field. Return the complete updated native JSON or editable ZIP. If adding media, return an editable ZIP containing the new files. In Studio, open the original project and choose AI Editing → Review AI Changes.");
   mediaDownload(await bundle.generateAsync({ type: "blob" }), "studio-ai-revision.zip");
 }
 function revisionOutline(before, after) {
@@ -106,8 +106,8 @@ function revisionOutline(before, after) {
   if (JSON.stringify(before.sections) !== JSON.stringify(after.sections)) rows.push("Section settings changed");
   return rows;
 }
-function revisionCheckpoint(name, state, source) {
-  return { id: projectID("checkpoint"), name: name.slice(0, 200), state: projectCopy(state), source, created: new Date().toISOString() };
+function revisionCheckpoint(name, state) {
+  return { id: projectID("checkpoint"), name: name.slice(0, 200), state: projectCopy(state), created: new Date().toISOString() };
 }
 async function revisionPersist(pack, assets) {
   clearTimeout(projectDraftTimer);
@@ -124,48 +124,23 @@ async function revisionStore(pack, incomingAssets) {
   const assets = new Map([...incomingAssets].filter(([path]) => refs.has(path)));
   const size = new TextEncoder().encode(JSON.stringify(pack)).length +
     [...refs].reduce((total, path) => total + (assets.get(path)?.size || 0), 0);
-  if (size > pmBudget) throw new Error("This revision exceeds the 95 MiB portable project budget.");
+  if (size > pmBudget) throw new Error("This change exceeds the 95 MiB portable project budget.");
   await revisionPersist(pack, assets);
   for (const [path, blob] of assets) if (!mediaBlobs.has(path)) mediaRemember(path, blob);
   projectCheckpoints = pack.checkpoints;
+  if (pack.meta.snapshotSequence) projectMeta.snapshotSequence = pack.meta.snapshotSequence;
 }
-function revisionMount() {
-  const dialog = revisionDialog("studio-revisions", "Presentation revisions", `
-    <div class="studio-dialog-head"><h2>Revisions</h2><button id="revision-close">Close</button></div>
-    <p id="revision-project"></p>
-    <p>Export this deck with instructions for your AI chat. Ask it to return an updated project file, then import it here to choose which changes to apply.</p>
-    <div class="fe-inline"><button id="revision-export">Export for AI revision</button>
-    <label>Import as revision <input id="revision-file" type="file" accept=".json,.zip"></label></div>
-    <p class="fe-hint">${lwZipHint} Revisions count toward the portable project budget.</p>
-    <p id="revision-status" role="status"></p>
-    <section id="revision-review" hidden><h3>Review AI changes</h3><p id="revision-base"></p>
-    <p>Choose which slide changes to apply. Open a slide comparison to see both versions. This review applies slide content and optional slide order. The deck keeps its current theme and section settings.</p>
-    <ul id="revision-outline"></ul>
-    <label id="revision-order-row" hidden><input id="revision-order" type="checkbox"> <span id="revision-order-label"></span></label>
-    <details id="revision-order-preview" hidden><summary>Compare slide order</summary><div class="revision-pair" id="revision-order-lists"></div></details>
-    <label>Revision name <input id="revision-name" maxlength="200"></label>
-    <label id="revision-confirm-row" hidden><input id="revision-confirm" type="checkbox"> Apply the selected changes to the project shown above.</label>
-    <div class="fe-inline"><button id="revision-save">Apply selected changes</button>
-    <button id="revision-save-full">Save full proposal to history</button></div></section>
-    <h3>Revision history</h3><div id="revision-history"></div>`);
-  const controls = ["revision-export", "revision-file", "revision-save", "revision-save-full", "revision-close"].map($);
-  const status = $("revision-status");
-  const review = $("revision-review");
-  const history = $("revision-history");
-  let busy = false, candidate, epoch = 0;
+function revisionPreviews() {
   const urls = new Map();
   const resize = new ResizeObserver((entries) => {
     for (const { target } of entries) target.firstElementChild.style.transform = "scale(" + target.clientWidth / 1920 + ")";
   });
-  function clearPreview() {
+  function clear() {
     resize.disconnect();
-    $("revision-order-lists").replaceChildren();
-    $("revision-order-preview").open = false;
-    $("revision-outline").replaceChildren();
     for (const url of urls.values()) URL.revokeObjectURL(url);
     urls.clear();
   }
-  function preview(state, slide, label, assets) {
+  function render(state, slide, label, assets) {
     const panel = document.createElement("div");
     const heading = document.createElement("strong");
     heading.textContent = label + (slide ? " · " + slide.title : " · No slide");
@@ -236,6 +211,38 @@ function revisionMount() {
     }
     return panel;
   }
+  return { clear, render };
+}
+function revisionMount(openSnapshots) {
+  const dialog = revisionDialog("studio-revisions", "AI editing", `
+    <div class="studio-dialog-head"><h2>AI Editing</h2><button id="revision-close">Close</button></div>
+    <p id="revision-project"></p>
+    <p>Export this deck with instructions for your AI chat. Ask it to return an updated project file, then import it here to choose which changes to apply.</p>
+    <div class="fe-inline"><button id="revision-export">Export for AI Editing</button>
+    <label>Review AI Changes <input id="revision-file" type="file" accept=".json,.zip"></label></div>
+    <p class="fe-hint">${lwZipHint}</p>
+    <p id="revision-status" role="status"></p>
+    <section id="revision-review" hidden><h3>Review AI changes</h3><p id="revision-base"></p>
+    <p>Choose which slide changes to apply. Open a slide comparison to see both versions. This review applies slide content and optional slide order. The deck keeps its current theme and section settings.</p>
+    <ul id="revision-outline"></ul>
+    <label id="revision-order-row" hidden><input id="revision-order" type="checkbox"> <span id="revision-order-label"></span></label>
+    <details id="revision-order-preview" hidden><summary>Compare slide order</summary><div class="revision-pair" id="revision-order-lists"></div></details>
+    <label>Snapshot name for full proposal <input id="revision-name" maxlength="200"></label>
+    <label id="revision-confirm-row" hidden><input id="revision-confirm" type="checkbox"> Apply the selected changes to the project shown above.</label>
+    <div class="fe-inline"><button id="revision-save">Apply selected changes</button>
+    <button id="revision-save-full">Save full proposal as snapshot</button></div></section>
+    <button id="revision-snapshot" hidden>Save Snapshot…</button>`);
+  const controls = ["revision-export", "revision-file", "revision-save", "revision-save-full", "revision-close", "revision-snapshot"].map($);
+  const status = $("revision-status");
+  const review = $("revision-review");
+  let busy = false, candidate, epoch = 0;
+  const previews = revisionPreviews();
+  function clearPreview() {
+    previews.clear();
+    $("revision-order-lists").replaceChildren();
+    $("revision-order-preview").open = false;
+    $("revision-outline").replaceChildren();
+  }
   function updateSave() {
     const unavailable = busy || !candidate || (!candidate.sameProject && !$("revision-confirm").checked);
     $("revision-save-full").disabled = unavailable;
@@ -245,73 +252,15 @@ function revisionMount() {
     if (busy || !weEditing()) return;
     busy = true;
     controls.forEach((button) => { button.disabled = true; });
-    history.inert = true;
     try { await action(); }
     catch (error) { status.textContent = error.name === "AbortError" ? "Import cancelled." : error.message; }
     finally {
       busy = false;
       controls.forEach((button) => { button.disabled = false; });
-      history.inert = false;
       updateSave();
     }
   }
-  function paint() {
-    $("revision-project").textContent = "Current project · " + projectMeta.name;
-    history.replaceChildren();
-    if (!projectCheckpoints.length) history.textContent = "No saved revisions.";
-    const current = JSON.stringify(projectState);
-    for (const item of projectCheckpoints.slice().reverse()) {
-      const row = document.createElement("details");
-      const title = document.createElement("summary");
-      const isCurrent = JSON.stringify(item.state) === current;
-      title.textContent = item.name + (isCurrent ? " · Current" : "") + " · " +
-        (item.source === "import" ? "Imported revision" : "Checkpoint") + " · " + new Date(item.created).toLocaleString();
-      const outline = document.createElement("ul");
-      row.addEventListener("toggle", () => {
-        if (!row.open || outline.children.length) return;
-        const changes = revisionOutline(projectState, item.state);
-        for (const entry of changes.length ? changes : ["No slide changes from the current version."]) {
-          const line = document.createElement("li");
-          line.textContent = entry;
-          outline.append(line);
-        }
-      });
-      const activate = componentButton("Make current", () => run(async () => {
-        const pack = projectPack();
-        if (ceViolates(pack.state, item.state)) throw new Error("Unlock protected content before restoring this revision.");
-        const assets = new Map(mediaBlobs);
-        pack.checkpoints = [...pack.checkpoints, revisionCheckpoint("Before restoring " + item.name, pack.state)].slice(-40);
-        pack.history.past = [...pack.history.past, pack.state].slice(-80);
-        pack.history.future = [];
-        pack.state = projectCopy(item.state);
-        pmCheckBudget(0, pack);
-        await revisionPersist(pack, assets);
-        projectCheckpoints = pack.checkpoints;
-        projectPast = pack.history.past;
-        projectFuture = [];
-        projectState = pack.state;
-        projectBaseline = projectCopy(projectState);
-        projectModified();
-        projectRender(true);
-        paint();
-        status.textContent = "Revision is current. The previous version was saved as a checkpoint.";
-      }));
-      activate.disabled = isCurrent;
-      const copy = componentButton("Restore as copy", () => run(async () => {
-        const pack = projectPack();
-        pack.state = projectCopy(item.state);
-        pack.meta.id = projectID("project");
-        pack.meta.name = (projectMeta.name + " · " + item.name).slice(0, 200);
-        pack.state.projectName = pack.meta.name;
-        pack.checkpoints = [];
-        pack.history = { past: [], future: [] };
-        await hubPersist(pack, new Map(mediaBlobs));
-        status.textContent = "Restored as a separate project. Open it from Recent presentations.";
-      }));
-      row.append(title, outline, activate, copy);
-      history.append(row);
-    }
-  }
+  $("revision-snapshot").onclick = () => { dialog.close(); openSnapshots(); };
   $("revision-close").onclick = () => dialog.close();
   dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
   dialog.addEventListener("close", () => { epoch++; candidate = null; review.hidden = true; clearPreview(); });
@@ -329,6 +278,7 @@ function revisionMount() {
       const current = projectPack();
       const currentAssets = new Map(mediaBlobs);
       candidate = null;
+      $("revision-snapshot").hidden = true;
       review.hidden = true;
       clearPreview();
       status.textContent = "Validating revision…";
@@ -383,7 +333,7 @@ function revisionMount() {
       $("revision-order-label").textContent = changes.orderConflict
         ? "Use proposed slide order and moves between sections (your slide order also changed)"
         : "Use proposed slide order and moves between sections";
-      $("revision-name").value = file.name.replace(/\.(json|zip)$/i, "").slice(0, 200);
+      $("revision-name").value = "Snapshot " + snapshotNext(current);
       const outline = $("revision-outline");
       const currentSlides = new Map(current.state.slides.map((slide) => [slide.id, slide]));
       const proposedSlides = new Map(state.slides.map((slide) => [slide.id, slide]));
@@ -410,7 +360,7 @@ function revisionMount() {
         comparison.append(summary, pair);
         comparison.ontoggle = () => {
           if (comparison.open && !pair.children.length)
-            pair.append(preview(current.state, old, "Current", currentAssets), preview(state, next, "Proposed", assets));
+            pair.append(previews.render(current.state, old, "Current", currentAssets), previews.render(state, next, "Proposed", assets));
         };
         row.append(label, comparison);
         outline.append(row);
@@ -438,16 +388,14 @@ function revisionMount() {
     candidate = null;
     review.hidden = true;
     clearPreview();
-    paint();
     status.textContent = message;
   }
   $("revision-save-full").onclick = () => run(async () => {
     const pack = await reviewedPack();
     if (!pack) return;
-    const name = $("revision-name").value.trim() || "Imported revision";
-    pack.checkpoints = [...pack.checkpoints, revisionCheckpoint(name, candidate.state, "import")].slice(-40);
+    snapshotAdd(pack, $("revision-name").value, candidate.state);
     await revisionStore(pack, candidate.assets);
-    finishReview("Full proposal saved to history. Choose Make current to open it in this project.");
+    finishReview("Full proposal saved. Open Snapshots to restore it later.");
   });
   $("revision-save").onclick = () => run(async () => {
     const pack = await reviewedPack();
@@ -457,24 +405,22 @@ function revisionMount() {
     if (revisionSignature(projectValidateState(pack.state)) === revisionSignature(merged))
       throw new Error("Select at least one change that updates this presentation.");
     const previous = pack.state;
-    const name = $("revision-name").value.trim() || "Imported revision";
     pack.state = merged;
-    pack.checkpoints = [...pack.checkpoints, revisionCheckpoint("Before " + name, previous),
-      revisionCheckpoint(name, merged, "import")].slice(-40);
     pack.history.past = [...pack.history.past, previous].slice(-80);
     pack.history.future = [];
     await revisionStore(pack, candidate.assets);
     projectPast = pack.history.past;
     projectFuture = [];
     projectState = merged;
-    projectBaseline = projectCopy(merged);
     projectRender(true);
-    finishReview("Revision applied. Restore the previous version from history or use Undo.");
+    finishReview("AI changes applied. Undo reverses the whole batch.");
+    $("revision-snapshot").hidden = false;
   });
   return () => {
     if (!weEditing()) return;
     projectFlush();
-    paint();
+    $("revision-project").textContent = "Current project · " + projectMeta.name;
+    $("revision-snapshot").hidden = true;
     status.textContent = "";
     dialog.showModal();
   };
@@ -494,8 +440,13 @@ projectInit = function (...args) {
   const scoped = componentButton("Playback ZIP options…", () => exportOpenSlides());
   scoped.setAttribute("role", "menuitem");
   menu.append(scoped);
-  const revisions = componentButton("Revisions…", revisionMount());
-  revisions.setAttribute("role", "menuitem");
-  $("hub-project-menu").querySelector(":scope > .hub-menu-items").append(revisions);
+  const openSnapshots = snapshotMount();
+  $("fe-checkpoint-create").onclick = openSnapshots;
+  const projectMenu = $("hub-project-menu").querySelector(":scope > .hub-menu-items");
+  for (const [label, action] of [["Snapshots…", openSnapshots], ["AI Editing…", revisionMount(openSnapshots)]]) {
+    const button = componentButton(label, action);
+    button.setAttribute("role", "menuitem");
+    projectMenu.append(button);
+  }
   return result;
 };

@@ -581,6 +581,8 @@
           : projectID("project"),
         name: String(raw.meta?.name || "Untitled presentation").slice(0, 200),
         updatedAt: raw.meta?.updatedAt || new Date().toISOString(),
+        ...(Number.isSafeInteger(raw.meta?.snapshotSequence) && raw.meta.snapshotSequence > 0
+          ? { snapshotSequence: raw.meta.snapshotSequence } : {}),
       },
       playbackOnly: !!raw.playbackOnly,
       state,
@@ -591,7 +593,7 @@
           name: String(c.name || "Checkpoint").slice(0, 200),
           created: String(c.created || ""),
           state: projectValidateState(c.state),
-          ...(c.source === "import" ? { source: "import" } : {}),
+          ...(["import", "recovery"].includes(c.source) ? { source: c.source } : {}),
         })),
       history: {
         past: (raw.history?.past || []).slice(-80).map(projectValidateState),
@@ -722,16 +724,23 @@
     projectRender(true);
     projectMessage("Redid the change.");
   }
-  function projectSnapshot(name, baseline = false) {
+  function projectAppendCheckpoint(checkpoints, item, manual = false) {
+    if (checkpoints.length >= 40) {
+      const oldestRecovery = checkpoints.findIndex((checkpoint) => checkpoint.source === "recovery");
+      if (oldestRecovery < 0) {
+        if (manual) throw new Error("The project has 40 saved snapshots. Delete a snapshot before saving another.");
+        return;
+      }
+      checkpoints.splice(oldestRecovery, 1);
+    }
+    checkpoints.push(item);
+  }
+  function projectSnapshot(name) {
     projectFlush();
-    projectCheckpoints.push({
-      id: projectID("checkpoint"),
-      name: name || "Checkpoint",
-      created: new Date().toISOString(),
-      state: projectCopy(projectState),
+    projectAppendCheckpoint(projectCheckpoints, {
+      id: projectID("checkpoint"), name, created: new Date().toISOString(),
+      state: projectCopy(projectState), source: "recovery",
     });
-    if (projectCheckpoints.length > 40) projectCheckpoints.shift();
-    if (baseline) projectBaseline = projectCopy(projectState);
     projectModified();
     projectRecoveryList();
   }
@@ -1510,11 +1519,10 @@
   function projectRecoveryList() {
     if (!projectReady) return;
     $("fe-checkpoints").replaceChildren();
-    if (!projectCheckpoints.length)
-      $("fe-checkpoints").textContent = "No checkpoints yet.";
-    projectCheckpoints
-      .slice()
-      .reverse()
+    const recovery = projectCheckpoints.filter((checkpoint) => checkpoint.source === "recovery");
+    if (!recovery.length)
+      $("fe-checkpoints").textContent = "No recovery checkpoints yet.";
+    recovery.reverse()
       .forEach((c) => {
         const row = document.createElement("div");
         row.className = "fe-list-row";
@@ -1791,9 +1799,10 @@
                     )
                   : value;
           const recovery = rename(beforeImport);
-          pack.checkpoints.push({
+          projectAppendCheckpoint(pack.checkpoints, {
             id: projectID("checkpoint"),
             name: "Before project import",
+            source: "recovery",
             created: new Date().toISOString(),
             state: recovery,
           });
@@ -2451,18 +2460,6 @@
       show(0);
       projectClose();
       setPlaying(true);
-    };
-    $("fe-checkpoint-create").onclick = () => {
-      projectSnapshot(
-        $("fe-checkpoint-name").value.trim() ||
-          "Checkpoint " + (projectCheckpoints.length + 1),
-        true,
-      );
-      $("fe-checkpoint-name").value = "";
-      projectForm();
-      projectMessage(
-        "Checkpoint created. Revert Slide now uses this checkpoint as its baseline.",
-      );
     };
     $("fe-revert").onclick = () => {
       const baseline = projectBaseline.slides.find(

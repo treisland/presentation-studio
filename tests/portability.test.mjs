@@ -309,14 +309,14 @@ test("Slide Sorter exports only the selected visible slides in section order", a
   }
 });
 
-test("AI revision export and import preserve the project and checkpoint the previous version", async () => {
+test("AI review remains one Undo step and snapshots are created explicitly", async () => {
   const page = await browser.newPage({ acceptDownloads: true });
   const downloadZip = async (download) => sandbox.JSZip.loadAsync(new Uint8Array(await readFile(await (await download).path())));
   try {
     await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
     await page.locator("#open-full-editor").click();
     await page.locator("#hub-project-menu > summary").click();
-    await page.getByRole("menuitem", { name: "Revisions…" }).click();
+    await page.getByRole("menuitem", { name: "AI Editing…" }).click();
     const exported = page.waitForEvent("download");
     await page.locator("#revision-export").click();
     const bundle = await downloadZip(exported);
@@ -341,7 +341,7 @@ test("AI revision export and import preserve the project and checkpoint the prev
     }, conflicted.id);
     assert.equal(changed.ok, true, changed.message);
     await page.locator("#hub-project-menu > summary").click();
-    await page.getByRole("menuitem", { name: "Revisions…" }).click();
+    await page.getByRole("menuitem", { name: "AI Editing…" }).click();
     await page.locator("#revision-file").setInputFiles({
       name: "Agent proposal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)),
     });
@@ -357,17 +357,43 @@ test("AI revision export and import preserve the project and checkpoint the prev
     const read = () => page.evaluate(() => window.presentationStudioEditing.read());
     assert.equal((await read()).state.slides[0].title, title);
     await page.locator("#revision-save").click();
-    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision applied"));
+    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("AI changes applied"));
     const applied = await read();
     assert.equal(applied.projectId, pack.meta.id);
     assert.equal(applied.state.slides[0].title, "Updated by an agent");
     assert.equal(applied.state.slides.find((slide) => slide.id === conflicted.id).title, "Local title");
     assert(applied.state.slides.some((slide) => slide.id === retained.id));
-    const before = page.locator("#revision-history details").filter({ hasText: /Before Agent proposal/ });
-    await before.locator("summary").click();
-    await before.getByRole("button", { name: "Make current", exact: true }).click();
-    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision is current"));
+    await page.locator("#revision-snapshot").click();
+    assert.equal(await page.locator("#snapshot-list").textContent(), "No saved snapshots.");
+    assert.equal(await page.locator("#snapshot-name").inputValue(), "Snapshot 1");
+    await page.locator("#snapshot-name").fill("After AI review");
+    await page.locator("#snapshot-save").click();
+    await page.locator("#snapshot-list time[datetime]").waitFor();
+    assert.equal(await page.locator("#snapshot-name").inputValue(), "Snapshot 2");
+    await page.locator("#snapshot-close").click();
+    await page.locator("#fe-undo").click();
     assert.equal((await read()).state.slides[0].title, title);
+    await page.locator("#hub-project-menu > summary").click();
+    await page.getByRole("menuitem", { name: "Snapshots…" }).click();
+    const saved = page.locator("#snapshot-list details").filter({ hasText: "After AI review" });
+    await saved.locator("summary").click();
+    await saved.locator(".snapshot-preview .revision-preview").waitFor();
+    await saved.getByRole("button", { name: "Restore snapshot", exact: true }).click();
+    await saved.getByRole("checkbox", { name: "Save current version first" }).check();
+    await saved.getByRole("button", { name: "Restore", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#snapshot-status").textContent.startsWith("Snapshot restored"));
+    assert.equal((await read()).state.slides[0].title, "Updated by an agent");
+    const second = page.locator("#snapshot-list details").filter({ hasText: "Snapshot 2" });
+    await second.locator("summary").click();
+    await second.getByRole("button", { name: "Delete snapshot…" }).click();
+    await second.getByRole("button", { name: "Delete snapshot", exact: true }).click();
+    await second.waitFor({ state: "detached" });
+    assert.equal(await page.locator("#snapshot-name").inputValue(), "Snapshot 3");
+    await page.locator("#snapshot-close").click();
+    await page.locator("#fe-undo").click();
+    assert.equal((await read()).state.slides[0].title, title);
+    await page.locator("#hub-project-menu > summary").click();
+    await page.getByRole("menuitem", { name: "AI Editing…" }).click();
     const added = { ...pack.state.slides[0], id: "agent-added-slide", title: "Suggested summary" };
     pack.state.slides.unshift(added);
     await page.locator("#revision-file").setInputFiles({
@@ -377,7 +403,7 @@ test("AI revision export and import preserve the project and checkpoint the prev
     await page.getByRole("checkbox", { name: "Removed · " + retained.title }).check();
     await page.locator("#revision-order").check();
     await page.locator("#revision-save").click();
-    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("Revision applied"));
+    await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("AI changes applied"));
     const ordered = (await read()).state.slides;
     assert.equal(ordered[0].id, added.id);
     assert(!ordered.some((slide) => slide.id === retained.id));

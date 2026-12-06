@@ -285,7 +285,7 @@ body #full-editor .hub-menu-items { background: var(--wb-surface); color: var(--
 }
 
 
-#full-editor :is(#studio-revisions, #export-slide-scope) {
+#full-editor :is(#studio-revisions, #studio-snapshots, #export-slide-scope) {
   max-height: 88vh;
   border: 1px solid var(--wb-line);
   border-radius: 12px;
@@ -293,8 +293,8 @@ body #full-editor .hub-menu-items { background: var(--wb-surface); color: var(--
   background: var(--wb-surface, Canvas);
   color: var(--wb-ink, CanvasText);
 }
-#full-editor #studio-revisions { width: min(880px, 94vw); }
-#studio-revisions :is(#revision-review, #revision-history details) {
+#full-editor :is(#studio-revisions, #studio-snapshots) { width: min(880px, 94vw); }
+#revision-review, #snapshot-list details {
   border: 1px solid var(--wb-line);
   border-radius: 6px;
   padding: 10px;
@@ -307,7 +307,12 @@ body #full-editor .hub-menu-items { background: var(--wb-surface); color: var(--
 .revision-pair ol { margin: 4px 0; padding-inline-start: 22px; }
 .revision-preview { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #edf2f8; margin-top: 5px; }
 @media (max-width: 580px) { .revision-pair { grid-template-columns: minmax(0, 1fr); } }
-#studio-revisions details button { margin-inline-end: 6px; }
+#snapshot-list details button { margin-inline-end: 6px; }
+#snapshot-list summary { cursor: pointer; overflow-wrap: anywhere; }
+#snapshot-list time { display: block; color: var(--wb-muted); margin-block: 4px; }
+#snapshot-list details > div { margin-block: 8px; }
+.snapshot-preview { width: min(100%, 420px); }
+#snapshot-form input { max-width: 420px; }
 
 .canvas-corner-preview {
   position: absolute;

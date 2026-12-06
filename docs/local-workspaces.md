@@ -50,14 +50,14 @@ Automated tests do not establish manual accessibility or LLM output quality. Fea
 
 ## Revise a deck with an AI agent
 
-Open **File → Revisions → Export for AI revision**. The download includes the
+Open **File → AI Editing → Export for AI Editing**. The download includes the
 AI Instruction Pack, a portable editable project, and revision guidance.
 Preserve existing slide IDs and the `revisionBase` field when editing native
 project JSON. Return the complete JSON or an editable ZIP that includes any
 new media. Give changed media a new asset path so older revisions retain
 their originals.
 
-In the original project, open **File → Revisions → Import as revision**.
+In the original project, open **File → AI Editing → Review AI Changes**.
 Open a slide comparison to see the current and proposed versions side by
 side. Select the edits, additions, or removals you want. Slide order and moves
 between sections are a separate choice. The deck keeps its current theme and
@@ -68,11 +68,23 @@ you both edited a slide, Studio flags it and keeps your version by default.
 Proposed removals also start unselected. When the original export cannot be
 matched, review and select every change you want to apply.
 
-Give the revision a name and choose **Apply selected changes**. This updates
-the original project and saves the previous version in history. Use **Undo**
-or choose **Make current** on a checkpoint to return to it. **Restore as copy**
-puts an independent copy in Recent presentations. **Save full proposal to history**
-keeps the complete imported version available as its own checkpoint.
+Choose **Apply selected changes** to update the working deck. Use **Undo**
+to reverse the entire batch. Choose **Save Snapshot…** after applying to
+keep that result as a named milestone, or choose **Save full proposal as
+snapshot** to keep the complete imported deck for later.
+
+## Save and restore snapshots
+
+Open **File → Snapshots** to save a named copy of your working deck. Studio
+suggests the next number for this project, such as **Snapshot 4**, and records
+the save time separately. Change the suggested name to identify a milestone.
+Deleting or restoring a snapshot leaves other names intact and never reuses
+a previous number.
+
+Open a saved snapshot to preview it, then choose **Restore snapshot**. Select
+**Save current version first** to keep a new snapshot of the working deck.
+Restoring is a single Undo step. **Restore as copy** puts an independent deck
+in Recent presentations. Autosave continues to maintain the working deck.
 
 ZIP imports allow a 100 MiB input file and 200 MiB of unpacked project contents.
 Project Media shows the separate 95 MiB portable project budget, which includes
