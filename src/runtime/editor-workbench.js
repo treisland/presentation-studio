@@ -1,18 +1,23 @@
-let wbReady = false;
+let wbReady = false, wbToolbarStamp = "";
 const wbPanelChoices = { slides: false, inspector: false, inspectorWidth: false };
 function wbToolbarLayout() {
   if (!wbReady) return;
   const toolbar = $('component-toolbar'), more = $('component-more-popover'), view = $('we-view-tools');
   const focused = document.activeElement;
-  const optional = ['component-arrange-trigger', 'component-text-trigger', 'component-media-trigger', 'wb-customize', 'component-colors-trigger'];
+  const optional = ['component-arrange-trigger', 'component-text-trigger', 'component-media-trigger', 'wb-customize', 'component-colors-trigger', ...($('ft-tools') ? ['ft-tools'] : [])];
+  const width = toolbar.clientWidth;
+  const stamp = JSON.stringify([width, ...optional.map(id => [id, $(id).hidden])]);
+  if (stamp === wbToolbarStamp) return;
+  wbToolbarStamp = stamp;
   for (const id of optional) if ($(id).parentElement !== toolbar) view.before($(id));
-  if(toolbar.clientWidth<600){for(const id of optional)more.append($(id));}
+  if (typeof ftLayoutControls === 'function') ftLayoutControls(width);
+  view.classList.toggle('component-view-compact', width < 760);
+  if (width < 760) for (const id of optional) if (id !== 'ft-tools') more.append($(id));
   for (const id of optional) {
-    if (toolbar.scrollWidth <= toolbar.clientWidth + 1) break;
+    if (toolbar.scrollWidth <= width + 1) break;
     const control = $(id);
-    if (!control.hidden) more.prepend(control);
+    if (!control.hidden && control.parentElement === toolbar) more.append(control);
   }
-  view.classList.toggle('component-view-compact', toolbar.clientWidth < 350);
   if (focused?.isConnected && focused !== document.activeElement && focused.checkVisibility()) focused.focus({preventScroll:true});
 }
 function wbResponsive() {

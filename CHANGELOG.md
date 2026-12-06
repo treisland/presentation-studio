@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Put common formatting controls on the selected-text toolbar and add a compact, theme-aware text color picker.
+
 - Group File commands by task, give AI authoring its own menu, and retire the post-import AI slide layout command.
 
 - Retry replaced linked files during folder sync and keep reviewed updates readable if the source changes again.

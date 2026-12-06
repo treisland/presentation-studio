@@ -268,7 +268,7 @@ function componentPaint() {
     $('component-media-trigger').hidden=!media;
     $('component-arrange-trigger').hidden=!selected.length;
     $('component-colors-trigger').hidden=!selected.length;
-    $('component-colors-trigger').textContent=text?'Text color':'Appearance';
+    $('component-colors-trigger').textContent=text&&!$('ft-tools')?'Text color':'Appearance';
     $('component-group').hidden=!multiple;
     $('component-ungroup').hidden=!selected.some(entry=>entry.meta.group);
   }

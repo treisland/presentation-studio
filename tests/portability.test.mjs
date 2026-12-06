@@ -610,6 +610,15 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     await page.waitForFunction(() => document.getElementById("fe-status").dataset.saveState === "saved");
     if (!await page.locator("#full-editor").evaluate((dialog) => dialog.open))
       await page.locator("#open-full-editor").click();
+    const price = page.locator('#fe-preview [data-content-source-target="content-cover-price"]');
+    await price.click();
+    await reveal(page, "#ft-font");
+    await page.locator("#ft-font").selectOption("Verdana");
+    await reveal(page, "#ft-center");
+    await page.locator("#ft-center").click();
+    await reveal(page, "#ft-color");
+    await page.locator("#ft-color").click();
+    await page.getByRole("button", { name: "Accent · linked to theme", exact: true }).click();
     const original = (await read()).state;
     assert.equal(original.slides.length, 3);
     assert.equal(original.contentLinks.length, 8);
@@ -682,6 +691,11 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.includes("still pending"));
     const textApplied = (await read()).state;
     assert(textApplied.slides.every((slide) => JSON.stringify(slide.tree).includes("$149.99")));
+    const cover = textApplied.slides.find((slide) => slide.id === "deal-cover");
+    const formatted = cover.tree[0].children.find((node) => node.attrs?.["data-content-source-target"] === "content-cover-price");
+    assert.match(formatted.attrs.style, /font-family:Verdana/);
+    assert.match(formatted.attrs.style, /text-align:center/);
+    assert.match(formatted.attrs.style, /color:var\(--project-accent\)/);
     assert(JSON.stringify(textApplied.slides.find((slide) => slide.id === "deal-cover").tree).includes("December 13"));
     assert(JSON.stringify(textApplied.slides.find((slide) => slide.id === "deal-spotlight").tree).includes("30 hours"));
     assert.deepEqual(textApplied.media, original.media);
