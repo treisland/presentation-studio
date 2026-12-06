@@ -323,3 +323,43 @@ body #full-editor .hub-menu-items { background: var(--wb-surface); color: var(--
   opacity: .8;
   font-size: .85em;
 }
+
+#full-editor .iw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+#full-editor #iw-collapse,
+#full-editor #iw-secondary,
+#full-editor #iw-parent {
+  background: var(--wb-surface);
+  border-color: var(--wb-line);
+  color: var(--wb-ink);
+}
+#full-editor #iw-actions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 10px 0;
+}
+#full-editor #iw-actions > button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#full-editor #iw-parent-content:not(:has(#ci-field-target:not([hidden]))) { display: none; }
+#full-editor #iw-parent-content { margin-block-start: 8px; }
+#full-editor #iw-parent-content > summary { cursor: pointer; }
+#full-editor #we-inspector:not([data-iw-text=true]) #iw-typography { display: none; }
+#full-editor #iw-typography:has(input:not([disabled])) {
+  border-bottom: 1px solid var(--wb-line);
+  margin-block-end: 10px;
+  padding-block-end: 8px;
+}
+#full-editor #iw-code-fit:not([hidden]) {
+  margin-block: 8px 0;
+  font-size: 13px;
+}
+#full-editor #we-inspector[data-ic-kind=slide] #iw-actions,
+#full-editor #we-inspector[data-ic-kind=notes] #iw-actions { display: none; }

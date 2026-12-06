@@ -30,3 +30,14 @@ Notes remain in editable backups and recovery. Custom notes remain omitted from 
 3. Open Slide notes while editing text. Verify selection remains, notes follow the slide, object locks permit slide notes and slide/read-only locks disable them. Save/restore an editable ZIP in a clean profile and verify offline/booth omission of custom notes.
 4. Edit selected table cells and structure, Undo, then select another table. Edit code labels, variants/defaults and widget fields. No stale editor may change a different object.
 5. Check light/dark, laptop/narrow layouts, actual 200% browser zoom, keyboard access and screen-reader announcements. Inspect footer scrolling with notes expanded. Automated Chromium results do not establish manual accessibility acceptance.
+
+## Contextual actions
+
+Select an object to see its primary action below Content, Arrange and Style.
+Edit text or a cell in place, replace an image or video, open image crop controls,
+or open the chart data editor. For nested content use **Parent content**, **Table
+controls**, or **Grid layout**. Media placement is in Arrange and border treatment
+is in Style. Captions and alternative text are in Content.
+
+Choose **Collapse** in the Inspector header to return the right-side space to
+the canvas. Use the Inspector rail to reopen the panel. The active tab is kept.

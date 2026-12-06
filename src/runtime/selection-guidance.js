@@ -12,7 +12,10 @@ function sgDescription(){
   else if(projectState.editLocked)reason='Locked: make the presentation editable before changing its content.';
   else if(projectModel()?.editLocked)reason='Locked: unlock this slide in Arrange before changing its items.';
   else if(entries.some(spProtected))reason='Locked: unlock selected items in Layers. A group moves only when every member is unlocked.';
-  else if(entries.length&&entries.some(e=>!gsFree(e)))reason='Template-managed: use Enable free positioning for eligible items, or their specialized Content/layout controls.';
+  else if(entries.length&&entries.some(e=>!gsFree(e))){
+    const movable=entries.length===1&&!canvasMovementSelection().reason;
+    reason=movable?'Drag to move. Undo restores the template position.':'Use the layout controls for this selection.';
+  }
   return {context,entries,text,reason};
 }
 function sgPaint(){

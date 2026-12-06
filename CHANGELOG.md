@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Surface the relevant edit actions when selecting an object. Collapse the entire Inspector from its header to expand the slide workspace.
+
 - Select canvas content with one click. Double-click text or press E to edit.
 
 - Drag and nudge supported template content without a setup step. Reset restores the original template slot.

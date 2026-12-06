@@ -152,6 +152,7 @@
     "src/runtime/canvas-release.js",
     "src/runtime/export-revisions.js",
     "src/runtime/canvas-shortcuts.js",
+    "src/runtime/inspector-workflow.js",
     "src/runtime/boot.js"
   ],
   "vendor": "vendor/jszip-3.10.1.min.js"
