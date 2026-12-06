@@ -64,11 +64,38 @@ test('contextual toolbar formats a text box or highlighted characters and cancel
     await page.locator('#ft-color').click();
     const beforeDraft = await snapshot(page);
     await page.getByText('Custom color…', { exact: true }).click();
-    await page.locator('#ft-hex').fill('#d42846');
-    assert.equal(await heading.evaluate(el => el.style.color), 'rgb(212, 40, 70)');
+    assert.equal(await page.locator('#ft-hex').isVisible(), false);
+    const colorField = page.getByRole('group', { name: 'Saturation and brightness' });
+    await colorField.click({ position: { x: 100, y: 25 } });
+    const hue = page.getByRole('slider', { name: 'Hue' });
+    const previewed = await heading.evaluate(el => el.style.color);
+    await hue.press('ArrowRight');
+    assert.notEqual(await heading.evaluate(el => el.style.color), previewed);
+    await colorField.press('Shift+ArrowUp');
     await page.keyboard.press('Escape');
     assert.deepEqual(await snapshot(page), beforeDraft);
-    assert.notEqual(await heading.evaluate(el => el.style.color), 'rgb(212, 40, 70)');
+    assert.notEqual(await heading.evaluate(el => el.style.color), previewed);
+
+    await page.locator('#ft-color').click();
+    await page.getByText('Custom color…', { exact: true }).click();
+    await colorField.click({ position: { x: 150, y: 35 } });
+    const chosen = await heading.evaluate(el => el.style.color);
+    await page.getByRole('button', { name: 'Apply color', exact: true }).click();
+    assert.equal(await heading.evaluate(el => el.style.color), chosen);
+    assert.notDeepEqual((await snapshot(page)).state, beforeDraft.state);
+    await page.locator('#fe-undo').click();
+    assert.deepEqual((await snapshot(page)).state, beforeDraft.state);
+
+    await heading.click();
+    await page.locator('#ft-color').click();
+    await page.getByText('Custom color…', { exact: true }).click();
+    await page.getByText('Exact color', { exact: true }).click();
+    await page.locator('#ft-hex').fill('#d42846');
+    assert.equal(await heading.evaluate(el => el.style.color), 'rgb(212, 40, 70)');
+    await page.locator('#ft-hex').press('Enter');
+    assert.match(await heading.getAttribute('style'), /color:#d42846/);
+    await page.locator('#fe-undo').click();
+    assert.deepEqual((await snapshot(page)).state, beforeDraft.state);
 
     await heading.dblclick();
     const expected = await heading.evaluate((el) => {

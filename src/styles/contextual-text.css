@@ -41,3 +41,46 @@ body #full-editor #component-toolbar #ft-color-picker .ft-swatch {
   #full-editor #component-toolbar .component-view-controls { flex: 0 1 auto; }
   #ft-scope { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+#ft-color-field {
+  position: relative;
+  height: 128px;
+  margin-block: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--wb-line);
+  background: linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent), hsl(var(--ft-hue) 100% 50%);
+  cursor: crosshair;
+  touch-action: none;
+}
+#ft-color-field:focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 3px; }
+#ft-color-point {
+  position: absolute;
+  left: var(--ft-saturation);
+  top: var(--ft-darkness);
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #171717;
+  background: var(--ft-color);
+  pointer-events: none;
+}
+#ft-color-picker .ft-hue-label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin: 6px 0; }
+body #full-editor #ft-color-picker #ft-hue {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  height: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+}
+#ft-hue::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border: 2px solid white; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px #171717; }
+#ft-hue::-moz-range-thumb { width: 11px; height: 11px; border: 2px solid white; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px #171717; }
+#ft-color-values { color: var(--wb-muted); }
+.ft-custom-actions { display: flex; align-items: center; gap: 8px; margin-block: 8px; }
+#ft-custom-swatch { width: 25px; height: 25px; border-radius: 5px; border: 1px solid var(--wb-line); background: var(--ft-color); }

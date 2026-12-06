@@ -249,6 +249,70 @@ function ftColorSource(target) {
   }));
   return sources.size === 1 ? [...sources][0] : null;
 }
+let ftCustom = { hue: 0, saturation: 0, value: 0 };
+function ftNormalizeHex(value) {
+  const hex = value.trim().toLowerCase().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/.test(hex)) return "#" + [...hex].map((digit) => digit + digit).join("");
+  return /^[0-9a-f]{6}$/.test(hex) ? "#" + hex : null;
+}
+function ftColorChannels(color) {
+  const hex = ftNormalizeHex(color);
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(color);
+  const values = hex ? [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)) : rgb?.slice(1, 4).map(Number);
+  const [r, g, b] = (values || [0, 0, 0]).map((value) => value / 255);
+  const max = Math.max(r, g, b), delta = max - Math.min(r, g, b);
+  const hue = delta === 0 ? ftCustom.hue
+    : 60 * (max === r ? (g - b) / delta : max === g ? 2 + (b - r) / delta : 4 + (r - g) / delta);
+  return { hue: (hue + 360) % 360, saturation: max ? delta / max : 0, value: max };
+}
+function ftCustomHex() {
+  const { hue, saturation, value } = ftCustom;
+  const channel = (offset) => {
+    const part = (offset + hue / 60) % 6;
+    return Math.round(255 * value * (1 - saturation * Math.max(0, Math.min(part, 4 - part, 1))))
+      .toString(16).padStart(2, "0");
+  };
+  return "#" + [5, 3, 1].map(channel).join("");
+}
+function ftPreviewCustom(hex) {
+  ftClearDraft();
+  const target = ftPickerTarget;
+  if (!target || !ftMatches(target)) return;
+  if (target.range) {
+    const range = vbRange?.cloneRange();
+    if (window.Highlight && CSS.highlights && range && !range.collapsed && target.el.contains(range.commonAncestorContainer)) {
+      ftDraft = { el: target.el, highlight: true };
+      target.el.style.setProperty("--ft-preview-color", hex);
+      CSS.highlights.set("studio-text-color", new Highlight(range));
+    }
+  } else {
+    ftDraft = { el: target.el, previous: target.el.style.color };
+    target.el.style.color = hex;
+  }
+}
+function ftPaintCustom({ preview = false, updateHex = true } = {}) {
+  const hex = ftCustomHex(), field = $("ft-color-field");
+  const saturation = Math.round(ftCustom.saturation * 100), brightness = Math.round(ftCustom.value * 100);
+  field.style.setProperty("--ft-hue", ftCustom.hue);
+  field.style.setProperty("--ft-saturation", ftCustom.saturation * 100 + "%");
+  field.style.setProperty("--ft-darkness", (1 - ftCustom.value) * 100 + "%");
+  $("ft-color-point").style.setProperty("--ft-color", hex);
+  $("ft-custom-swatch").style.setProperty("--ft-color", hex);
+  $("ft-hue").value = Math.round(ftCustom.hue);
+  $("ft-color-values").textContent = "Saturation " + saturation + "% · Brightness " + brightness + "%";
+  if (updateHex) {
+    $("ft-hex").value = hex;
+    $("ft-hex").setCustomValidity("");
+  }
+  if (preview) ftPreviewCustom(hex);
+}
+function ftPositionPicker() {
+  const picker = $("ft-color-picker");
+  if (!picker.matches(":popover-open")) return;
+  const anchor = $("ft-color").getBoundingClientRect();
+  picker.style.left = Math.max(8, Math.min(anchor.left, innerWidth - picker.offsetWidth - 8)) + "px";
+  picker.style.top = Math.max(8, Math.min(anchor.bottom + 6, innerHeight - picker.offsetHeight - 8)) + "px";
+}
 function ftColorOpen() {
   const target = ftTarget();
   if (!target || target.locked) return;
@@ -280,14 +344,12 @@ function ftColorOpen() {
     [label + " · linked to theme", palette[key], "var(--project-" + (ftRoleVar[key] || key) + ")"]));
   row("ft-project-colors", (projectState.design?.palette || []).map(({ name, hex }) => [name + " " + hex, hex, hex]));
   row("ft-recent-colors", ftRecent.map((hex) => [hex, hex, hex]));
-  const custom = $("ft-custom");
-  custom.open = false;
-  $("ft-hex").value = "";
-  $("ft-hex").setCustomValidity("");
-  const anchor = $("ft-color").getBoundingClientRect();
+  $("ft-custom").open = false;
+  $("ft-color-precision").open = false;
+  ftCustom = ftColorChannels(ftValues(target, "color")[0]);
+  ftPaintCustom();
   picker.showPopover();
-  picker.style.left = Math.max(8, Math.min(anchor.left, innerWidth - picker.offsetWidth - 8)) + "px";
-  picker.style.top = Math.max(8, Math.min(anchor.bottom + 6, innerHeight - picker.offsetHeight - 8)) + "px";
+  ftPositionPicker();
   $("ft-color").setAttribute("aria-expanded", "true");
   $("ft-theme-colors").firstElementChild.focus();
 }
@@ -371,39 +433,79 @@ projectInit = function (...args) {
     <strong>Theme colors</strong><div class="ft-swatches" id="ft-theme-colors"></div>
     <strong>Project colors</strong><div class="ft-swatches" id="ft-project-colors"></div>
     <strong>Recent colors</strong><div class="ft-swatches" id="ft-recent-colors"></div>
-    <details id="ft-custom"><summary>Custom color…</summary><label>Hex <input id="ft-hex" maxlength="7" placeholder="#123456"></label>
-    <button type="button" id="ft-apply-hex">Apply color</button></details>
+    <details id="ft-custom"><summary>Custom color…</summary>
+      <div id="ft-color-field" tabindex="0" role="group" aria-label="Saturation and brightness" aria-describedby="ft-color-keys ft-color-values">
+        <span id="ft-color-point" aria-hidden="true"></span>
+      </div>
+      <span id="ft-color-keys" class="we-sr-only">Use Left and Right to change saturation. Use Up and Down to change brightness. Hold Shift for larger steps.</span>
+      <label class="ft-hue-label">Hue <input id="ft-hue" type="range" min="0" max="359" step="1"></label>
+      <small id="ft-color-values"></small>
+      <div class="ft-custom-actions"><span id="ft-custom-swatch" aria-hidden="true"></span><button type="button" id="ft-apply-hex">Apply color</button></div>
+      <details id="ft-color-precision"><summary>Exact color</summary><label>Hex <input id="ft-hex" maxlength="7" placeholder="#123456"></label></details>
+    </details>
     <button type="button" id="ft-reset-color">Reset to default</button>`;
   tools.append(picker);
   $("ft-color").onclick = ftColorOpen;
   $("ft-reset-color").onclick = () => ftCommitColor("");
+  const field = $("ft-color-field");
+  const clamp = (value) => Math.max(0, Math.min(1, value));
+  function pickAt(event) {
+    const rect = field.getBoundingClientRect();
+    ftCustom.saturation = clamp((event.clientX - rect.left) / rect.width);
+    ftCustom.value = clamp(1 - (event.clientY - rect.top) / rect.height);
+    ftPaintCustom({ preview: true });
+  }
+  field.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    field.focus({ preventScroll: true });
+    field.setPointerCapture(event.pointerId);
+    pickAt(event);
+  });
+  field.addEventListener("pointermove", (event) => {
+    if (field.hasPointerCapture(event.pointerId)) pickAt(event);
+  });
+  field.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? .1 : .01;
+    if (event.key === "ArrowLeft") ftCustom.saturation = clamp(ftCustom.saturation - step);
+    else if (event.key === "ArrowRight") ftCustom.saturation = clamp(ftCustom.saturation + step);
+    else if (event.key === "ArrowDown") ftCustom.value = clamp(ftCustom.value - step);
+    else if (event.key === "ArrowUp") ftCustom.value = clamp(ftCustom.value + step);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    ftPaintCustom({ preview: true });
+  });
+  $("ft-hue").oninput = () => {
+    ftCustom.hue = Number($("ft-hue").value);
+    ftPaintCustom({ preview: true });
+  };
   $("ft-hex").oninput = () => {
-    const hex = $("ft-hex");
-    hex.setCustomValidity("");
-    ftClearDraft();
-    const target = ftPickerTarget;
-    if (!target || !/^#[0-9a-f]{6}$/i.test(hex.value)) return;
-    if (target.range) {
-      const range = vbRange?.cloneRange();
-      if (window.Highlight && CSS.highlights && range && !range.collapsed && target.el.contains(range.commonAncestorContainer)) {
-        ftDraft = { el: target.el, highlight: true };
-        target.el.style.setProperty("--ft-preview-color", hex.value);
-        CSS.highlights.set("studio-text-color", new Highlight(range));
-      }
-    } else {
-      ftDraft = { el: target.el, previous: target.el.style.color };
-      target.el.style.color = hex.value;
-    }
+    const input = $("ft-hex"), hex = ftNormalizeHex(input.value);
+    input.setCustomValidity("");
+    if (!hex) { ftClearDraft(); return; }
+    ftCustom = ftColorChannels(hex);
+    ftPaintCustom({ preview: true, updateHex: false });
   };
   $("ft-apply-hex").onclick = () => {
-    const hex = $("ft-hex");
-    if (!/^#[0-9a-f]{6}$/i.test(hex.value)) {
-      hex.setCustomValidity("Enter a six-digit hex color such as #123456.");
-      hex.reportValidity();
+    const input = $("ft-hex");
+    const hex = ftNormalizeHex(input.value);
+    if (!hex) {
+      $("ft-color-precision").open = true;
+      input.setCustomValidity("Enter a three- or six-digit hex color such as #123456.");
+      input.reportValidity();
       return;
     }
-    ftCommitColor(hex.value.toLowerCase());
+    ftCommitColor(hex);
   };
+  $("ft-hex").onkeydown = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    $("ft-apply-hex").click();
+  };
+  $("ft-custom").addEventListener("toggle", ftPositionPicker);
+  $("ft-color-precision").addEventListener("toggle", ftPositionPicker);
+  window.addEventListener("resize", ftPositionPicker);
   picker.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault(); event.stopPropagation();

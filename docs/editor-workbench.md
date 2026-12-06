@@ -62,7 +62,6 @@ object positions. Narrow layouts keep Bold and Text color available where space
 permits and move the other controls into **More**.
 
 Choose **Text color** to see theme, project, and recent swatches. Theme swatches
-follow the presentation palette. A custom hex color stays fixed. Preview a
-custom color before applying, and press Escape to cancel. Locked text keeps its
+follow the presentation palette. Choose **Custom color** to adjust hue, saturation, and brightness visually. Expand **Exact color** to paste a hex value. Custom colors stay fixed. Preview changes before applying, or press Escape to cancel. Locked text keeps its
 formatting controls disabled. The Style Inspector still offers object-wide
 appearance controls.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pick custom text colors visually with a hue slider and saturation/brightness field, with exact hex entry available separately.
+
 - Keep text alignment visible when widening the editor, expose it under Format, and move the manual template-detach action out of the toolbar.
 
 - Put common formatting controls on the selected-text toolbar and add a compact, theme-aware text color picker.
