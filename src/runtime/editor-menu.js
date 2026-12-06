@@ -35,16 +35,21 @@ function emRows(name){
     {label:'Editor appearance…',action:()=>{weOpenSettings('brand');$('studio-editor-theme').focus();}}
   ];
   if(name==='Insert')return [['Text','Text'],['Shapes & annotations','Shapes'],['Image / video','Media'],['Widgets','Widgets'],['Tables & code','Data'],['My components','Library']].map(([label,category])=>({label:label+'…',disabled:$('component-open').disabled,action:()=>emLibrary(category)})).concat([null,emButton('Add slide…','studio-gallery-open'),{label:'Presentation audio…',action:()=>weOpenSettings('audio')}]);
-  if(name==='Format')return [action('Edit selected content…',/^(Edit text|Edit table|Edit code|Configure widget|Appearance)/),null,
+  if(name==='Format'){
+    const text = ftTarget();
+    return [action('Edit selected content…',/^(Edit text|Edit table|Edit code|Configure widget|Appearance)/),null,
     destination('Appearance & colors…','style','is-color-fill',noSelection),
     {label:'Text formatting…',disabled:!vbSelected||vbSelected.kind!=='text'||locked,action:()=>$('component-text-trigger').click()},
+    {label:'Text alignment',disabled:!text||text.locked,children:[
+      ['Align left','left'],['Center','center'],['Align right','right'],
+    ].map(([label,value])=>({label,action:()=>ftApply(ftTarget(),'text-align',value)}))},
     {...find(/^Crop \/ adjust/)||unavailable('Crop & frame…'),label:'Crop & frame…'},
     action('Replace media…',/^Replace media/),
     {label:'Advanced media settings…',action:()=>{if(!['media','grid'].includes(icSelection().kind))icNavigate('media');emSection('content','me-json');}},
     action('On-click action…',/^Edit action/),null,
     {label:'Presentation theme & branding…',action:()=>weOpenSettings('brand')},
     {label:'Presentation background…',action:()=>weOpenSettings('background')}
-  ];
+  ];}
   if(name==='Arrange')return [emButton('Bring forward','component-forward',locked||noSelection),emButton('Send backward','component-backward',locked||noSelection),null,
     {label:'Align to',children:['slide','selection'].map(target=>({label:target==='slide'?'Slide':'Selection bounds',checked:($('canvas-align-to')?.value||'slide')===target,disabled:target==='selection'&&canvasArrangeUnits().length<2,action:()=>{$('canvas-align-to').value=target;canvasArrangePaint();}}))},
     {label:'Align',children:[['Left','left'],['Center horizontally','center'],['Right','right'],['Top','top'],['Center vertically','middle'],['Bottom','bottom']].map(([label,value])=>emSelect(label,value))},
@@ -52,7 +57,7 @@ function emRows(name){
     emButton('Group','component-group',locked),emButton('Ungroup','component-ungroup',locked),action('Edit group members',/^Edit group/),action('Finish editing group',/^Finish editing/),null,
     action(find(/^(Unlock|Lock)/)?.label||'Lock',/^(Unlock|Lock)/),action(find(/^(Show|Hide)$/)?.label||'Hide',/^(Show|Hide)$/),null,
     destination('Position & size…','arrange',()=>[...$('wp-fields').querySelectorAll('[data-wp-part="arrange"] :is(input:not([disabled]),select:not([disabled]),summary)')].find(node=>node.checkVisibility()),noSelection),
-    find(/^Placement$/)||unavailable('Placement'),emButton('Enable free positioning','wb-customize',$('wb-customize').hidden||locked)
+    find(/^Placement$/)||unavailable('Placement'),emButton('Move independently','tp-customize',$('tp-customize').hidden||$('tp-panel').hidden||locked)
   ];
   if(name==='Slide')return [emButton('Add slide…','studio-gallery-open'),emButton('Duplicate slide','fe-duplicate'),emButton('Delete slide','fe-trash-slide'),null,emButton('Move slide up','fe-up'),emButton('Move slide down','fe-down'),null,
     {label:'Slide settings…',action:()=>emSlide('fe-slide-title')},{label:'Layout…',action:()=>emSlide('fe-slide-template')},

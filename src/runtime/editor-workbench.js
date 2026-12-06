@@ -4,7 +4,7 @@ function wbToolbarLayout() {
   if (!wbReady) return;
   const toolbar = $('component-toolbar'), more = $('component-more-popover'), view = $('we-view-tools');
   const focused = document.activeElement;
-  const optional = ['component-arrange-trigger', 'component-text-trigger', 'component-media-trigger', 'wb-customize', 'component-colors-trigger', ...($('ft-tools') ? ['ft-tools'] : [])];
+  const optional = ['component-arrange-trigger', 'component-text-trigger', 'component-media-trigger', 'component-colors-trigger', ...($('ft-tools') ? ['ft-tools'] : [])];
   const width = toolbar.clientWidth;
   const stamp = JSON.stringify([width, ...optional.map(id => [id, $(id).hidden])]);
   if (stamp === wbToolbarStamp) return;
@@ -31,9 +31,6 @@ function wbPaint() {
   if (!wbReady) return;
   $('wb-snap').setAttribute('aria-pressed', String(spSnapEnabled));
   $('wb-snap').disabled = !weEditing();
-  const customize = $('tp-customize');
-  $('wb-customize').hidden = !customize || customize.hidden || $('tp-panel').hidden;
-  $('wb-customize').disabled = customize?.disabled ?? true;
   $('wb-export').disabled = !weEditing();
   $('wb-arrange-fields').hidden = $('db-arrange').hidden || $('db-arrange').dataset.icVisible === 'false';
   $('full-editor').dataset.wbSelection = icSelection().kind;
@@ -132,10 +129,7 @@ projectInit = function(...args) {
   snap.title = 'Snap to alignment and equal spacing; hold Alt while dragging to bypass';
   snap.onclick = () => { $('sp-snap').click(); wbPaint(); };
   $('sp-snap').addEventListener('change', wbPaint);
-  const customize = document.createElement('button'); customize.id = 'wb-customize'; customize.textContent = 'Enable free positioning';
-  customize.title = 'Move this item independently of its layout. Reset to template position restores its layout.';customize.setAttribute('aria-describedby','tp-status');
-  customize.onclick = () => { $('component-more-popover').hidePopover(); $('tp-customize').click(); wbPaint(); };
-  $('component-more-trigger').after(snap, customize);
+  $('component-more-trigger').after(snap);
   $('we-viewport').append($('component-overflow'));
   const clear = document.querySelector('.component-library-search button');
   const clearState = () => { clear.disabled = !$('component-search').value; };

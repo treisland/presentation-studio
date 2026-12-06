@@ -93,6 +93,17 @@ test('contextual toolbar formats a text box or highlighted characters and cancel
     assert.equal(await page.locator('#ft-font').isVisible(), false);
     await page.locator('#component-more-trigger').click();
     assert.equal(await page.locator('#ft-overflow #ft-font').isVisible(), true);
+    assert.equal(await page.locator('#ft-overflow #ft-align').isVisible(), true);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await heading.click();
+    await page.locator('#ft-tools #ft-align').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#ft-tools').evaluate(node =>
+      [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim() === 'null')), false);
+    await page.locator('#em-format > summary').click();
+    await page.getByRole('menuitem', { name: 'Text alignment' }).click();
+    await page.getByRole('menuitem', { name: 'Align right', exact: true }).click();
+    assert.match(await heading.getAttribute('style'), /text-align:right/);
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 });

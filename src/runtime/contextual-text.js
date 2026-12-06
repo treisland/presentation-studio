@@ -308,7 +308,7 @@ function ftLayoutControls(width) {
   const tools = $("ft-tools"), overflow = $("ft-overflow");
   if (!tools || !overflow) return;
   const compact = width < 980;
-  const pieces = [$("ft-font-tools"), $("ft-secondary"), tools.querySelector(".ft-align")];
+  const pieces = [$("ft-font-tools"), $("ft-secondary"), $("ft-align")];
   if (compact && pieces[0].parentElement !== overflow) overflow.append(...pieces);
   else if (!compact && pieces[0].parentElement !== tools) {
     $("ft-bold").before(pieces[0]);
@@ -336,7 +336,7 @@ projectInit = function (...args) {
     <div id="ft-secondary"><button id="ft-italic" type="button" aria-label="Italic" title="Italic"><em>I</em></button>
     <button id="ft-underline" type="button" aria-label="Underline" title="Underline"><u>U</u></button></div>
     <button id="ft-color" type="button" aria-label="Text color" aria-haspopup="dialog" aria-controls="ft-color-picker" aria-expanded="false" title="Text color"><span aria-hidden="true">A</span></button>
-    <div class="ft-align" role="group" aria-label="Text alignment"></div>`;
+    <div id="ft-align" class="ft-align" role="group" aria-label="Text alignment"></div>`;
   $("we-view-tools").before(tools);
   const overflow = document.createElement("div");
   overflow.id = "ft-overflow";
@@ -359,7 +359,7 @@ projectInit = function (...args) {
     button.setAttribute("aria-label", "Align text " + direction);
     button.title = "Align text " + direction;
     button.innerHTML = "<i></i><i></i><i></i>";
-    tools.querySelector(".ft-align").append(button);
+    $("ft-align").append(button);
   }
   const picker = document.createElement("div");
   picker.id = "ft-color-picker";

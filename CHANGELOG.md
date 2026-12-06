@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep text alignment visible when widening the editor, expose it under Format, and move the manual template-detach action out of the toolbar.
+
 - Put common formatting controls on the selected-text toolbar and add a compact, theme-aware text color picker.
 
 - Group File commands by task, give AI authoring its own menu, and retire the post-import AI slide layout command.

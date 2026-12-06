@@ -164,7 +164,6 @@ body #full-editor #component-toolbar {
 #full-editor #component-toolbar :is(button, summary) { min-height: 30px; padding: 5px 8px; }
 #full-editor #component-toolbar #we-zoom { width: 80px; margin: 0; padding: 4px; }
 #full-editor #component-toolbar #we-zoom-value { min-width: 40px; }
-#full-editor #component-toolbar #wb-customize { color: var(--wb-selected-ink); background: var(--wb-selected); }
 body #full-editor .component-popover,
 body #full-editor #we-panel-sizes > div { background: var(--wb-surface); color: var(--wb-ink); border-color: var(--wb-line); box-shadow: var(--wb-shadow); }
 

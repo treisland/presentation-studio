@@ -57,7 +57,7 @@ media crop modes, template conversion/reset and step numbering are retained.
 Select a text box to see font, size, emphasis, text color, and paragraph
 alignment in the toolbar. Formatting applies to the whole box. In text edit
 mode, highlight characters to apply font, emphasis, or color to just that range.
-Text alignment always applies to the paragraph. Use **Arrange → Align** for
+Text alignment always applies to the paragraph and is also available under **Format → Text alignment**. Use **Arrange → Align** for
 object positions. Narrow layouts keep Bold and Text color available where space
 permits and move the other controls into **More**.
 
