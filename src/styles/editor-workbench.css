@@ -372,3 +372,15 @@ body #full-editor #iw-primary:not(:disabled) {
 body #full-editor #iw-primary:not(:disabled):hover {
   background: #1646b8;
 }
+
+#full-editor #present-start {
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  border: 1px solid var(--wb-line);
+  border-radius: 12px;
+  padding: 20px;
+}
+.present-start-actions { display: grid; gap: 8px; margin-block: 12px; }
+#full-editor #present-start-open { margin-inline-start: -4px; }
+.pc-upcoming p { margin: 4px 0; }
+.pc-upcoming p:empty { display: none; }

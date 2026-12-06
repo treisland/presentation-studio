@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Choose where to start presenting and return to the slide you last presented when reopening the editor.
+- Show the next slide and section in Presenter View, with a control to leave looping sections.
+- Open the affected media or code controls directly from readiness findings.
+
 - Surface the relevant edit actions when selecting an object. Collapse the entire Inspector from its header to expand the slide workspace.
 
 - Select canvas content with one click. Double-click text or press E to edit.

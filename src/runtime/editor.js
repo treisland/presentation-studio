@@ -2555,23 +2555,7 @@
         "Project JSON exported without media bytes. Export an editable ZIP for the complete project.",
       );
     };
-    $("fe-show").onclick = () => {
-      projectFlush();
-      const s = projectModel();
-      if (s.hidden) {
-        projectMessage("Unhide this slide before presenting it.");
-        return;
-      }
-      let target = s.group;
-      if (!decks[target]?.some((n) => n.dataset.mediaId === s.id)) {
-        target = "editor-preview";
-        decks[target] = [allSlides.find((n) => n.dataset.mediaId === s.id)];
-        memory[target] = { index: 0, playing: false };
-      }
-      switchDeck(target, false);
-      show(decks[target].findIndex((n) => n.dataset.mediaId === s.id));
-      projectClose();
-    };
+    $("fe-show").onclick = () => presentationStart("current");
     $("fe-media").onclick = () => {
       projectFlush();
       const id = projectSelected;

@@ -31,19 +31,20 @@ function pvReceiveAudience(start){
     try{vcOutputSettings=vcClean(bootstrap.viewer);for(const asset of data.assets)mediaRemember(asset.path,asset.blob);start();setPlaying(false);if(typeof bootstrap.loop==='string'&&decks[bootstrap.loop]?.length)switchDeck(bootstrap.loop,false);present(bootstrap.first);if(bootstrap.kind==='audience'&&(bootstrap.blackout||bootstrap.holding))output(bootstrap.blackout?'blackout':'holding',bootstrap.holdingHTML||'');const outputRender=render;render=function(...args){const result=outputRender(...args);if(bootstrap.kind==='audience')send('live');return result;};if(bootstrap.kind!=='audience'){document.body.classList.add('nx-no-motion');for(const video of document.querySelectorAll('video,audio')){video.pause();video.muted=true;video.removeAttribute('autoplay');}}
       port.onmessage=async message=>{
         const m=message.data;
-        if(!pvPlain(m,['type','nonce','project','seq','id','enabled','delta','style','html'])||m.nonce!==nonce||m.project!==project||!Number.isSafeInteger(m.seq)||m.seq<=lastSeq||m.seq>2147483647||!['present','ping','end','thumbnail','play','step','blackout','footer','holding','restore'].includes(m.type))return;
+        if(!pvPlain(m,['type','nonce','project','seq','id','enabled','delta','style','html'])||m.nonce!==nonce||m.project!==project||!Number.isSafeInteger(m.seq)||m.seq<=lastSeq||m.seq>2147483647||!['present','ping','end','thumbnail','play','step','next-section','blackout','footer','holding','restore'].includes(m.type))return;
         if(['present','thumbnail'].includes(m.type)&&(typeof m.id!=='string'||!projectState.slides.some(s=>s.id===m.id&&!s.hidden)))return;
         if(m.type==='thumbnail'&&!['catalog','holding'].includes(bootstrap.kind))return;
-        if(['play','step','blackout','holding','restore'].includes(m.type)&&bootstrap.kind!=='audience')return;
+        if(['play','step','next-section','blackout','holding','restore'].includes(m.type)&&bootstrap.kind!=='audience')return;
         if(['play','blackout','holding'].includes(m.type)&&typeof m.enabled!=='boolean')return;
         if(m.type==='step'&&![1,-1].includes(m.delta))return;
         if(m.type==='holding'&&m.enabled&&(typeof m.html!=='string'||!m.html.length||m.html.length>8000000))return;
-        if(['play','step','present'].includes(m.type)&&bootstrap.kind==='audience'&&(blackout||holding))return;
+        if(['play','step','next-section','present'].includes(m.type)&&bootstrap.kind==='audience'&&(blackout||holding))return;
         if(m.type==='footer'&&(['catalog','holding'].includes(bootstrap.kind)||!['modern','classic','hidden'].includes(m.style)))return;
         lastSeq=m.seq;lastAudioLease=Date.now();
         if(m.type==='footer'){vcOutputSettings=vcClean({...vcOutputSettings,footerStyle:m.style});vcSync();}
         if(m.type==='play')setPlaying(m.enabled);
-        if(m.type==='step')show(index+m.delta);
+        if(m.type==='step'){if(m.delta>0)advanceSlide();else show(index-1);}
+        if(m.type==='next-section')advanceSection();
         if(m.type==='blackout')output(m.enabled?'blackout':'live');
         if(m.type==='holding')output(m.enabled?'holding':'live',m.html||'');
         if(m.type==='restore')output('live');

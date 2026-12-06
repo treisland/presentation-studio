@@ -77,3 +77,9 @@ retain their permission-limited chrome rather than gaining interactive navigatio
 Companion scene impact: finished-playback is affected for future development/beta
 captures. Current local companion images target stable v0.11.0 and remain accurate
 for that immutable artifact; new public imagery/claim acceptance is pending.
+
+## Start and resume a presentation
+
+**Present** starts on the selected visible slide. Use the arrow beside it to
+start from the beginning or from the current section. Use **Edit** to return
+to the slide you are viewing.
