@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import { resolve, dirname } from "node:path";
 import vm from "node:vm";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -616,9 +617,47 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     assert.equal(original.contentLinks.length, 8);
     assert(original.slides.every((slide) => JSON.stringify(slide.tree).includes("$199.99")));
     await openSources();
-    await panel.locator("#content-source-folder").setInputFiles(update);
-    const offer = panel.getByRole("checkbox", { name: "Transit 30 offer" });
+    const filenames = ["weekly-deals.csv", "description.md", "headphones.jpg"];
+    const files = Object.fromEntries(await Promise.all(filenames.map(async (name) => [
+      name, Array.from(await readFile(resolve(update, name))),
+    ])));
+    await page.evaluate((entries) => {
+      window.imageReads = 0;
+      Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: async () => ({
+        name: "sync-update",
+        *entries() { for (const name of Object.keys(entries)) yield [name, { kind: "file" }]; },
+        async getFileHandle(name) {
+          return { getFile() {
+            const file = new File([new Uint8Array(entries[name])], name);
+            if (name === "headphones.jpg" && ++window.imageReads === 1) {
+              file.arrayBuffer = async () => { throw new DOMException("Stale file", "NotReadableError"); };
+            }
+            return file;
+          } };
+        },
+      }) });
+    }, files);
+    await panel.getByRole("button", { name: "Connect folder…" }).click();
     const photo = panel.getByRole("checkbox", { name: "headphones.jpg" });
+    await photo.waitFor();
+    assert.equal(await photo.isDisabled(), false);
+    assert.equal(await page.evaluate(() => window.imageReads), 2);
+    await page.evaluate(() => {
+      const read = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = function () {
+        if (this.name === "headphones.jpg") return Promise.reject(new DOMException("Stale file", "NotReadableError"));
+        return read.call(this);
+      };
+      window.restoreFileReader = () => { File.prototype.arrayBuffer = read; };
+    });
+    await panel.locator("#content-source-folder").setInputFiles(update);
+    await panel.getByText("Some files could not be read. Choose Select folder to refresh access.").waitFor();
+    assert.equal(await photo.isDisabled(), true);
+    assert.equal(await panel.getByRole("button", { name: "Select folder…", exact: true }).isVisible(), true);
+    await page.evaluate(() => window.restoreFileReader());
+    await panel.locator("#content-source-folder").setInputFiles(update);
+    await panel.getByText("Choose which source changes to apply.", { exact: true }).waitFor();
+    const offer = panel.getByRole("checkbox", { name: "Transit 30 offer" });
     await offer.waitFor();
     assert.equal(await photo.isChecked(), false);
     assert.equal(await offer.isChecked(), true);
@@ -648,11 +687,17 @@ test("the downloadable linked-content sample opens and refreshes the offer and p
     assert(JSON.stringify(textApplied.slides.find((slide) => slide.id === "deal-cover").tree).includes("December 13"));
     assert(JSON.stringify(textApplied.slides.find((slide) => slide.id === "deal-spotlight").tree).includes("30 hours"));
     assert.deepEqual(textApplied.media, original.media);
+    const reviewedHash = createHash("sha256").update(await readFile(resolve(update, "headphones.jpg"))).digest("hex");
+    const editable = await sandbox.JSZip.loadAsync(await sample.file("weekly-audio-deals-editable.zip").async("uint8array"));
+    await writeFile(resolve(update, "headphones.jpg"), await editable.file("assets/headphones-original.jpg").async("uint8array"));
     await photo.check();
     await panel.locator("#content-source-apply").click();
     await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.includes("Undo reverses"));
     const synced = (await read()).state;
-    assert(Object.values(synced.media).every((entry) => /^assets\/content-.*\.jpg$/.test(entry.src)));
+    assert(Object.values(synced.media).every((entry) => entry.src === "assets/content-" + reviewedHash + ".jpg"));
+    await panel.locator("#content-source-folder").setInputFiles(update);
+    await panel.getByText("Choose which source changes to apply.", { exact: true }).waitFor();
+    assert.equal(await photo.isDisabled(), false);
   } finally {
     await page.close();
     await rm(folder, { recursive: true, force: true });

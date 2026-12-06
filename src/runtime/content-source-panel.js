@@ -68,7 +68,7 @@ function contentSourceMount() {
     return node;
   };
   function syncControls() {
-    $("content-source-connect").disabled = $("content-source-close").disabled = busy;
+    $("content-source-connect").disabled = $("content-source-close").disabled = fallback.disabled = busy;
     $("content-source-scan").disabled = busy || !connection || !projectState.contentLinks?.length;
     form.inert = list.inert = changes.inert = busy;
     const eligible = proposal?.rows.filter((row) => !row.group.errors.length) || [];
@@ -313,10 +313,13 @@ function contentSourceMount() {
     if (!connection || !projectState.contentLinks?.length) return;
     const snapshot = studioEditing.read();
     status.textContent = "Checking linked files…";
-    const groups = await contentSourcePlan(snapshot.state, connection.read);
+    const groups = await contentSourcePlan(snapshot.state, connection.read, !connection.reselect);
     if (studioEditing.read().revision !== snapshot.revision) throw Error("The deck changed during scanning. Sync again.");
     paintProposal(groups, snapshot);
-    status.textContent = groups.length ? "Choose which source changes to apply." : "All linked content is up to date.";
+    if (groups.some((group) => group.reconnect)) {
+      fallback.hidden = false;
+      status.textContent = "Some files could not be read. Choose Select folder to refresh access.";
+    } else status.textContent = groups.length ? "Choose which source changes to apply." : "All linked content is up to date.";
   }
   $("content-source-download-sample").onclick = () => {
     const bytes = Uint8Array.from(atob(contentSourceSample), (character) => character.charCodeAt(0));
@@ -345,7 +348,7 @@ function contentSourceMount() {
             return await (await directory.getFileHandle(filename)).getFile();
           } catch (error) {
             if (error.name === "NotFoundError" || error.name === "TypeMismatchError") return null;
-            throw Error("Folder access is unavailable. Reconnect the folder and try again.");
+            throw error;
           }
         }};
         showConnection();

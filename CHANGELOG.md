@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retry replaced linked files during folder sync and keep reviewed updates readable if the source changes again.
+
 - Select all applicable linked-content changes, or compare individual groups and combined slide updates in a larger side-by-side viewer.
 
 - Try linked content with a downloadable weekly-deals deck and source folder. See supported formats and limits in Content Sources.

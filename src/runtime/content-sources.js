@@ -104,19 +104,34 @@ function contentSourceText(node) {
   if (typeof node.text === "string") return node.text;
   return (node.children || []).map(contentSourceText).join("");
 }
-function contentSourceReadFiles(getFile) {
+function contentSourceReadFiles(getFile, freshHandles) {
   const files = new Map();
   let bytes = 0;
   const reserve = (size) => {
     bytes += size;
     if (bytes > 64 * 1024 * 1024) throw Error("This sync exceeds the 64 MiB source scan budget.");
   };
+  async function snapshot(path) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const source = await getFile(path);
+        if (!source) throw Error("Missing file “" + path + "”.");
+        if (source.size > contentSourceFileLimit) throw Error("Use source files of 8 MiB or less.");
+        const data = await source.arrayBuffer();
+        reserve(data.byteLength);
+        // Keep reviewed bytes independent of later writes to the source file.
+        return new Blob([data], { type: source.type });
+      } catch (error) {
+        if (freshHandles && attempt === 0 && error.name === "NotReadableError") continue;
+        if (["NotReadableError", "NotAllowedError", "SecurityError"].includes(error.name))
+          throw Object.assign(Error("The file changed or folder access was lost. Choose Select folder to read it again."), { reconnect: true });
+        throw error;
+      }
+    }
+  }
   const read = (path) => {
     if (!files.has(path)) files.set(path, (async () => {
-      const file = await getFile(path);
-      if (!file) throw Error("Missing file “" + path + "”.");
-      if (file.size > contentSourceFileLimit) throw Error("Use source files of 8 MiB or less.");
-      reserve(file.size);
+      const file = await snapshot(path);
       if (/\.xlsx$/i.test(path)) return contentSourceWorkbook(file, reserve);
       if (/\.(csv|tsv)$/i.test(path)) return contentSourceDelimited(await file.text(), /\.tsv$/i.test(path) ? "\t" : ",");
       if (/\.(txt|md)$/i.test(path)) return (await file.text()).replace(/\r\n?/g, "\n").trim();
@@ -144,8 +159,8 @@ function contentSourceReadFiles(getFile) {
     return contentSourceField(rows, link);
   };
 }
-async function contentSourcePlan(state, getFile) {
-  const read = contentSourceReadFiles(getFile), groups = new Map(), hashes = new Map();
+async function contentSourcePlan(state, getFile, freshHandles = false) {
+  const read = contentSourceReadFiles(getFile, freshHandles), groups = new Map(), hashes = new Map();
   const sourceKey = (link) => JSON.stringify([link.file, link.sheet, link.keyColumn, link.key, link.field]);
   const values = new Map();
   for (const link of state.contentLinks || []) {
@@ -176,6 +191,7 @@ async function contentSourcePlan(state, getFile) {
       group.changes.push({ link, title: slide.title, current, incoming });
     } catch (error) {
       group.affected.add(link.slideId);
+      if (error.reconnect) group.reconnect = true;
       group.errors.push(link.file + " · " + error.message);
     }
   }

@@ -119,7 +119,10 @@ where that field is used. Give the price and expiration links the same approval
 group name so they apply together. Link the existing product image to
 `headphones.png` as its own change.
 
-**Sync from Folder** scans only mapped files. Preview the current and proposed
+**Sync from Folder** scans only mapped files. If the browser loses access after
+a file is replaced, use **Select folder** to scan fresh copies. If a file changes
+after the review opens, apply uses the version you reviewed. Sync again to see
+the newer file. Preview the current and proposed
 content and use the affected-slide picker to check how it fits. Choose
 **Open larger preview** in a change group, or **Preview all changes by slide**
 to compare the combined result for a slide. The larger viewer can switch
