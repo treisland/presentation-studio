@@ -120,9 +120,12 @@ group name so they apply together. Link the existing product image to
 `headphones.png` as its own change.
 
 **Sync from Folder** scans only mapped files. Preview the current and proposed
-content and use the affected-slide picker to check how it fits. **Select all
-ready changes** skips warnings and unresolved links. You can clear the selection
-or explicitly check a warned change after review. Missing files, duplicate keys,
+content and use the affected-slide picker to check how it fits. Choose
+**Open larger preview** in a change group, or **Preview all changes by slide**
+to compare the combined result for a slide. The larger viewer can switch
+between all proposed changes and the current selection.
+**Select all changes** checks every available change, including warnings.
+Unresolved groups stay disabled. Missing files, duplicate keys,
 missing columns, and locked destinations block their approval groups.
 Unselected changes remain pending after a partial sync. Use **Undo** to reverse
 the whole approved batch. The source files keep their edits.

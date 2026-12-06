@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Select all applicable linked-content changes, or compare individual groups and combined slide updates in a larger side-by-side viewer.
+
 - Try linked content with a downloadable weekly-deals deck and source folder. See supported formats and limits in Content Sources.
 
 - Link slide text and images to structured folders and review grouped source changes before applying them together.

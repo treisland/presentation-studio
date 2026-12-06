@@ -37,16 +37,30 @@ function contentSourceMount() {
     </details>
     <details id="content-source-links"><summary>Saved links</summary><ul id="content-source-list"></ul></details>
     <section id="content-source-review" hidden><h3>Review Sync Changes</h3>
-      <div class="fe-inline"><label><input type="checkbox" id="content-source-all"> Select all ready changes</label>
-      <button id="content-source-clear">Clear selection</button></div>
+      <div class="fe-inline"><label><input type="checkbox" id="content-source-all"> Select all changes</label>
+      <button id="content-source-clear">Clear selection</button>
+      <button id="content-source-preview-slide">Preview all changes by slide…</button></div>
       <ul id="content-source-changes"></ul>
       <button id="content-source-apply" disabled>Apply selected changes</button>
     </section>`);
+  const viewer = revisionDialog("content-source-viewer", "Compare linked slide changes", `
+    <div class="studio-dialog-head"><h2>Compare linked slide changes</h2><button id="content-source-viewer-close">Close preview</button></div>
+    <div class="fe-inline">
+      <label>Slide <select id="content-source-viewer-slide"></select></label>
+      <label id="content-source-viewer-scope-row">Show <select id="content-source-viewer-scope">
+        <option value="all">All proposed changes</option><option value="selected">Selected changes</option>
+      </select></label>
+    </div>
+    <p id="content-source-viewer-summary" role="status"></p>
+    <div id="content-source-viewer-pair" class="revision-pair"></div>`);
+  const viewerSlide = $("content-source-viewer-slide"), viewerScope = $("content-source-viewer-scope");
+  const viewerPair = $("content-source-viewer-pair"), viewerPreviews = revisionPreviews();
+  let viewerGroup = null;
   const form = $("content-source-form"), status = $("content-source-status"), folder = $("content-source-folder");
   const slideSelect = $("content-source-slide"), targetSelect = $("content-source-target");
   const list = $("content-source-list"), all = $("content-source-all"), apply = $("content-source-apply");
   const review = $("content-source-review"), changes = $("content-source-changes");
-  const mapping = $("content-source-mapping"), previews = revisionPreviews();
+  const mapping = $("content-source-mapping"), inlinePreviews = new Set();
   let connection, projectId, proposal, busy = false;
   const element = (tag, text) => {
     const node = document.createElement(tag);
@@ -58,20 +72,21 @@ function contentSourceMount() {
     $("content-source-scan").disabled = busy || !connection || !projectState.contentLinks?.length;
     form.inert = list.inert = changes.inert = busy;
     const eligible = proposal?.rows.filter((row) => !row.group.errors.length) || [];
-    const ready = eligible.filter((row) => !row.group.warning);
     const checked = eligible.filter((row) => row.checkbox.checked);
     const accepted = checked.flatMap((row) => row.group.changes);
     const count = new Set(accepted.map((change) => change.link.slideId)).size;
-    all.checked = ready.length > 0 && ready.every((row) => row.checkbox.checked);
-    all.indeterminate = ready.some((row) => row.checkbox.checked) && !all.checked;
-    all.disabled = busy || !ready.length;
+    all.checked = eligible.length > 0 && checked.length === eligible.length;
+    all.indeterminate = checked.length > 0 && !all.checked;
+    all.disabled = $("content-source-preview-slide").disabled = busy || !eligible.length;
     apply.disabled = $("content-source-clear").disabled = busy || !accepted.length;
     apply.textContent = "Apply " + checked.length + (checked.length === 1 ? " change" : " changes") +
       " to " + count + (count === 1 ? " slide" : " slides");
   }
   function clearReview() {
+    if (viewer.open) viewer.close();
     proposal = null;
-    previews.clear();
+    for (const renderer of inlinePreviews) renderer.clear();
+    inlinePreviews.clear();
     changes.replaceChildren();
     review.hidden = true;
     syncControls();
@@ -159,59 +174,110 @@ function contentSourceMount() {
     }
     return { assets, operations };
   }
+  function renderComparison(pair, renderer, state, slideID, updates) {
+    const after = { ...state, slides: state.slides.filter((slide) => slide.id === slideID) };
+    const proposedState = projectCopy(after);
+    const staged = stageAssets(updates, true);
+    const assets = new Map([...mediaBlobs, ...staged.assets]);
+    for (let i = 0; i < updates.length; i++) contentSourceReplace(proposedState, updates[i].link, staged.operations[i].value);
+    const current = renderer.render(state, after.slides[0], "Current", mediaBlobs);
+    const proposed = renderer.render(proposedState, proposedState.slides[0], "Proposed", assets);
+    const fit = element("p");
+    fit.setAttribute("role", "status");
+    proposed.append(fit);
+    pair.replaceChildren(current, proposed);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!proposed.isConnected) return;
+      const slide = proposed.querySelector(".slide");
+      if (!slide) return;
+      const frame = slide.getBoundingClientRect();
+      const clipped = updates.some(({ link }) => {
+        if (link.kind !== "text") return false;
+        const target = slide.querySelector("[" + contentSourceMarker + '="' + link.target + '"]');
+        if (!target?.getClientRects().length) return false;
+        const box = target.getBoundingClientRect();
+        const bounds = target.closest(".db-block")?.getBoundingClientRect() || frame;
+        return box.bottom > Math.min(frame.bottom, bounds.bottom) + 1 ||
+          box.right > Math.min(frame.right, bounds.right) + 1 ||
+          target.scrollWidth > target.clientWidth + 3 || target.scrollHeight > target.clientHeight + 3;
+      });
+      if (clipped) fit.textContent = "Possible clipping. Review the slide layout before applying.";
+    }));
+  }
+  function addSlideOptions(select, affected, state) {
+    const ids = new Set(affected.map((change) => change.link.slideId));
+    const ordered = state.sections.flatMap((section) => state.slides.filter((slide) => slide.group === section.id));
+    select.replaceChildren(...ordered.flatMap((slide, index) =>
+      ids.has(slide.id) ? [new Option((index + 1) + ". " + slide.title, slide.id)] : []));
+  }
+  function paintViewer() {
+    if (!proposal || !viewer.open) return;
+    viewerPreviews.clear();
+    const rows = proposal.rows.filter(({ group }) => !group.errors.length && (!viewerGroup || group === viewerGroup));
+    const slideID = viewerSlide.value;
+    const onSlide = rows.filter(({ group }) => group.changes.some(({ link }) => link.slideId === slideID));
+    const selectedOnly = !viewerGroup && viewerScope.value === "selected";
+    const shown = selectedOnly ? onSlide.filter(({ checkbox }) => checkbox.checked) : onSlide;
+    const updates = shown.flatMap(({ group }) => group.changes.filter(({ link }) => link.slideId === slideID));
+    const blocked = proposal.rows.some(({ group }) => group.errors.length && group.affected.has(slideID));
+    $("content-source-viewer-summary").textContent = shown.length
+      ? "Showing " + shown.length + (shown.length === 1 ? " change group" : " change groups") + " on this slide." +
+        (blocked ? " Blocked changes are omitted." : "")
+      : "No selected changes for this slide.";
+    renderComparison(viewerPair, viewerPreviews, proposal.snapshot.state, slideID, updates);
+  }
+  function openViewer(group = null, slideID = "") {
+    if (!proposal) return;
+    viewerGroup = group;
+    const rows = proposal.rows.filter((row) => !row.group.errors.length && (!group || row.group === group));
+    addSlideOptions(viewerSlide, rows.flatMap((row) => row.group.changes), proposal.snapshot.state);
+    if (!viewerSlide.options.length) return;
+    if ([...viewerSlide.options].some((option) => option.value === slideID)) viewerSlide.value = slideID;
+    $("content-source-viewer-scope-row").hidden = !!group;
+    viewerScope.value = "all";
+    viewer.showModal();
+    paintViewer();
+  }
+  viewerSlide.onchange = viewerScope.onchange = paintViewer;
+  $("content-source-viewer-close").onclick = () => viewer.close();
+  viewer.addEventListener("close", () => {
+    if (viewer.open) return;
+    viewerPreviews.clear();
+    viewerPair.replaceChildren();
+    viewerGroup = null;
+  });
+  $("content-source-preview-slide").onclick = () => openViewer(null, projectSelected);
   function compare(group, state) {
     const details = element("details");
     details.append(element("summary", "Compare changes"));
+    let renderer;
     details.ontoggle = () => {
-      if (!details.open || details.children.length > 1) return;
+      if (!details.open) {
+        renderer?.clear();
+        inlinePreviews.delete(renderer);
+        renderer = null;
+        while (details.children.length > 1) details.lastElementChild.remove();
+        return;
+      }
+      if (details.children.length > 1 || !details.isConnected) return;
+      renderer = revisionPreviews();
+      inlinePreviews.add(renderer);
       for (const change of group.changes) {
         if (change.link.kind === "image") continue;
-        const pair = element("div");
-        pair.className = "revision-pair";
-        pair.append(element("p", "Current · " + (change.current || "Empty text")), element("p", "Proposed · " + (change.incoming || "Empty text")));
-        details.append(element("strong", change.title + " · " + (change.link.field || change.link.file)), pair);
-      }
-      const after = projectCopy(state), staged = stageAssets(group.changes, true);
-      const assets = new Map([...mediaBlobs, ...staged.assets]);
-      const slides = new Map();
-      for (let i = 0; i < group.changes.length; i++) {
-        const { link, title } = group.changes[i];
-        contentSourceReplace(after, link, staged.operations[i].value);
-        slides.set(link.slideId, title);
+        const values = element("div");
+        values.className = "revision-pair";
+        values.append(element("p", "Current · " + (change.current || "Empty text")), element("p", "Proposed · " + (change.incoming || "Empty text")));
+        details.append(element("strong", change.title + " · " + (change.link.field || change.link.file)), values);
       }
       const label = element("label", "Preview affected slide ");
       const select = element("select"), pair = element("div");
       pair.className = "revision-pair";
-      for (const [id, title] of slides) select.add(new Option(title, id));
+      addSlideOptions(select, group.changes, state);
       label.append(select);
-      details.append(label, pair);
+      details.append(label, componentButton("Open larger preview…", () => openViewer(group, select.value)), pair);
       select.onchange = () => {
-        const selected = select.value;
-        const proposed = previews.render(after, after.slides.find((slide) => slide.id === selected), "Proposed", assets);
-        const fit = element("p");
-        fit.setAttribute("role", "status");
-        pair.replaceChildren(
-          previews.render(state, state.slides.find((slide) => slide.id === selected), "Current", mediaBlobs), proposed,
-        );
-        proposed.append(fit);
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (!proposed.isConnected) return;
-          const slide = proposed.querySelector(".slide");
-          if (!slide) return;
-          const frame = slide.getBoundingClientRect();
-          const clipped = group.changes.some(({ link }) => {
-            if (link.slideId !== selected || link.kind !== "text") return false;
-            const target = slide.querySelector("[" + contentSourceMarker + '="' + link.target + '"]');
-            if (!target?.getClientRects().length) return false;
-            const box = target.getBoundingClientRect();
-            const block = target.closest(".db-block");
-            const bounds = block?.getBoundingClientRect() || frame;
-            return box.bottom > Math.min(frame.bottom, bounds.bottom) + 1 ||
-              box.right > Math.min(frame.right, bounds.right) + 1 ||
-              target.scrollWidth > target.clientWidth + 3 || target.scrollHeight > target.clientHeight + 3;
-          });
-          if (clipped) fit.textContent = "Possible clipping. Review the slide layout before applying.";
-        }));
+        renderer.clear();
+        renderComparison(pair, renderer, state, select.value, group.changes.filter(({ link }) => link.slideId === select.value));
       };
       select.onchange();
     };
@@ -315,9 +381,7 @@ function contentSourceMount() {
   };
   $("content-source-scan").onclick = () => connection?.reselect ? folder.click() : run(scan);
   all.onchange = () => {
-    for (const { checkbox, group } of proposal?.rows || []) {
-      if (!checkbox.disabled && (!all.checked || !group.warning)) checkbox.checked = all.checked;
-    }
+    for (const { checkbox } of proposal?.rows || []) if (!checkbox.disabled) checkbox.checked = all.checked;
     syncControls();
   };
   $("content-source-clear").onclick = () => {

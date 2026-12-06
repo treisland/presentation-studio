@@ -1,4 +1,4 @@
-#full-editor #content-sources {
+#full-editor :is(#content-sources, #content-source-viewer) {
   width: min(900px, 92vw);
   max-height: 88vh;
   overflow: auto;
@@ -30,3 +30,11 @@
 @media (max-width: 540px) { #content-source-columns { grid-template-columns: minmax(0, 1fr); } }
 #content-source-file-types dt { font-weight: 650; margin-top: 10px; }
 #content-source-file-types dd { margin-inline-start: 0; }
+#full-editor #content-source-viewer {
+  box-sizing: border-box;
+  width: min(98vw, 1960px);
+  max-height: 94dvh;
+}
+#content-source-viewer::backdrop { background: rgb(8 15 26 / 68%); }
+#content-source-viewer-pair > div { min-width: 0; }
+#content-source-viewer-pair .revision-preview { width: 100%; }

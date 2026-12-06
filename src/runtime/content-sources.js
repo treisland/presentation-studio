@@ -152,7 +152,7 @@ async function contentSourcePlan(state, getFile) {
     const key = link.group ? "group:" + link.group : sourceKey(link);
     if (!groups.has(key)) groups.set(key, {
       label: link.group || (link.field ? link.field + " · " + link.key : link.file),
-      changes: [], errors: [], warning: false,
+      changes: [], errors: [], affected: new Set(), warning: false,
     });
     const group = groups.get(key);
     try {
@@ -172,8 +172,10 @@ async function contentSourcePlan(state, getFile) {
             incoming.split("\n").length > current.split("\n").length) group.warning = true;
       }
       if (media) group.warning = true;
+      group.affected.add(link.slideId);
       group.changes.push({ link, title: slide.title, current, incoming });
     } catch (error) {
+      group.affected.add(link.slideId);
       group.errors.push(link.file + " · " + error.message);
     }
   }
