@@ -1,8 +1,20 @@
+const contentSourceSample = /* @CONTENT_SOURCES_SAMPLE */;
 function contentSourceMount() {
   const dialog = revisionDialog("content-sources", "Content Sources", `
     <div class="studio-dialog-head"><h2>Content Sources</h2><button id="content-source-close">Close</button></div>
     <p>Link slide text or images to files in a folder. Studio keeps the last applied content for offline use.</p>
-    <div class="fe-inline"><button id="content-source-connect">Connect folder…</button><button id="content-source-scan" disabled>Sync from Folder</button></div>
+    <div class="fe-inline"><button id="content-source-connect">Connect folder…</button><button id="content-source-scan" disabled>Sync from Folder</button><button id="content-source-download-sample">Download sample deck and sources</button></div>
+    <details id="content-source-file-types"><summary>Supported file types</summary>
+      <dl>
+        <dt>Spreadsheets and tables</dt>
+        <dd><strong>.csv, .tsv, .xlsx</strong> — Use headers in the first nonempty row and a unique key such as SKU. For XLSX, choose a worksheet or use the first one. Studio reads saved values, including saved formula results. Save older Excel files as .xlsx or .csv.</dd>
+        <dt>Text</dt>
+        <dd><strong>.txt, .md</strong> — Both are inserted as plain text.</dd>
+        <dt>Images</dt>
+        <dd><strong>.jpg, .jpeg, .png, .webp, .gif, .avif</strong> — Replace an existing linked image. Review its framing before applying.</dd>
+      </dl>
+      <p>Up to 8 MiB per file and 64 MiB per scan, including expanded workbook XML.</p>
+    </details>
     <p id="content-source-folder-label"></p>
     <input id="content-source-folder" type="file" webkitdirectory multiple hidden>
     <p id="content-source-status" role="status"></p>
@@ -240,6 +252,11 @@ function contentSourceMount() {
     paintProposal(groups, snapshot);
     status.textContent = groups.length ? "Choose which source changes to apply." : "All linked content is up to date.";
   }
+  $("content-source-download-sample").onclick = () => {
+    const bytes = Uint8Array.from(atob(contentSourceSample), (character) => character.charCodeAt(0));
+    mediaDownload(new Blob([bytes], { type: "application/zip" }), "content-sources-sample.zip");
+    status.textContent = "Extract the sample, import weekly-audio-deals-editable.zip, and connect the sync-update folder.";
+  };
   $("content-source-connect").onclick = () => {
     if (typeof window.showDirectoryPicker !== "function") { folder.click(); return; }
     run(async () => {

@@ -99,6 +99,11 @@ wrapping preserves the original copyable code.
 
 ## Refresh linked content from a folder
 
+Choose **Download sample deck and sources** in **Content Sources** for a
+three-slide weekly-deals example with working links and a folder of replacement
+files. The **Supported file types** panel lists the formats and size limits.
+
+
 Open **File → Content Sources** to map existing text blocks, table cells, or
 images to local files. You can also start from **Link content…** in the Inspector.
 Connect a folder, pick the slide and block, and enter the filename relative to the

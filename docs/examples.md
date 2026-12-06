@@ -15,6 +15,20 @@ Filter by purpose and image layout, then Preview a collection. Previous/Next vis
 
 All are **16:9 slides**. Newsletter does not mean email HTML or sending. Flyer does not mean print-ready dimensions, bleed, CMYK, PDF or portrait output. Editorial does not mean scrolling web articles or hosted publishing.
 
+## Try the linked-content sample
+
+In the editor, open **File → Content Sources → Download sample deck and sources**.
+Extract the download, import `weekly-audio-deals-editable.zip` through
+**Presentations → Open file**, and connect the extracted `sync-update` folder
+from **Content Sources**. The sample uses a fictional audio retailer and has
+three slides with prelinked prices, offer dates, copy, and a product photo.
+
+Approve the **Transit 30 offer** group to change the price from **$199.99**
+to **$149.99** on all three slides and extend the offer date. Leave the image
+unchecked to see how it stays pending. The sample shows CSV, Markdown as
+plain text, and JPG image replacement. The Content Sources dialog lists
+the other supported formats. See [linked-content setup and limits](local-workspaces.md#refresh-linked-content-from-a-folder).
+
 ## Customize and recover
 
 **Project → Editor walkthrough** opens optional Portfolio, Comic or Editorial help. Next/Previous and Replay only change the help view; you choose and perform each editor action yourself. Skip guide, Close or Escape while focused in the guide dismisses it and restores focus to a reachable entry control. The guide does not open automatically, change slides or alter project history. It closes when switching projects or leaving the editor, respects reduced motion, and never becomes slide content or an active exported overlay.

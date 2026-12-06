@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Try linked content with a downloadable weekly-deals deck and source folder. See supported formats and limits in Content Sources.
+
 - Link slide text and images to structured folders and review grouped source changes before applying them together.
 
 - Build an optional, editable prompt for a new AI-authored deck and follow in-app guidance for attachments, JSON output, and import repair.

@@ -1,0 +1,444 @@
+{
+  "schemaVersion": 2,
+  "kind": "presentation-studio-project",
+  "meta": {
+    "id": "content-sources-weekly-deals-sample",
+    "name": "Weekly audio deals",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "playbackOnly": false,
+  "state": {
+    "projectName": "Weekly audio deals",
+    "slides": [
+      {
+        "id": "deal-cover",
+        "title": "Weekly audio deals",
+        "group": "weekly-deals",
+        "template": "hero",
+        "classes": "",
+        "tree": [
+          {
+            "tag": "div",
+            "attrs": {},
+            "children": [
+              {
+                "tag": "p",
+                "attrs": {
+                  "class": "eyebrow"
+                },
+                "children": [
+                  {
+                    "text": "NORTHLINE AUDIO  /  WEEKLY DEALS"
+                  }
+                ]
+              },
+              {
+                "tag": "h1",
+                "attrs": {},
+                "children": [
+                  {
+                    "text": "Better sound for the road"
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "attrs": {
+                  "class": "lead"
+                },
+                "children": [
+                  {
+                    "text": "Transit 30 wireless headphones"
+                  }
+                ]
+              },
+              {
+                "tag": "h2",
+                "attrs": {
+                  "data-content-source-target": "content-cover-price"
+                },
+                "children": [
+                  {
+                    "text": "$199.99"
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "attrs": {
+                  "class": "lead",
+                  "data-content-source-target": "content-cover-expiration"
+                },
+                "children": [
+                  {
+                    "text": "Through Sunday, December 6"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "duration": 12,
+        "notes": "The price, end date and product photo are linked. The marketing layout stays in place when the source files change."
+      },
+      {
+        "id": "deal-spotlight",
+        "title": "Transit 30 spotlight",
+        "group": "weekly-deals",
+        "template": "hero",
+        "classes": "",
+        "tree": [
+          {
+            "tag": "div",
+            "attrs": {},
+            "children": [
+              {
+                "tag": "p",
+                "attrs": {
+                  "class": "eyebrow"
+                },
+                "children": [
+                  {
+                    "text": "NORTHLINE AUDIO  /  PRODUCT SPOTLIGHT"
+                  }
+                ]
+              },
+              {
+                "tag": "h1",
+                "attrs": {},
+                "children": [
+                  {
+                    "text": "Transit 30"
+                  }
+                ]
+              },
+              {
+                "tag": "p",
+                "attrs": {
+                  "class": "lead",
+                  "data-content-source-target": "content-spotlight-description"
+                },
+                "children": [
+                  {
+                    "text": "Wireless noise-canceling headphones for commutes and travel."
+                  }
+                ]
+              },
+              {
+                "tag": "h2",
+                "attrs": {
+                  "data-content-source-target": "content-spotlight-price"
+                },
+                "children": [
+                  {
+                    "text": "$199.99"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "duration": 12,
+        "notes": "The price comes from the same spreadsheet row as the cover. The description and the photo can be approved separately."
+      },
+      {
+        "id": "deal-summary",
+        "title": "Offer at a glance",
+        "group": "weekly-deals",
+        "template": "table",
+        "classes": "wide editor-table-slide",
+        "tree": [
+          {
+            "tag": "div",
+            "attrs": {},
+            "children": [
+              {
+                "tag": "p",
+                "attrs": {
+                  "class": "eyebrow"
+                },
+                "children": [
+                  {
+                    "text": "NORTHLINE AUDIO  /  DEAL SUMMARY"
+                  }
+                ]
+              },
+              {
+                "tag": "h2",
+                "attrs": {},
+                "children": [
+                  {
+                    "text": "Offer at a glance"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "attrs": {
+              "class": "detection-table-wrap"
+            },
+            "children": [
+              {
+                "tag": "table",
+                "attrs": {
+                  "class": "detection-table"
+                },
+                "children": [
+                  {
+                    "tag": "thead",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "tag": "tr",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "tag": "th",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "text": "Product"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "th",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "text": "SKU"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "th",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "text": "Sale price"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "th",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "text": "Offer ends"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "tbody",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "tag": "tr",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "tag": "td",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "text": "Transit 30"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "td",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "text": "HP-102"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "td",
+                            "attrs": {
+                              "data-content-source-target": "content-table-price"
+                            },
+                            "children": [
+                              {
+                                "text": "$199.99"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "td",
+                            "attrs": {
+                              "data-content-source-target": "content-table-expiration"
+                            },
+                            "children": [
+                              {
+                                "text": "Through Sunday, December 6"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "duration": 12,
+        "notes": "The table price and offer end date use the same stable SKU as the cover. The campaign is fictional."
+      }
+    ],
+    "trash": [],
+    "loops": {},
+    "brand": {
+      "accent": "#185040",
+      "background": "#f5f2e9",
+      "ink": "#172e27",
+      "font": "Georgia",
+      "headerTitle": "NORTHLINE AUDIO",
+      "edition": "WEEKLY DEALS"
+    },
+    "media": {
+      "deal-cover": {
+        "kind": "image",
+        "src": "assets/headphones-original.jpg",
+        "name": "Transit 30 product photo",
+        "alt": "Graphite over-ear headphones",
+        "layout": "right",
+        "fit": "cover",
+        "frame": "none"
+      },
+      "deal-spotlight": {
+        "kind": "image",
+        "src": "assets/headphones-original.jpg",
+        "name": "Transit 30 product photo",
+        "alt": "Graphite over-ear headphones",
+        "layout": "right",
+        "fit": "cover",
+        "frame": "none"
+      }
+    },
+    "sections": [
+      {
+        "id": "weekly-deals",
+        "name": "Weekly deals",
+        "kind": "slides",
+        "product": "generic",
+        "hidden": false,
+        "headerLabel": "Weekly deals",
+        "endBehavior": "advance"
+      }
+    ],
+    "origin": "studio",
+    "contentLinks": [
+      {
+        "id": "link-cover-price",
+        "slideId": "deal-cover",
+        "target": "content-cover-price",
+        "kind": "text",
+        "file": "weekly-deals.csv",
+        "group": "Transit 30 offer",
+        "sheet": "",
+        "keyColumn": "SKU",
+        "key": "HP-102",
+        "field": "sale_price"
+      },
+      {
+        "id": "link-cover-expiration",
+        "slideId": "deal-cover",
+        "target": "content-cover-expiration",
+        "kind": "text",
+        "file": "weekly-deals.csv",
+        "group": "Transit 30 offer",
+        "sheet": "",
+        "keyColumn": "SKU",
+        "key": "HP-102",
+        "field": "expiration"
+      },
+      {
+        "id": "link-spotlight-price",
+        "slideId": "deal-spotlight",
+        "target": "content-spotlight-price",
+        "kind": "text",
+        "file": "weekly-deals.csv",
+        "group": "Transit 30 offer",
+        "sheet": "",
+        "keyColumn": "SKU",
+        "key": "HP-102",
+        "field": "sale_price"
+      },
+      {
+        "id": "link-table-price",
+        "slideId": "deal-summary",
+        "target": "content-table-price",
+        "kind": "text",
+        "file": "weekly-deals.csv",
+        "group": "Transit 30 offer",
+        "sheet": "",
+        "keyColumn": "SKU",
+        "key": "HP-102",
+        "field": "sale_price"
+      },
+      {
+        "id": "link-table-expiration",
+        "slideId": "deal-summary",
+        "target": "content-table-expiration",
+        "kind": "text",
+        "file": "weekly-deals.csv",
+        "group": "Transit 30 offer",
+        "sheet": "",
+        "keyColumn": "SKU",
+        "key": "HP-102",
+        "field": "expiration"
+      },
+      {
+        "id": "link-description",
+        "slideId": "deal-spotlight",
+        "target": "content-spotlight-description",
+        "kind": "text",
+        "file": "description.md",
+        "group": "",
+        "sheet": "",
+        "keyColumn": "",
+        "key": "",
+        "field": ""
+      },
+      {
+        "id": "link-cover-image",
+        "slideId": "deal-cover",
+        "target": "primary",
+        "kind": "image",
+        "file": "headphones.jpg",
+        "group": "",
+        "sheet": "",
+        "keyColumn": "",
+        "key": "",
+        "field": ""
+      },
+      {
+        "id": "link-spotlight-image",
+        "slideId": "deal-spotlight",
+        "target": "primary",
+        "kind": "image",
+        "file": "headphones.jpg",
+        "group": "",
+        "sheet": "",
+        "keyColumn": "",
+        "key": "",
+        "field": ""
+      }
+    ]
+  },
+  "checkpoints": [],
+  "history": {
+    "past": [],
+    "future": []
+  }
+}

@@ -28,3 +28,5 @@
 #content-source-changes .revision-pair p { white-space: pre-wrap; }
 #content-sources :is(button, summary, input, select):focus-visible { outline: 2px solid var(--wb-focus, #0066ff); outline-offset: 2px; }
 @media (max-width: 540px) { #content-source-columns { grid-template-columns: minmax(0, 1fr); } }
+#content-source-file-types dt { font-weight: 650; margin-top: 10px; }
+#content-source-file-types dd { margin-inline-start: 0; }

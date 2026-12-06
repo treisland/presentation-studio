@@ -559,3 +559,63 @@ test("folder sync groups SKU changes, keeps skipped media pending, and exports l
     await rm(folder, { recursive: true, force: true });
   }
 });
+
+test("the downloadable linked-content sample opens and refreshes the offer and photo", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  const folder = await mkdtemp(resolve(tmpdir(), "studio-content-sample-"));
+  const update = resolve(folder, "sync-update");
+  try {
+    await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
+    await page.locator("#open-full-editor").click();
+    const openSources = async () => {
+      await page.locator("#hub-project-menu > summary").click();
+      await page.getByRole("menuitem", { name: "Content Sources…" }).click();
+    };
+    const read = () => page.evaluate(() => window.presentationStudioEditing.read());
+    const panel = page.locator("#content-sources");
+    await openSources();
+    await panel.getByText("Supported file types", { exact: true }).click();
+    for (const value of [".csv, .tsv, .xlsx", ".txt, .md", ".jpg, .jpeg, .png, .webp, .gif, .avif"])
+      assert(await panel.getByText(value, { exact: true }).isVisible());
+    const download = page.waitForEvent("download");
+    await panel.getByRole("button", { name: "Download sample deck and sources" }).click();
+    const sample = await sandbox.JSZip.loadAsync(new Uint8Array(await readFile(await (await download).path())));
+    await mkdir(update);
+    for (const name of ["weekly-deals.csv", "description.md", "headphones.jpg"])
+      await writeFile(resolve(update, name), await sample.file("sync-update/" + name).async("uint8array"));
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+    await page.locator("#hub-file").setInputFiles({
+      name: "weekly-audio-deals-editable.zip", mimeType: "application/zip",
+      buffer: Buffer.from(await sample.file("weekly-audio-deals-editable.zip").async("uint8array")),
+    });
+    await page.waitForFunction(() => document.getElementById("fe-status").dataset.saveState === "saved");
+    if (!await page.locator("#full-editor").evaluate((dialog) => dialog.open))
+      await page.locator("#open-full-editor").click();
+    const original = (await read()).state;
+    assert.equal(original.slides.length, 3);
+    assert.equal(original.contentLinks.length, 8);
+    assert(original.slides.every((slide) => JSON.stringify(slide.tree).includes("$199.99")));
+    await openSources();
+    await panel.locator("#content-source-folder").setInputFiles(update);
+    const offer = panel.getByRole("checkbox", { name: "Transit 30 offer" });
+    const photo = panel.getByRole("checkbox", { name: "headphones.jpg" });
+    await offer.waitFor();
+    assert.equal(await photo.isChecked(), false);
+    assert.equal(await offer.isChecked(), true);
+    await panel.locator("#content-source-apply").click();
+    await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.includes("still pending"));
+    const textApplied = (await read()).state;
+    assert(textApplied.slides.every((slide) => JSON.stringify(slide.tree).includes("$149.99")));
+    assert(JSON.stringify(textApplied.slides.find((slide) => slide.id === "deal-cover").tree).includes("December 13"));
+    assert(JSON.stringify(textApplied.slides.find((slide) => slide.id === "deal-spotlight").tree).includes("30 hours"));
+    assert.deepEqual(textApplied.media, original.media);
+    await photo.check();
+    await panel.locator("#content-source-apply").click();
+    await page.waitForFunction(() => document.querySelector("#content-source-status").textContent.includes("Undo reverses"));
+    const synced = (await read()).state;
+    assert(Object.values(synced.media).every((entry) => /^assets\/content-.*\.jpg$/.test(entry.src)));
+  } finally {
+    await page.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
