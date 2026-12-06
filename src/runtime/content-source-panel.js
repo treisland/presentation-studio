@@ -460,6 +460,7 @@ projectInit = function (...args) {
   if (projectPlayback) return result;
   const open = contentSourceMount();
   const menu = componentButton("Content Sources…", () => { hubMenusClose(); open(); });
+  menu.id = "content-sources-open";
   menu.setAttribute("role", "menuitem");
   $("hub-project-menu").querySelector(":scope > .hub-menu-items").append(menu);
   const inspector = $("iw-actions");

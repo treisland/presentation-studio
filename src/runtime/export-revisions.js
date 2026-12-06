@@ -85,7 +85,7 @@ async function revisionExport() {
   delete pack.state.startingState;
   const bundle = lwInstructionZip();
   bundle.file("editable-project.zip", await hubPackBlob(pack, assets));
-  bundle.file("REVISION.txt", "Update the native presentation.json in editable-project.zip using the instruction pack as a capabilities reference. Preserve project and existing slide IDs, asset paths and the revisionBase field. Return the complete updated native JSON or editable ZIP. If adding media, return an editable ZIP containing the new files. In Studio, open the original project and choose AI Editing → Review AI Changes.");
+  bundle.file("REVISION.txt", "Update the native presentation.json in editable-project.zip using the instruction pack as a capabilities reference. Preserve project and existing slide IDs, asset paths and the revisionBase field. Return the complete updated native JSON or editable ZIP. If adding media, return an editable ZIP containing the new files. In Studio, open the original project and choose AI → Review AI Changes.");
   mediaDownload(await bundle.generateAsync({ type: "blob" }), "studio-ai-revision.zip");
 }
 function revisionOutline(before, after) {
@@ -214,12 +214,11 @@ function revisionPreviews() {
   return { clear, render };
 }
 function revisionMount(openSnapshots) {
-  const dialog = revisionDialog("studio-revisions", "AI editing", `
-    <div class="studio-dialog-head"><h2>AI Editing</h2><button id="revision-close">Close</button></div>
+  const dialog = revisionDialog("studio-revisions", "Review AI Changes", `
+    <div class="studio-dialog-head"><h2>Review AI Changes</h2><button id="revision-close">Close</button></div>
     <p id="revision-project"></p>
-    <p>Export this deck with instructions for your AI chat. Ask it to return an updated project file, then import it here to choose which changes to apply.</p>
-    <div class="fe-inline"><button id="revision-export">Export for AI Editing</button>
-    <label>Review AI Changes <input id="revision-file" type="file" accept=".json,.zip"></label></div>
+    <p>Import the updated project from your AI assistant, then choose which changes to apply.</p>
+    <label>Updated project file <input id="revision-file" type="file" accept=".json,.zip"></label>
     <p class="fe-hint">${lwZipHint}</p>
     <p id="revision-status" role="status"></p>
     <section id="revision-review" hidden><h3>Review AI changes</h3><p id="revision-base"></p>
@@ -232,7 +231,7 @@ function revisionMount(openSnapshots) {
     <div class="fe-inline"><button id="revision-save">Apply selected changes</button>
     <button id="revision-save-full">Save full proposal as snapshot</button></div></section>
     <button id="revision-snapshot" hidden>Save Snapshot…</button>`);
-  const controls = ["revision-export", "revision-file", "revision-save", "revision-save-full", "revision-close", "revision-snapshot"].map($);
+  const controls = ["revision-file", "revision-save", "revision-save-full", "revision-close", "revision-snapshot"].map($);
   const status = $("revision-status");
   const review = $("revision-review");
   let busy = false, candidate, epoch = 0;
@@ -265,10 +264,6 @@ function revisionMount(openSnapshots) {
   dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
   dialog.addEventListener("close", () => { epoch++; candidate = null; review.hidden = true; clearPreview(); });
   $("revision-confirm").onchange = $("revision-order").onchange = updateSave;
-  $("revision-export").onclick = () => run(async () => {
-    await revisionExport();
-    status.textContent = "AI revision package download started.";
-  });
   $("revision-file").onchange = (event) => {
     const file = event.target.files[0];
     event.target.value = "";
@@ -442,11 +437,21 @@ projectInit = function (...args) {
   menu.append(scoped);
   const openSnapshots = snapshotMount();
   $("fe-checkpoint-create").onclick = openSnapshots;
-  const projectMenu = $("hub-project-menu").querySelector(":scope > .hub-menu-items");
-  for (const [label, action] of [["Snapshots…", openSnapshots], ["AI Editing…", revisionMount(openSnapshots)]]) {
-    const button = componentButton(label, action);
-    button.setAttribute("role", "menuitem");
-    projectMenu.append(button);
-  }
+  const snapshots = componentButton("Snapshots…", openSnapshots);
+  snapshots.id = "snapshots-open";
+  $("hub-project-menu").querySelector(":scope > .hub-menu-items").append(snapshots);
+  const openReview = revisionMount(openSnapshots);
+  const exportAI = componentButton("Export for AI Editing…", async () => {
+    if (!weEditing()) return;
+    projectFlush();
+    await revisionExport();
+    projectMessage("AI revision package download started.");
+  });
+  const reviewAI = componentButton("Review AI Changes…", () => openReview());
+  const ai = $("em-ai").querySelector(":scope > .hub-menu-items");
+  const separator = document.createElement("hr");
+  separator.setAttribute("role", "separator");
+  for (const button of [exportAI, reviewAI]) button.setAttribute("role", "menuitem");
+  ai.append(separator, exportAI, reviewAI);
   return result;
 };

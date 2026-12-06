@@ -31,9 +31,9 @@ function lcCloseGuide(restore=true){
   lcGuideClearTarget();lcGuideActive=false;if($('lc-walkthrough'))$('lc-walkthrough').hidden=true;
   if(!restore)return;const target=lcGuideReturn;if(target?.isConnected){target.focus();if(document.activeElement===target)return;}document.querySelector('#hub-project-menu > summary')?.focus();
 }
-function lcOpenGuide(){
+function lcOpenGuide(origin=document.activeElement){
   if(!projectReady||projectPlayback||boothActive||projectDraftPending||!$('full-editor').open){projectMessage('Open an editable presentation and resolve recovery before opening a walkthrough.');return;}
-  lcGuideReturn=document.activeElement;const family=projectModel()?.template?.split('-')[0];lcGuideFamily=Object.hasOwn(lcGuides,family)?family:'portfolio';lcGuideIndex=0;lcGuideActive=true;$('lc-walkthrough').hidden=false;lcGuideShow();$('lc-guide-heading').focus();
+  lcGuideReturn=origin;const family=projectModel()?.template?.split('-')[0];lcGuideFamily=Object.hasOwn(lcGuides,family)?family:'portfolio';lcGuideIndex=0;lcGuideActive=true;$('lc-walkthrough').hidden=false;lcGuideShow();$('lc-guide-heading').focus();
 }
 const lcGuideAccept=projectAcceptPack;
 projectAcceptPack=function(...args){const result=lcGuideAccept(...args);lcCloseGuide(false);return result;};
@@ -44,8 +44,7 @@ projectInit=function(){
   lcGuideInit();const panel=document.createElement('aside');panel.id='lc-walkthrough';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-label','Editor walkthrough');
   panel.innerHTML='<div class="lc-guide-head"><h3 id="lc-guide-heading" tabindex="-1"></h3><button id="lc-guide-close" aria-label="Close walkthrough">Close</button></div><label>Walkthrough<select id="lc-guide-family"><option value="portfolio">Portfolio</option><option value="comic">Comic</option><option value="editorial">Editorial</option></select></label><strong id="lc-guide-step"></strong><p id="lc-guide-copy" role="status" aria-live="polite"></p><p class="lc-guide-hint">You make the changes. The guide only points to controls.</p><div class="lc-example-actions"><button id="lc-guide-prev">Previous</button><button id="lc-guide-next">Next</button><button id="lc-guide-replay">Replay</button><button id="lc-guide-skip">Skip guide</button></div>';
   $('full-editor').append(panel);
-  const button=document.createElement('button');button.id='lc-walkthrough-open';button.textContent='Editor walkthrough';button.onclick=lcOpenGuide;$('lc-examples-open').after(button);
-  const note=document.createElement('p');note.className='lc-guide-hint';note.textContent='Walkthroughs are optional editor cues, separate from starter/demo content. Open Project → Editor walkthrough to replay a Portfolio, Comic or Editorial guide.';$('lc-examples-title').parentElement.append(note);
+  const note=document.createElement('p');note.className='lc-guide-hint';note.textContent='Walkthroughs are optional editor cues, separate from starter/demo content. Open Help → Editor walkthrough to replay a Portfolio, Comic or Editorial guide.';$('lc-examples-title').parentElement.append(note);
   $('lc-guide-family').onchange=e=>{lcGuideFamily=e.target.value;lcGuideIndex=0;lcGuideShow();};
   $('lc-guide-prev').onclick=()=>{if(lcGuideIndex>0){lcGuideIndex--;lcGuideShow();}};
   $('lc-guide-next').onclick=()=>{if(lcGuideIndex===lcGuides[lcGuideFamily].length-1)lcCloseGuide();else{lcGuideIndex++;lcGuideShow();}};

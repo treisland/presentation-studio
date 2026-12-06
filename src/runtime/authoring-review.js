@@ -169,34 +169,3 @@ function paRenderReview(candidate, summary) {
   lwPreviewCleanup = () => { observer.disconnect(); };
 }
 let lwPreviewCleanup = () => {};
-function paMountReflow() {
-  const dialog = document.createElement("dialog"); dialog.id = "pa-reflow"; dialog.setAttribute("aria-labelledby", "pa-reflow-title");
-  dialog.innerHTML = '<h2 id="pa-reflow-title">AI slide layout</h2><p>Reposition native elements without regenerating their content. Changes can be undone. Ungroup and unlock elements first.</p><label>Layout<select id="pa-reflow-layout"></select></label><p id="pa-reflow-message" role="status"></p><button id="pa-reflow-apply">Apply layout</button><button id="pa-reflow-close">Close</button>';
-  document.body.append(dialog);
-  for (const [key, item] of Object.entries(paLayoutCatalog)) $("pa-reflow-layout").add(new Option(item.name, key));
-  const button = document.createElement("button"); button.id = "pa-reflow-open"; button.textContent = "AI slide layout…";
-  $("hub-project-menu").querySelector(".hub-menu-items").append(button);
-  button.onclick = () => {
-    if (projectPlayback || boothBlocked() || projectDraftPending) return;
-    hubMenusClose(); const slide = projectModel();
-    const supported = /\bpa-slide\b/.test(slide?.classes || "");
-    $("pa-reflow-apply").disabled = !supported;
-    $("pa-reflow-message").textContent = supported ? "Selected slide: " + slide.title : "Select a slide created by AI authoring import first.";
-    $("pa-reflow-layout").value = slide?.classes.match(/\bpa-layout-([\w-]+)/)?.[1] || "auto";
-    dialog.showModal();
-  };
-  $("pa-reflow-apply").onclick = () => {
-    vbEnd(false); projectFlush();
-    const before = studioEditing.read(), selected = $("pa-reflow-layout").value, slide = projectModel();
-    const blocks = slide.tree.filter(node => dbID(node) && !mgHas(node, "pa-title") && !mgHas(node, "pa-sources")).map(node => ({ type: paNodeType(node) }));
-    const choice = paChooseLayout({ layout: selected, blocks }, projectState.slides.indexOf(slide));
-    const result = studioEditing.apply({ apiVersion: 1, projectId: before.projectId, expectedRevision: before.revision,
-      operations: [{ type: "authoring.layout", slideId: slide.id, layout: selected }] });
-    $("pa-reflow-message").textContent = result.ok
-      ? ["Applied " + paLayoutCatalog[choice.selected].name + ".", ...choice.notices, ...paMeasureFit({ state: { slides: [projectModel()] } })[0]].join(" ")
-      : result.message;
-  };
-  $("pa-reflow-close").onclick = () => dialog.close();
-}
-const paReflowInit = projectInit;
-projectInit = function (...args) { const result = paReflowInit(...args); paMountReflow(); return result; };

@@ -181,7 +181,7 @@ test('imported browser project survives reopening while downloads remain indepen
     const instructionDownload=page.waitForEvent('download');await page.locator('#lw-pack').click();
     const instructionZip=await zipContext.JSZip.loadAsync(new Uint8Array(await readFile(await(await instructionDownload).path())));
     assert(instructionZip.file('presentation.schema.json'));assert(instructionZip.file('capabilities.json'));
-    assert.match(await instructionZip.file('AUTHORING.md').async('string'),/AI presentations/);
+    assert.match(await instructionZip.file('AUTHORING.md').async('string'),/Create with AI/);
     assert.equal(instructionZip.file('presentation.json'),null);
     await page.locator('#lw-json').fill(JSON.stringify(example));await page.locator('#lw-validate').click();
     await page.locator('#lw-review h3').waitFor();await accept(page);

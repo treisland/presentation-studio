@@ -194,8 +194,8 @@ projectInit=function(...args){
   $('mg-upload').dataset.wpPart='never';
   $('wp-fields').prepend(content,placement,$('mask-panel'),video);
   $('ce-zone').closest('label').firstChild.textContent='New media placement';
-  const menu=$('hub-project-menu').querySelector('.hub-menu-items'),advanced=document.createElement('details');advanced.id='mi-advanced';advanced.innerHTML='<summary>Advanced media settings</summary><p>Legacy primary-media settings only. JSON excludes additional objects and media files. Use Export → Editable ZIP for a complete backup. Open file also accepts legacy settings.</p>';
-  advanced.append($('me-json'));menu.append(advanced);$('me-json').textContent='Export media settings JSON (no files)';
+  const advanced=document.createElement('details');advanced.id='mi-advanced';advanced.innerHTML='<summary>Advanced media settings</summary><p>Legacy primary-media settings only. JSON excludes additional objects and media files. Use Export → Editable ZIP for a complete backup. Open file also accepts legacy settings.</p>';
+  advanced.append($('me-json'));content.append(advanced);$('me-json').textContent='Export media settings JSON (no files)';
   $('media-editor').hidden=true;$('media-editor').inert=true;
   $('edit-media').onclick=miOpen;$('fe-media').onclick=miOpen;
   $('full-editor').addEventListener('close',miPreviewStop);

@@ -317,10 +317,9 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
   try {
     await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
     await page.locator("#open-full-editor").click();
-    await page.locator("#hub-project-menu > summary").click();
-    await page.getByRole("menuitem", { name: "AI Editing…" }).click();
+    await page.locator("#em-ai > summary").click();
     const exported = page.waitForEvent("download");
-    await page.locator("#revision-export").click();
+    await page.getByRole("menuitem", { name: "Export for AI Editing…" }).click();
     const bundle = await downloadZip(exported);
     const archive = await sandbox.JSZip.loadAsync(await bundle.file("editable-project.zip").async("uint8array"));
     const pack = JSON.parse(await archive.file("presentation.json").async("string"));
@@ -333,7 +332,6 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
     const sameSection = pack.state.slides.findIndex((slide, index) => index > 1 && slide.group === opener.group);
     assert(sameSection > 1);
     [pack.state.slides[0], pack.state.slides[sameSection]] = [pack.state.slides[sameSection], pack.state.slides[0]];
-    await page.locator("#revision-close").click();
     const changed = await page.evaluate((id) => {
       const editor = window.presentationStudioEditing;
       const current = editor.read();
@@ -342,8 +340,8 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
       });
     }, conflicted.id);
     assert.equal(changed.ok, true, changed.message);
-    await page.locator("#hub-project-menu > summary").click();
-    await page.getByRole("menuitem", { name: "AI Editing…" }).click();
+    await page.locator("#em-ai > summary").click();
+    await page.getByRole("menuitem", { name: "Review AI Changes…" }).click();
     await page.locator("#revision-file").setInputFiles({
       name: "Agent proposal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)),
     });
@@ -394,8 +392,8 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
     await page.locator("#snapshot-close").click();
     await page.locator("#fe-undo").click();
     assert.equal((await read()).state.slides[0].title, title);
-    await page.locator("#hub-project-menu > summary").click();
-    await page.getByRole("menuitem", { name: "AI Editing…" }).click();
+    await page.locator("#em-ai > summary").click();
+    await page.getByRole("menuitem", { name: "Review AI Changes…" }).click();
     const added = { ...pack.state.slides[0], id: "agent-added-slide", title: "Suggested summary" };
     pack.state.slides.unshift(added);
     await page.locator("#revision-file").setInputFiles({

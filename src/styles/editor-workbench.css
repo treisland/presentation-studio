@@ -87,13 +87,13 @@ body #full-editor .fe-bottom {
 #full-editor #fe-summary { color: var(--wb-muted); white-space: normal; }
 
 /* Explicit chrome regions keep button, label and font rules off the canvas. */
-body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) {
+body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) {
   font-family: var(--wb-font);
   color: var(--wb-ink);
   scrollbar-color: var(--wb-line) transparent;
   scrollbar-width: thin;
 }
-body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) :is(button, summary) {
+body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) :is(button, summary) {
   box-sizing: border-box;
   min-height: 32px;
   padding: 6px 10px;
@@ -106,13 +106,13 @@ body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspecto
   text-transform: none;
   cursor: pointer;
 }
-body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) button:hover:not(:disabled) { background: var(--wb-hover); }
-body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) button:disabled { opacity: .45; cursor: default; }
-body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) :is(button, input, select, textarea, summary, [role="separator"]):focus-visible {
+body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) button:hover:not(:disabled) { background: var(--wb-hover); }
+body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) button:disabled { opacity: .45; cursor: default; }
+body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) :is(button, input, select, textarea, summary, [role="separator"]):focus-visible {
   outline: 2px solid var(--wb-focus);
   outline-offset: 2px;
 }
-body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #pa-reflow, #component-toolbar, #full-editor .component-popover) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) {
+body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #component-toolbar, #full-editor .component-popover) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) {
   box-sizing: border-box;
   max-width: 100%;
   min-width: 0;
@@ -124,7 +124,7 @@ body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #pa
   font: 13px/1.4 var(--wb-font);
   margin-bottom: 8px;
 }
-body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #pa-reflow) label { color: var(--wb-muted); font: 12px/1.45 var(--wb-font); }
+body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel) label { color: var(--wb-muted); font: 12px/1.45 var(--wb-font); }
 body #full-editor #fe-show {
   background: var(--wb-blue);
   border-color: var(--wb-blue);
@@ -225,14 +225,13 @@ body #full-editor #we-inspector .fe-tabs button { padding: 5px 8px; white-space:
 body #full-editor #we-inspector :is(#vb-toolbar, .fe-list-row) { background: var(--wb-raised); border-color: var(--wb-line); }
 
 /* Named dialogs share chrome tokens; preview content retains its own theme. */
-body :is(#component-add, #we-settings, #lw-panel, #pa-reflow) { background: var(--wb-surface); color: var(--wb-ink); border: 1px solid var(--wb-line); border-radius: 12px; box-shadow: var(--wb-shadow); color-scheme: light; }
-body.editor-dark :is(#component-add, #we-settings, #lw-panel, #pa-reflow) { color-scheme: dark; }
-:is(#component-add, #lw-panel, #pa-reflow)::backdrop { background: #11182780; }
+body :is(#component-add, #we-settings, #lw-panel) { background: var(--wb-surface); color: var(--wb-ink); border: 1px solid var(--wb-line); border-radius: 12px; box-shadow: var(--wb-shadow); color-scheme: light; }
+body.editor-dark :is(#component-add, #we-settings, #lw-panel) { color-scheme: dark; }
+:is(#component-add, #lw-panel)::backdrop { background: #11182780; }
 body #full-editor #we-settings { inset: 72px 24px 48px var(--wb-settings-left, 258px); padding: 24px; }
 body #full-editor #we-settings h2,
 body #component-add h2,
-body #lw-panel > .lw-heading h2,
-body #pa-reflow h2 { font: 650 20px/1.3 var(--wb-font); letter-spacing: -.4px; }
+body #lw-panel > .lw-heading h2 { font: 650 20px/1.3 var(--wb-font); letter-spacing: -.4px; }
 body #component-add :is(h3, p, button, input, select, summary) { font-family: var(--wb-font); }
 body #component-add .component-library-header { padding: 24px 24px 16px; gap: 8px 16px; }
 #component-add #component-tabs { gap: 8px; padding: 0 24px 16px; }

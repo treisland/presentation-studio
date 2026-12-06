@@ -11,7 +11,7 @@ included in 0.18.0-beta.1 after acceptance of runtime `4c25100` on 2026-11-15
 only help and returns focus to the Help menu. Keys in help do not invoke editor
 Undo/Redo or close its preview.
 
-Milestone 27 adds **File → Start screen** to return to recent projects, Open
+Milestone 27 adds **File → Back to start screen** to return to recent projects, Open
 project, creation choices and browser-local startup preferences. Opening this
 screen does not change the project or Undo history; existing switch/recovery
 guards still apply. See [start-screen behavior](start-screen.md).
@@ -23,14 +23,19 @@ screenshot. Its example shortcuts and incidental artwork are not requirements.
 
 | Menu | Primary purpose |
 | --- | --- |
-| File | Project management, import/export, recovery and presentation settings |
+| File | Create or open a project, manage presentation settings, content sources and snapshots, and access export or recovery |
 | Edit | Undo/Redo, duplicate/delete, naming and saving reusable components |
 | View | Slides/Layers/Inspector, zoom, snapping, editing mode and workspace preferences |
 | Insert | Library categories, slides and presentation audio |
 | Format | Content/appearance/media destinations and presentation theme/background |
 | Arrange | Ordering, alignment/distribution, grouping, locks/visibility and geometry |
 | Slide | Slide operations, layout, background, narration, notes and presentation navigation settings |
+| AI | Create with AI, download the AI Instruction Pack, export for AI editing, and review AI changes |
 | Help | Website/documentation, public presentation gallery, walkthrough/About and menu keyboard help |
+
+File groups creation and opening first, current-presentation tools next, and
+export and recovery below those. **Back to start screen** is at the end of File.
+Advanced media settings are available from Format and inside the media Inspector.
 
 Help → **Website & documentation ↗** opens <https://docs.pres-studio.com/>;
 **Presentation gallery ↗** opens <https://gallery.pres-studio.com/>. Both open

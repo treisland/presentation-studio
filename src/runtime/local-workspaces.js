@@ -281,7 +281,7 @@ function lwMountPromptBuilder() {
 }
 function lwMount() {
   const dialog = document.createElement("dialog"); dialog.id = "lw-panel"; dialog.setAttribute("aria-labelledby", "lw-title");
-  dialog.innerHTML = `<div class="lw-heading"><h2 id="lw-title">AI presentations</h2><button id="lw-close">Close</button></div>
+  dialog.innerHTML = `<div class="lw-heading"><h2 id="lw-title">Create with AI</h2><button id="lw-close">Close</button></div>
     <p id="lw-destination" role="status"></p>
     <p>Import JSON or an editable ZIP, review it, then open it. Export editable ZIPs for portable backups. Browser recovery stays in this browser profile.</p>
     <div id="lw-tabs" role="tablist" aria-label="AI presentation tools"></div>
@@ -320,7 +320,7 @@ function lwMount() {
         <li>Upload the file or paste the JSON below, then validate and preview the slides. If validation fails, copy Studio’s repair instructions into the same chat.</li>
       </ol>
     </details>
-    <p>To update your current deck, use <strong>AI Editing → Export for AI Editing</strong>, then <strong>Review AI Changes</strong> to review the result.</p>
+    <p>To update your current deck, use <strong>AI → Export for AI Editing</strong>, then <strong>Review AI Changes</strong> to review the result.</p>
     <label>Presentation JSON or editable ZIP <input id="lw-file" type="file" accept=".json,.zip"></label>
     <p class="fe-hint">${lwZipHint}</p>
     <label>Or paste authoring JSON<textarea id="lw-json" rows="5" maxlength="2000000" placeholder="Paste the complete JSON document"></textarea></label>
@@ -355,8 +355,8 @@ function lwMount() {
   }
   selectTab("create");
   const projectMenu = $("hub-project-menu").querySelector(".hub-menu-items");
-  projectMenu.append(lwButton("AI presentations…", "lw-open", lwOpen));
-  $("hub-open-file").parentElement.append(lwButton("AI presentations…", "lw-hub-open", lwOpen));
+  projectMenu.append(lwButton("Create with AI…", "lw-open", lwOpen));
+  $("hub-open-file").parentElement.append(lwButton("Create with AI…", "lw-hub-open", lwOpen));
   $("lw-save-actions").append(lwButton("Download editable ZIP", "lw-save-copy", lwDownload));
   $("lw-review-actions").append(lwButton("Open reviewed version", "lw-review-open", () => lwAccept()), lwButton("Open as copy", "lw-review-copy", () => lwAccept(true)));
   $("lw-pack").onclick = () => lwRun(lwDownloadInstructionPack);

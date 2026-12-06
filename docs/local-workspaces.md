@@ -1,6 +1,6 @@
 # 0.7.0 — Portable AI authoring, import/export and recovery
 
-Use **AI Instruction Pack** in the editor header for a direct ZIP download. **AI presentations** includes the setup steps, a copyable starter prompt, an optional prompt builder, and the import and review tools.
+Use **AI Instruction Pack** in the editor header for a direct ZIP download. **AI → Create with AI…** includes the setup steps, a copyable starter prompt, an optional prompt builder, and the import and review tools.
 
 Approved revised scope: #119, milestone 0.7.0, merged PR #118. Initial #115/#116 is merged; this revision defers live filesystem access. Feature review passed; separate 0.7.0-rc.1 release preparation is tracked in #120. Direct providers, MCP, containers and collaboration remain outside scope.
 
@@ -11,11 +11,11 @@ ZIP/JSON import path; **Recent projects** lists browser-local recovery copies,
 not file links. **On startup** is a browser preference and is excluded from
 portable exports. See [start screen and recovery precedence](start-screen.md).
 
-1. Open **Project → AI presentations → Create / import**. Download the generic instruction pack: instructions, generated schema, capability catalog and examples. No user presentation is included.
+1. Open **AI → Create with AI…**. Download the generic instruction pack: instructions, generated schema, capability catalog and examples. No user presentation is included.
 2. Use **Build a Prompt** to describe your deck and optionally specify a type, audience, slide count, desired outcome, must-cover topics, source material, and speaker notes. Edit and copy the generated prompt, or use the starter prompt or your own instructions. Send your prompt with the pack files to an assistant that can return structured JSON. **Using your AI assistant** explains what to do if attachments or downloadable JSON are unavailable.
 3. Select an individual JSON/editable ZIP file or paste JSON. Validate it, review the inert slide previews, native elements, layouts, placeholders and fit warnings. Use copyable repair instructions for invalid output. Validation does not establish factual accuracy, licensing or readability.
 4. Open the reviewed version or an independent copy. AI imports create a new identity; native imports retain IDs unless opened as a copy. A differing same-ID browser version is preserved by the existing previous-local-version mechanism.
-5. Edit native elements, add media, reflow through **Project → AI slide layout**, and rehearse. Browser recovery retains content and media in this browser profile.
+5. Edit native elements, add media, and rehearse. Browser recovery retains content and media in this browser profile.
 6. Choose **Export / recovery → Download editable ZIP** to keep content, media and recovery history together. Existing playback export creates an offline viewing copy. Reopen editable ZIPs through Create / import or Presentations → Open file.
 
 ## Recovery and compatibility
@@ -42,7 +42,7 @@ Unbundled developer source tools/folder-picker-probe.html remains for future res
 
 - Test the new build in Chrome and Firefox; record OS/browser versions. There should be no folder picker, linked-save/reload or snapshot controls.
 - Download the instruction pack; generate a deck using several LLMs, including one without browsing/download support. Validate, repair and review layouts, citations, notes and reading order.
-- Check native text/widgets/tables/code editing, movement, resizing, removal, layout overrides, reflow, locks and Undo. Inspect long titles, crowded slides and small screens.
+- Check native text/widgets/tables/code editing, movement, resizing, removal, layout overrides, locks and Undo. Inspect long titles, crowded slides and small screens.
 - Import existing JSON and a complete editable ZIP. Invalid/truncated/future-format input must leave current work intact. Export a media/history project and restore the ZIP in a clean profile; verify offline playback and legacy import.
 - Reload and exercise browser recovery separately from ZIP restoration. Confirm keyboard and screen-reader behavior; record exact versions/results.
 
@@ -50,14 +50,14 @@ Automated tests do not establish manual accessibility or LLM output quality. Fea
 
 ## Revise a deck with an AI agent
 
-Open **File → AI Editing → Export for AI Editing**. The download includes the
+Open **AI → Export for AI Editing**. The download includes the
 AI Instruction Pack, a portable editable project, and revision guidance.
 Preserve existing slide IDs and the `revisionBase` field when editing native
 project JSON. Return the complete JSON or an editable ZIP that includes any
 new media. Give changed media a new asset path so older revisions retain
 their originals.
 
-In the original project, open **File → AI Editing → Review AI Changes**.
+In the original project, open **AI → Review AI Changes**.
 Open a slide comparison to see the current and proposed versions side by
 side. Select the edits, additions, or removals you want. Slide order and moves
 between sections are a separate choice. The deck keeps its current theme and

@@ -1,6 +1,6 @@
 // Editor commands are shortcuts into existing controls and transactions.
 let emReady=false,emActive=null,emStamp='',emOrigin=null;
-const emNames=['File','Edit','View','Insert','Format','Arrange','Slide','Help'];
+const emNames=['File','Edit','View','Insert','Format','Arrange','Slide','AI','Help'];
 // Selection grips use top-layer popovers. Keep them out of open command menus
 // and dialogs, then restore their existing geometry when editing resumes.
 const emPreviousHandles=mhPaint;
@@ -39,7 +39,9 @@ function emRows(name){
     destination('Appearance & colors…','style','is-color-fill',noSelection),
     {label:'Text formatting…',disabled:!vbSelected||vbSelected.kind!=='text'||locked,action:()=>$('component-text-trigger').click()},
     {...find(/^Crop \/ adjust/)||unavailable('Crop & frame…'),label:'Crop & frame…'},
-    action('Replace media…',/^Replace media/),action('On-click action…',/^Edit action/),null,
+    action('Replace media…',/^Replace media/),
+    {label:'Advanced media settings…',action:()=>{if(!['media','grid'].includes(icSelection().kind))icNavigate('media');emSection('content','me-json');}},
+    action('On-click action…',/^Edit action/),null,
     {label:'Presentation theme & branding…',action:()=>weOpenSettings('brand')},
     {label:'Presentation background…',action:()=>weOpenSettings('background')}
   ];
@@ -60,7 +62,8 @@ function emRows(name){
   if(name==='Help')return [
     {label:'Website & documentation ↗',action:()=>window.open('https://docs.pres-studio.com/','_blank','noopener,noreferrer')},
     {label:'Presentation gallery ↗',action:()=>window.open('https://gallery.pres-studio.com/','_blank','noopener,noreferrer')},null,
-    emButton('Editor walkthrough…','lc-walkthrough-open'),emButton('About Presentation Studio…','app-menu-about'),null,
+    {id:'lc-walkthrough-open',label:'Editor walkthrough…',action:()=>lcOpenGuide($('em-help').querySelector('summary'))},
+    {id:'app-menu-about',label:'About Presentation Studio…',action:()=>appOpenAbout($('em-help').querySelector('summary'))},null,
     {label:'Keyboard & menu help…',action:()=>{$('em-help-dialog').showModal();$('em-help-close').focus();}}];
   return [];
 }
@@ -87,7 +90,7 @@ function emRender(panel,rows,back){
   if(back){const button=componentButton('‹ Back',()=>{});button.onclick=event=>{event.stopPropagation();back();};button.setAttribute('role','menuitem');panel.append(button);}
   for(const row of rows){
     if(!row){const separator=document.createElement('hr');separator.setAttribute('role','separator');panel.append(separator);continue;}
-    const button=componentButton('',()=>{});button.setAttribute('role',row.checked===undefined?'menuitem':'menuitemcheckbox');
+    const button=componentButton('',()=>{});if(row.id)button.id=row.id;button.setAttribute('role',row.checked===undefined?'menuitem':'menuitemcheckbox');
     if(row.checked!==undefined)button.setAttribute('aria-checked',String(row.checked));
     const label=document.createElement('span');label.textContent=row.label;button.append(label);
     if(row.shortcut){
@@ -118,7 +121,7 @@ function emOpen(menu,focus=false,last=false){
   if(emOrigin?.matches('input,textarea,select,[contenteditable="true"]'))emOrigin.blur();
   vbEnd(false);projectFlush();cmClose(false);
   emClose();emActive=menu;emStamp=cmStamp();$('full-editor').dataset.emMenuOpen='true';mhHide();
-  if(menu.id!=='hub-project-menu')emRender(menu.querySelector(':scope > .hub-menu-items'),emRows(menu.dataset.emName));
+  if(!['hub-project-menu','em-ai'].includes(menu.id))emRender(menu.querySelector(':scope > .hub-menu-items'),emRows(menu.dataset.emName));
   delete menu.querySelector(':scope > .hub-menu-items').dataset.emSubmenu;
   menu.open=true;menu.querySelector('summary').setAttribute('aria-expanded','true');emPosition(menu);if(focus)emFocus(menu,last);
 }
@@ -145,15 +148,30 @@ projectInit=function(...args){
   }
   // The title row carries identity and delivery. Values remain in the Inspector.
   $('fe-show').textContent='Present';
-  for(const row of $('hub-project-menu').querySelectorAll('button'))row.setAttribute('role','menuitem');
-  const settings=componentButton('Presentation settings…',()=>weOpenSettings('brand'));settings.setAttribute('role','menuitem');$('hub-project-menu').querySelector(':scope > .hub-menu-items').append(settings);
-  const file=$('hub-project-menu'),exportSummary=$('hub-export-menu').querySelector('summary');exportSummary.setAttribute('role','menuitem');exportSummary.setAttribute('aria-haspopup','menu');exportSummary.setAttribute('aria-expanded','false');$('hub-export-menu').querySelector('.hub-menu-items').setAttribute('role','menu');
+  const file=$('hub-project-menu'),ai=$('em-ai');
+  const filePanel=file.querySelector(':scope > .hub-menu-items'),aiPanel=ai.querySelector(':scope > .hub-menu-items');
+  const settings=componentButton('Presentation settings…',()=>weOpenSettings('brand'));settings.id='em-presentation-settings';filePanel.append(settings);
+  const guide=componentButton('Download AI Instruction Pack',()=>$('wb-ai-pack').click());
+  guide.setAttribute('role','menuitem');
+  $('lw-open').setAttribute('role','menuitem');
+  aiPanel.append($('lw-open'),guide);
+  // Project modules register their commands during initialization.
+  queueMicrotask(()=>{
+    for(const id of ['studio-new-open','fe-import','hub-editor-projects','lc-examples-open',
+      null,'em-presentation-settings','content-sources-open','snapshots-open',
+      null,'hub-export-menu','hub-recovery',null,'ss-menu']){
+      if(id&&$(id))filePanel.append($(id));
+      else if(!id){const separator=document.createElement('hr');separator.setAttribute('role','separator');filePanel.append(separator);}
+    }
+    for(const row of filePanel.querySelectorAll('button'))row.setAttribute('role','menuitem');
+  });
+  const exportSummary=$('hub-export-menu').querySelector('summary');exportSummary.setAttribute('role','menuitem');exportSummary.setAttribute('aria-haspopup','menu');exportSummary.setAttribute('aria-expanded','false');$('hub-export-menu').querySelector('.hub-menu-items').setAttribute('role','menu');
   $('hub-export-menu').addEventListener('toggle',()=>exportSummary.setAttribute('aria-expanded',String($('hub-export-menu').open)));
-  file.addEventListener('click',event=>{
-    if(emActive!==file||!file.open||!event.target.closest('button'))return;
+  for(const menu of [file,ai])menu.addEventListener('click',event=>{
+    if(emActive!==menu||!menu.open||!event.target.closest('button'))return;
     if(emStamp!==cmStamp()){event.preventDefault();event.stopImmediatePropagation();emClose(true);projectMessage('The selection or project changed. Open the menu again.');return;}
     // Keep the existing button as the action/focus origin until its handler runs.
-    queueMicrotask(()=>{emClose();if(!document.activeElement?.checkVisibility())emHeadFocus(file.querySelector('summary'));});
+    queueMicrotask(()=>{emClose();if(!document.activeElement?.checkVisibility())emHeadFocus(menu.querySelector('summary'));});
   },true);
   // Retire only header duplication: Edit, Slide and the shared actions menu have parity.
   $('wp-selection-header').classList.add('em-selection-header');

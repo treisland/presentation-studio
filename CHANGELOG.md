@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group File commands by task, give AI authoring its own menu, and retire the post-import AI slide layout command.
+
 - Retry replaced linked files during folder sync and keep reviewed updates readable if the source changes again.
 
 - Select all applicable linked-content changes, or compare individual groups and combined slide updates in a larger side-by-side viewer.
