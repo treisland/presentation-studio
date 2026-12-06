@@ -47,3 +47,90 @@ test('text type rejects unsafe targets and locks atomically, and survives editab
   const bytes=await p.evaluate(async bytes=>{const z=await JSZip.loadAsync(new Uint8Array(bytes)),pack=JSON.parse(await z.file('presentation.json').async('string'));pack.meta.id='text-lock-test';pack.meta.name='Locked';pack.state.editLocked=true;z.file('presentation.json',JSON.stringify(pack));return [...await z.generateAsync({type:'uint8array'})];},[...await exportZip(p)]);await p.locator('#fe-import-file').setInputFiles({name:'locked.zip',mimeType:'application/zip',buffer:Buffer.from(bytes)});await p.waitForFunction(()=>window.presentationStudioEditing.read().projectId==='text-lock-test');const snapshotLocked=await snapshot(p);assert.equal((await operations(p,[{type:'text.type',slideId:slide.id,path,tag:'h3'}])).code,'LOCKED');assert.deepEqual((await snapshot(p)).state,snapshotLocked.state);assert.deepEqual(errors,[]);
  }finally{await p.close();}
 });
+
+test('contextual toolbar formats a text box or highlighted characters and cancels color drafts', async () => {
+  const { page, errors } = await openExample(browser, 'portfolio-demo');
+  try {
+    const heading = page.locator('#fe-preview .lc-slot-title');
+    await heading.click();
+    await reveal(page, '#ft-font');
+    assert.equal(await heading.getAttribute('contenteditable'), null);
+    await page.locator('#ft-font').selectOption('Georgia');
+    assert.match(await heading.getAttribute('style'), /font-family:Georgia/);
+    await reveal(page, '#ft-center');
+    await page.locator('#ft-center').click();
+    assert.match(await heading.getAttribute('style'), /text-align:center/);
+    await reveal(page, '#ft-color');
+    await page.locator('#ft-color').click();
+    const beforeDraft = await snapshot(page);
+    await page.getByText('Custom color…', { exact: true }).click();
+    assert.equal(await page.locator('#ft-hex').isVisible(), false);
+    const colorField = page.getByRole('group', { name: 'Saturation and brightness' });
+    await colorField.click({ position: { x: 100, y: 25 } });
+    const hue = page.getByRole('slider', { name: 'Hue' });
+    const previewed = await heading.evaluate(el => el.style.color);
+    await hue.press('ArrowRight');
+    assert.notEqual(await heading.evaluate(el => el.style.color), previewed);
+    await colorField.press('Shift+ArrowUp');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await snapshot(page), beforeDraft);
+    assert.notEqual(await heading.evaluate(el => el.style.color), previewed);
+
+    await page.locator('#ft-color').click();
+    await page.getByText('Custom color…', { exact: true }).click();
+    await colorField.click({ position: { x: 150, y: 35 } });
+    const chosen = await heading.evaluate(el => el.style.color);
+    await page.getByRole('button', { name: 'Apply color', exact: true }).click();
+    assert.equal(await heading.evaluate(el => el.style.color), chosen);
+    assert.notDeepEqual((await snapshot(page)).state, beforeDraft.state);
+    await page.locator('#fe-undo').click();
+    assert.deepEqual((await snapshot(page)).state, beforeDraft.state);
+
+    await heading.click();
+    await page.locator('#ft-color').click();
+    await page.getByText('Custom color…', { exact: true }).click();
+    await page.getByText('Exact color', { exact: true }).click();
+    await page.locator('#ft-hex').fill('#d42846');
+    assert.equal(await heading.evaluate(el => el.style.color), 'rgb(212, 40, 70)');
+    await page.locator('#ft-hex').press('Enter');
+    assert.match(await heading.getAttribute('style'), /color:#d42846/);
+    await page.locator('#fe-undo').click();
+    assert.deepEqual((await snapshot(page)).state, beforeDraft.state);
+
+    await heading.dblclick();
+    const expected = await heading.evaluate((el) => {
+      const run = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+      const end = Math.min(5, run.length);
+      window.getSelection().setBaseAndExtent(run, 0, run, end);
+      return run.textContent.slice(0, end);
+    });
+    await page.waitForFunction(() => document.querySelector('#ft-scope').textContent === 'Selected text');
+    const beforeRange = (await snapshot(page)).state;
+    await reveal(page, '#ft-color');
+    await page.locator('#ft-color').click();
+    await page.getByRole('button', { name: 'Accent · linked to theme', exact: true }).click();
+    const range = heading.locator('span[style*="--project-accent"]');
+    assert.equal(await range.textContent(), expected);
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), expected);
+    await page.locator('#fe-undo').click();
+    assert.deepEqual((await snapshot(page)).state, beforeRange);
+    await page.setViewportSize({ width: 680, height: 740 });
+    await heading.click();
+    assert.equal(await page.locator('#ft-color').isVisible(), true);
+    assert.equal(await page.locator('#ft-font').isVisible(), false);
+    await page.locator('#component-more-trigger').click();
+    assert.equal(await page.locator('#ft-overflow #ft-font').isVisible(), true);
+    assert.equal(await page.locator('#ft-overflow #ft-align').isVisible(), true);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await heading.click();
+    await page.locator('#ft-tools #ft-align').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#ft-tools').evaluate(node =>
+      [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim() === 'null')), false);
+    await page.locator('#em-format > summary').click();
+    await page.getByRole('menuitem', { name: 'Text alignment' }).click();
+    await page.getByRole('menuitem', { name: 'Align right', exact: true }).click();
+    assert.match(await heading.getAttribute('style'), /text-align:right/);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});

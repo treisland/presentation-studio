@@ -20,7 +20,7 @@ test('About reports loaded build offline, provides private-data-free diagnostics
   assert(!JSON.stringify(data).includes('file:'));assert(!JSON.stringify(data).includes('community library'));
   await page.keyboard.press('Escape');assert.equal(await page.locator('#app-about').evaluate(d=>d.open),false);
   assert.equal(await page.locator('#app-editor-version').evaluate(e=>e===document.activeElement),true);
-  await page.locator('#hub-project-menu > summary').click();await page.locator('#app-menu-about').click();assert.equal(await page.locator('#app-about').evaluate(d=>d.open),true);
+  await page.locator('#em-help > summary').click();await page.locator('#app-menu-about').click();assert.equal(await page.locator('#app-about').evaluate(d=>d.open),true);
   await page.locator('#app-about-close').click();
   assert.deepEqual(errors,[]);
  }finally{await page.close();}

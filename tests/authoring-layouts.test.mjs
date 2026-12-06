@@ -34,7 +34,7 @@ async function accept(page){
 }
 const blockID=node=>node.attrs.class.match(/\bblock-[\w-]+/)?.[0];
 
-test('AI chart example imports through native Library operations, edits, reflows and reopens offline',async()=>{
+test('AI chart example imports through native Library operations, edits and reopens offline',async()=>{
   const {page,errors,requests}=await setup();try{
     const before=await snapshot(page);await stage(page,chartExample);
     assert.deepEqual(await page.evaluate(example=>__paTest.measure(__paTest.build(example).pack),chartExample),[[],[],[],[]]);
@@ -43,9 +43,6 @@ test('AI chart example imports through native Library operations, edits, reflows
     assert.deepEqual(imported.state.slides.map(slide=>JSON.parse(slide.tree.find(node=>node.attrs?.['data-studio-chart']).attrs['data-studio-chart']).kind),['column','bar','line','donut']);
     await page.locator('#fe-preview .ps-chart').click();await page.locator('#chart-edit').click();await page.getByLabel('Row 1 series 1',{exact:true}).fill('500');await page.locator('#chart-apply').click();
     const edited=await snapshot(page),slide=edited.state.slides[0],chart=slide.tree.find(node=>node.attrs?.['data-studio-chart']);assert.equal(JSON.parse(chart.attrs['data-studio-chart']).series[0].values[0],500);
-    assert.equal((await operations(page,[{type:'authoring.layout',slideId:slide.id,layout:'flexible'}])).ok,true);
-    const reflowed=await snapshot(page);assert.deepEqual(reflowed.state.slides[0].tree.map(blockID),slide.tree.map(blockID));assert.equal(reflowed.state.slides[0].tree.find(node=>node.attrs?.['data-studio-chart']).attrs['data-studio-chart'],chart.attrs['data-studio-chart']);
-    await page.locator('#fe-undo').click();assert.deepEqual((await snapshot(page)).state,edited.state);
     const restored=await importZip(browser,await exportZip(page),edited.projectId);try{assert.deepEqual((await snapshot(restored)).state,edited.state);assert.equal(await restored.locator('#stage .ps-chart svg').count(),4);}finally{await restored.close();}
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   }finally{await page.close();}
@@ -94,19 +91,20 @@ test('all bundled examples and old v1 use native Library definitions without mut
   }finally{await page.close();}
 });
 
-test('post-import reflow keeps IDs and content, rejects locks and undoes as one change',async()=>{
+test('imported slide layouts remain editable after retiring the post-import reflow command',async()=>{
   const {page,errors}=await setup();try{
     await stage(page,examples[1]);await accept(page);const before=await snapshot(page),slide=before.state.slides[0];
-    await click(page,'#pa-reflow-open');await page.locator('#pa-reflow-layout').selectOption('flexible');await page.locator('#pa-reflow-apply').click();
-    assert.match(await page.locator('#pa-reflow-message').textContent(),/Applied Flexible/);
-    const after=await snapshot(page);assert.match(after.state.slides[0].classes,/pa-layout-flexible/);
-    assert.deepEqual(after.state.slides[0].tree.map(blockID),slide.tree.map(blockID));
-    assert.deepEqual(after.state.slides[0].tree.map(node=>node.children),slide.tree.map(node=>node.children));
-    assert.equal(after.state.slides[0].notes,slide.notes);
-    await page.locator('#pa-reflow-close').click();await page.locator('#fe-undo').click();assert.deepEqual((await snapshot(page)).state,before.state);
-    const key=blockID(slide.tree[1]);assert.equal((await operations(page,[{type:'design.meta',slideId:slide.id,keys:[key],changes:{locked:true}}])).ok,true);
-    const locked=await snapshot(page);const rejected=await operations(page,[{type:'authoring.layout',slideId:slide.id,layout:'comparison'}]);assert.equal(rejected.ok,false);
-    assert.deepEqual((await snapshot(page)).state,locked.state);assert.deepEqual(errors,[]);
+    assert.match(slide.classes,/pa-layout-hero/);
+    assert.equal(await page.locator('#pa-reflow,#pa-reflow-open').count(),0);
+    const rejected=await operations(page,[{type:'authoring.layout',slideId:slide.id,layout:'comparison'}]);
+    assert.equal(rejected.ok,false);
+    assert.deepEqual((await snapshot(page)).state,before.state);
+    const edited=await operations(page,[{type:'slide.update',slideId:slide.id,changes:{title:'Edited title'}}]);
+    assert.equal(edited.ok,true);
+    const after=(await snapshot(page)).state.slides[0];
+    assert.equal(after.classes,slide.classes);
+    assert.deepEqual(after.tree.map(blockID),slide.tree.map(blockID));
+    assert.deepEqual(errors,[]);
   }finally{await page.close();}
 });
 

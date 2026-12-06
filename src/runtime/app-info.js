@@ -1,3 +1,4 @@
+let appOpenAbout;
 // Build identity is embedded in the loaded HTML, independent of network or project data.
 const appInfo = Object.freeze(JSON.parse($('studio-build-info').textContent));
 let appInfoReady = false;
@@ -18,7 +19,7 @@ projectInit = function(...args) {
   $('app-about-build').textContent=appInfo.commit==='unknown'?'Source archive':appInfo.commit.slice(0,12)+(appInfo.dirty?' · modified source':'');
   $('app-release-notes').href='https://github.com/treisland/presentation-studio/blob/'+(appInfo.commit==='unknown'?'main':appInfo.commit)+'/CHANGELOG.md';
   let origin;
-  const open=event=>{origin=event.currentTarget;origin.closest('details.hub-menu')?.removeAttribute('open');dialog.showModal();$('app-about-close').focus();};
+  appOpenAbout=target=>{origin=target;dialog.showModal();$('app-about-close').focus();};
   $('app-about-close').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{if(origin?.isConnected&&origin.checkVisibility())origin.focus();});
   $('app-copy-diagnostics').onclick=async()=>{
@@ -26,10 +27,9 @@ projectInit = function(...args) {
     try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(text);$('app-about-status').textContent='Diagnostic details copied.';}
     catch{const field=$('app-diagnostics');field.hidden=false;field.value=text;field.focus();field.select();$('app-about-status').textContent='Select and copy the diagnostic details below.';}
   };
-  const make=(id,label)=>{const button=document.createElement('button');button.id=id;button.type='button';button.className='app-version';button.textContent=label;button.setAttribute('aria-label','About Presentation Studio, version '+appInfo.version+', '+appInfo.channel);button.onclick=open;return button;};
+  const make=(id,label)=>{const button=document.createElement('button');button.id=id;button.type='button';button.className='app-version';button.textContent=label;button.setAttribute('aria-label','About Presentation Studio, version '+appInfo.version+', '+appInfo.channel);button.onclick=event=>appOpenAbout(event.currentTarget);return button;};
   const label='v'+appInfo.version+(appInfo.channel==='stable'?'':' · '+appInfo.channel);
   const footer=document.createElement('footer');footer.className='app-start-footer';footer.append(make('app-start-version',label));$('hub-picker').append(footer);
   document.querySelector('.fe-bottom').append(make('app-editor-version',label));
-  $('hub-project-menu').querySelector(':scope > .hub-menu-items').append(make('app-menu-about','About Presentation Studio'));
   return result;
 };

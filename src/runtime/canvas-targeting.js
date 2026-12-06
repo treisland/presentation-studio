@@ -1,6 +1,9 @@
 // Editor-only ownership feedback and overlap choices. Never serialized.
-let ctHover=null;
-function canvasHoverClear(){ctHover?.classList.remove('canvas-hover');ctHover=null;}
+let ctHover=null, ctGroupHover=null;
+function canvasHoverClear(){
+ ctHover?.classList.remove('canvas-hover');ctHover=null;
+ ctGroupHover?.remove();ctGroupHover=null;
+}
 function canvasCandidates(x,y){
  const slide=projectPreviewNode?.querySelector('.slide');if(!slide)return [];
  const entries=[];
@@ -22,7 +25,21 @@ projectInit=function(...args){
  preview.addEventListener('pointermove',event=>{
   canvasHoverClear();if(vbMode!=='edit'||editingGestureBusy()||vbSession||event.buttons)return;
   const entry=canvasCandidates(event.clientX,event.clientY)[0];
-  if(entry){ctHover=spElement(preview.querySelector('.slide'),entry);ctHover?.classList.add('canvas-hover');}
+  if(!entry)return;
+  const slide=preview.querySelector('.slide');
+  const members=entry.meta.group&&!gsEditing ? spEntries().filter(item=>item.meta.group===entry.meta.group) : [];
+  if(members.length>1&&members.every(gsFree)){
+   const {x,y,w,h}=gsBounds(members);
+   ctGroupHover=document.createElement('div');
+   ctGroupHover.className='canvas-group-hover';
+   ctGroupHover.setAttribute('aria-hidden','true');
+   Object.assign(ctGroupHover.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
+   slide.append(ctGroupHover);
+  }else{
+   const field=event.target.closest('[data-vb-kind="text"],[data-vb-kind="card"]');
+   ctHover=field&&gsEntryAt(field)?.key===entry.key ? field : spElement(slide,entry);
+   ctHover?.classList.add('canvas-hover');
+  }
  });
  preview.addEventListener('pointerleave',canvasHoverClear);
  // Padding belongs to the enclosing free object, rather than starting a text edit.

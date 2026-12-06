@@ -146,7 +146,7 @@ projectInit = function(...args) {
     <footer class="ss-footer"><label for="ss-startup">On startup</label><select id="ss-startup"><option value="screen">Show start screen</option><option value="resume">Resume last project</option><option value="blank">Create blank presentation</option><option value="picker">Open project picker</option></select>
     <label for="ss-appearance">Appearance</label><select id="ss-appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><a href="https://docs.pres-studio.com/" target="_blank" rel="noopener noreferrer">User guide ↗</a></footer></div>`;
   document.body.append(screen);
-  const start = document.createElement('button'); start.id = 'ss-menu'; start.textContent = 'Start screen…'; start.setAttribute('role', 'menuitem');
+  const start = document.createElement('button'); start.id = 'ss-menu'; start.textContent = 'Back to start screen'; start.setAttribute('role', 'menuitem');
   start.onclick = () => ssRun(() => ssOpen()); $('hub-project-menu').querySelector('.hub-menu-items').prepend(start);
   $('ss-current').onclick = () => { ssClose(); if (!$('full-editor').open) projectOpen(); };
   screen.addEventListener('cancel', event => { event.preventDefault(); $('ss-current').click(); });

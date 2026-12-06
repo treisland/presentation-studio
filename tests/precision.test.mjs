@@ -132,7 +132,7 @@ test('clearing media rejects locked cells, retains recovery references and resto
 
 test('text colors override original layout typography without freezing theme colors into edited AST content',async()=>{const{p,errors}=await setup();try{
  assert.equal((await apply(p,[{type:'design.appearance',keys:['node-0'],style:{text:{role:'accent'}}}])).ok,true);
- const old=await p.locator('#fe-preview h1').evaluate(el=>getComputedStyle(el).color);await p.locator('#fe-preview h1').click();await p.locator('#fe-preview h1').fill('Styled original heading');await p.locator('#fe-preview h1').press('Escape');
+ const old=await p.locator('#fe-preview h1').evaluate(el=>getComputedStyle(el).color);await p.locator('#fe-preview h1').dblclick();await p.locator('#fe-preview h1').fill('Styled original heading');await p.locator('#fe-preview h1').press('Escape');
  assert.equal(await p.locator('#fe-preview h1').evaluate(el=>getComputedStyle(el).color),old);assert.equal(JSON.stringify((await read(p)).state.slides[0].tree).includes('--sp-text'),false);assert.deepEqual(errors,[]);
  }finally{await p.close();}});
 

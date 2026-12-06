@@ -16,6 +16,8 @@ export function validateToolchain(config, pkg, lock) {
 }
 
 export function runLinuxCI() {
+  const check = process.env.STUDIO_CHECK_SCRIPT ?? 'check';
+  if (!['check', 'check:pr'].includes(check)) throw Error('Expected check or check:pr.');
   const config = validateToolchain(json('.github/playwright-image.json'), json('package.json'), json('package-lock.json'));
   if (process.platform !== 'linux' || Number(process.versions.node.split('.')[0]) !== config.nodeMajor) {
     throw Error('Run Linux CI from Linux/WSL with Node 22 and Docker. Windows CI stays native.');
@@ -29,7 +31,7 @@ export function runLinuxCI() {
     '--mount', `type=bind,source=${nodeRoot},target=/ci-node,readonly`,
     '--workdir', '/workspace', '--env', 'CI=true', '--env', 'HOME=/tmp/ci-home',
     '--env', 'PATH=/ci-node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
-    config.image, 'sh', '-ec', 'mkdir -p "$HOME"; node --version; npm ci; npm run check; npm run package'],
+    config.image, 'sh', '-ec', 'mkdir -p "$HOME"; node --version; npm ci; npm run "$1"; npm run package', 'ci', check],
   { cwd: root, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw Error(`Linux CI container failed (${result.status ?? result.signal}).`);

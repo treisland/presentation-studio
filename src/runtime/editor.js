@@ -107,6 +107,7 @@
     const attrs = {};
     for (const a of node.attributes) {
       if (a.name === "class") attrs.class = a.value;
+      if (a.name === "data-content-source-target" && /^content-[\w-]+$/.test(a.value)) attrs[a.name] = a.value;
       if (a.name === "data-studio-chart") attrs[a.name] = JSON.stringify(chartNormalize(JSON.parse(a.value)));
       if (a.name === "style") {
         const style = projectSafeStyle(a.value);
@@ -150,6 +151,7 @@
           attrs.class = String(v)
             .replace(/[^\w\s-]/g, "")
             .slice(0, 500);
+        else if (k === "data-content-source-target" && /^content-[\w-]{1,150}$/.test(v)) attrs[k] = v;
         else if (k === "data-studio-chart") {
           if (typeof v !== "string" || v.length > 16000) throw Error("Invalid chart configuration.");
           attrs[k] = JSON.stringify(chartNormalize(JSON.parse(v)));
@@ -198,7 +200,7 @@
     });
   }
   function projectAt(model, path) {
-    if (!path) return null;
+    if (!path || !model) return null;
     return path.split(".").reduce((v, k) => v?.[k], model.tree);
   }
   function projectSetText(node, text) {
@@ -252,9 +254,9 @@
     $("fe-message").textContent = text;
   }
   function projectIsLoop(id) {
-    return projectReady
-      ? !!projectState.loops[id]
-      : projectLoopDefaults.includes(id);
+    if (!projectReady) return projectLoopDefaults.includes(id);
+    const policy = projectState.sections?.find((section) => section.id === id)?.endBehavior;
+    return policy ? policy === "loop" : !!projectState.loops[id];
   }
   function projectCreateTemplate(template, title = "New slide") {
     const h = (tag, cls, text) => projectNode(tag, cls, [text]),
@@ -581,6 +583,8 @@
           : projectID("project"),
         name: String(raw.meta?.name || "Untitled presentation").slice(0, 200),
         updatedAt: raw.meta?.updatedAt || new Date().toISOString(),
+        ...(Number.isSafeInteger(raw.meta?.snapshotSequence) && raw.meta.snapshotSequence > 0
+          ? { snapshotSequence: raw.meta.snapshotSequence } : {}),
       },
       playbackOnly: !!raw.playbackOnly,
       state,
@@ -591,6 +595,7 @@
           name: String(c.name || "Checkpoint").slice(0, 200),
           created: String(c.created || ""),
           state: projectValidateState(c.state),
+          ...(["import", "recovery"].includes(c.source) ? { source: c.source } : {}),
         })),
       history: {
         past: (raw.history?.past || []).slice(-80).map(projectValidateState),
@@ -721,16 +726,23 @@
     projectRender(true);
     projectMessage("Redid the change.");
   }
-  function projectSnapshot(name, baseline = false) {
+  function projectAppendCheckpoint(checkpoints, item, manual = false) {
+    if (checkpoints.length >= 40) {
+      const oldestRecovery = checkpoints.findIndex((checkpoint) => checkpoint.source === "recovery");
+      if (oldestRecovery < 0) {
+        if (manual) throw new Error("The project has 40 saved snapshots. Delete a snapshot before saving another.");
+        return;
+      }
+      checkpoints.splice(oldestRecovery, 1);
+    }
+    checkpoints.push(item);
+  }
+  function projectSnapshot(name) {
     projectFlush();
-    projectCheckpoints.push({
-      id: projectID("checkpoint"),
-      name: name || "Checkpoint",
-      created: new Date().toISOString(),
-      state: projectCopy(projectState),
+    projectAppendCheckpoint(projectCheckpoints, {
+      id: projectID("checkpoint"), name, created: new Date().toISOString(),
+      state: projectCopy(projectState), source: "recovery",
     });
-    if (projectCheckpoints.length > 40) projectCheckpoints.shift();
-    if (baseline) projectBaseline = projectCopy(projectState);
     projectModified();
     projectRecoveryList();
   }
@@ -1509,11 +1521,10 @@
   function projectRecoveryList() {
     if (!projectReady) return;
     $("fe-checkpoints").replaceChildren();
-    if (!projectCheckpoints.length)
-      $("fe-checkpoints").textContent = "No checkpoints yet.";
-    projectCheckpoints
-      .slice()
-      .reverse()
+    const recovery = projectCheckpoints.filter((checkpoint) => checkpoint.source === "recovery");
+    if (!recovery.length)
+      $("fe-checkpoints").textContent = "No recovery checkpoints yet.";
+    recovery.reverse()
       .forEach((c) => {
         const row = document.createElement("div");
         row.className = "fe-list-row";
@@ -1733,6 +1744,8 @@
     projectFuture = projectCopy(pack.history.future);
     projectBaseline = projectCopy(projectState);
     projectSelected = projectState.slides[0].id;
+    projectBlockPath = "";
+    projectTablePath = "";
     projectPlayback = !!pack.playbackOnly;
     document.body.classList.toggle("playback-only", projectPlayback);
     setPlaying(false);
@@ -1788,9 +1801,10 @@
                     )
                   : value;
           const recovery = rename(beforeImport);
-          pack.checkpoints.push({
+          projectAppendCheckpoint(pack.checkpoints, {
             id: projectID("checkpoint"),
             name: "Before project import",
+            source: "recovery",
             created: new Date().toISOString(),
             state: recovery,
           });
@@ -1854,12 +1868,16 @@
           "<\/script>",
       );
   }
-  async function projectExport(playback = false) {
+  async function projectExport(playback = false, selection = null) {
     if (projectPlayback || mediaExporting) return;
     projectFlush();
-    const pack = projectPack(playback),
-      refs = [...projectReferenced(pack)],
+    const pack = projectPack(playback);
+    if (playback && selection) exportFilterSlides(pack, selection);
+    const refs = [...projectReferenced(pack)],
       missing = refs.filter((asset) => !mediaBlobs.has(asset));
+    if (playback) {
+      for (const section of pack.state.sections) section.endBehavior ??= "advance";
+    }
     if (missing.length) {
       const message =
         "Import the editable project ZIP before exporting, so media in slides, Trash, and recovery history is available. " +
@@ -2445,18 +2463,6 @@
       projectClose();
       setPlaying(true);
     };
-    $("fe-checkpoint-create").onclick = () => {
-      projectSnapshot(
-        $("fe-checkpoint-name").value.trim() ||
-          "Checkpoint " + (projectCheckpoints.length + 1),
-        true,
-      );
-      $("fe-checkpoint-name").value = "";
-      projectForm();
-      projectMessage(
-        "Checkpoint created. Revert Slide now uses this checkpoint as its baseline.",
-      );
-    };
     $("fe-revert").onclick = () => {
       const baseline = projectBaseline.slides.find(
         (s) => s.id === projectSelected,
@@ -2548,23 +2554,7 @@
         "Project JSON exported without media bytes. Export an editable ZIP for the complete project.",
       );
     };
-    $("fe-show").onclick = () => {
-      projectFlush();
-      const s = projectModel();
-      if (s.hidden) {
-        projectMessage("Unhide this slide before presenting it.");
-        return;
-      }
-      let target = s.group;
-      if (!decks[target]?.some((n) => n.dataset.mediaId === s.id)) {
-        target = "editor-preview";
-        decks[target] = [allSlides.find((n) => n.dataset.mediaId === s.id)];
-        memory[target] = { index: 0, playing: false };
-      }
-      switchDeck(target, false);
-      show(decks[target].findIndex((n) => n.dataset.mediaId === s.id));
-      projectClose();
-    };
+    $("fe-show").onclick = () => presentationStart("current");
     $("fe-media").onclick = () => {
       projectFlush();
       const id = projectSelected;

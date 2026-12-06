@@ -30,7 +30,7 @@ presenter/audience and booth routes bypass generic startup behavior. Explicit
 `?start=present` opens the bundled presentation directly; `?start=editor` opens
 its editor. These routes do not change the saved preference.
 
-File → Start screen returns here without saving, changing IDs, or adding Undo
+File → Back to start screen returns here without saving, changing IDs, or adding Undo
 entries. Continue current presentation returns to the existing editor. Switching,
 creation and file import use the existing recovery/save guards and asset checks.
 Closing or cancelling a picker leaves the start screen available.

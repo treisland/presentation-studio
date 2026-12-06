@@ -211,7 +211,7 @@ test("Typing spaces is text editing; Escape cancels a pan and selecting another 
   const { p, context, errors } = await setup();
   try {
     const h = p.locator("#fe-preview h1");
-    await h.click();
+    await h.dblclick();
     await h.fill("Hello");
     await h.press("End");
     await h.press("Space");
@@ -483,7 +483,7 @@ test('navigator freezes a text-edit snapshot, keeps card geometry and refreshes 
   const card=p.locator('.fe-slide-button[aria-current=true]');
   await card.locator('.we-thumb-canvas').waitFor();
   const oldTitle=await card.locator('strong').textContent();
-  await p.locator('#fe-preview h1').first().click();await p.waitForTimeout(50);
+  await p.locator('#fe-preview h1').first().dblclick();
   await card.evaluate(el=>{window.navProbe={card:el,thumb:el.querySelector('.we-thumb-canvas'),height:el.getBoundingClientRect().height,scroll:document.querySelector('#fe-slide-list').scrollTop,changes:0};new MutationObserver(()=>window.navProbe.changes++).observe(el.querySelector('.we-thumbnail'),{childList:true,subtree:true,characterData:true});});
   const title='A much longer presentation heading that should never move the cards while typing';
   await p.locator('#fe-preview h1').first().fill(title);await p.waitForTimeout(650);
@@ -505,7 +505,7 @@ test('switching slides commits the old thumbnail without rebuilding the navigato
  const {p,context,errors}=await setup();try{
   const first=p.locator('.fe-slide-button').first(),second=p.locator('.fe-slide-button').nth(1);
   await first.locator('.we-thumb-canvas').waitFor();
-  await p.locator('#fe-preview h1').first().click();await p.waitForTimeout(50);
+  await p.locator('#fe-preview h1').first().dblclick();
   const before=await first.locator('.we-thumbnail').textContent();
   await first.evaluate(el=>window.navOldCard=el);
   await p.locator('#fe-preview h1').first().fill('Committed when leaving this slide');await p.waitForTimeout(650);
@@ -522,7 +522,7 @@ test('canvas and Inspector text share a deferred snapshot until focus leaves the
  const {p,context,errors}=await setup();try{
   const card=p.locator('.fe-slide-button[aria-current=true]');await card.locator('.we-thumb-canvas').waitFor();
   const before=await card.locator('.we-thumbnail').textContent();
-  await p.locator('#fe-preview h1').first().click();await p.waitForTimeout(50);
+  await p.locator('#fe-preview h1').first().dblclick();
   await p.locator('#fe-preview h1').first().fill('Canvas edit waiting for completion');await p.waitForTimeout(400);
   await p.locator('#fe-block-text').focus();await p.waitForTimeout(100);
   assert.equal(await card.locator('.we-thumbnail').textContent(),before);
@@ -577,4 +577,29 @@ test('completed actions retain navigator keyboard focus and nonzero scroll posit
   assert.equal(await p.locator('#fe-slide-list').evaluate(el=>el.scrollTop),scroll);
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
+});
+
+test("Slide Sorter moves a selected pair across sections and Undo restores the original order", async () => {
+  const { p, context, errors } = await setup();
+  try {
+    const original = (await pack(p)).state;
+    const ordered = original.sections.flatMap((section) => original.slides.filter((slide) => slide.group === section.id));
+    const moved = ordered.slice(0, 2).map((slide) => slide.id);
+    await p.locator("#we-sorter-open").click();
+    await p.locator("#we-sorter .we-thumbnail").first().locator(".we-thumb-canvas").waitFor({ state: "attached" });
+    for (const id of moved) await p.locator(`.we-sorter-card[data-slide-id="${id}"] input`).check();
+    await p.locator("#we-sorter-destination").selectOption(ordered.at(-1).id);
+    await p.locator("#we-sorter-after").click();
+    assert.equal(await p.locator("#we-sorter-status").textContent(), "Moved 2 slides.");
+    await p.keyboard.press("Escape");
+    assert.equal(await p.locator("#full-editor").evaluate((element) => element.open), true);
+    const reordered = (await pack(p)).state;
+    const destination = reordered.slides.filter((slide) => slide.group === ordered.at(-1).group);
+    assert.deepEqual(destination.slice(-3).map((slide) => slide.id), [ordered.at(-1).id, ...moved]);
+    await p.locator("#fe-undo").click();
+    assert.deepEqual((await pack(p)).state, original);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
 });

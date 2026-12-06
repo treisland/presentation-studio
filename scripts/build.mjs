@@ -49,7 +49,21 @@ for (const [name, content] of Object.entries({ ...authoringFiles, "presentation.
   await writeFile(resolve(root, "dist/ai-authoring", name), content);
 const styles = (await Promise.all(config.styles.map(read))).join("\n");
 const vendor = await read(config.vendor);
-new vm.Script(vendor, { filename: config.vendor });
+const zipContext = { setImmediate, clearImmediate, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, TextEncoder, TextDecoder };
+new vm.Script(vendor, { filename: config.vendor }).runInNewContext(zipContext);
+const sampleRoot = "examples/content-sources/";
+const editableSample = new zipContext.JSZip();
+const sampleDate = new Date("2026-01-01T00:00:00Z");
+for (const file of ["presentation.json", "assets/headphones-original.jpg"]) {
+  editableSample.file(file, new Uint8Array(await readFile(resolve(root, sampleRoot, file))), { date: sampleDate, createFolders: false });
+}
+const linkedSample = new zipContext.JSZip();
+linkedSample.file("weekly-audio-deals-editable.zip", await editableSample.generateAsync({ type: "uint8array", compression: "DEFLATE" }), { date: sampleDate });
+for (const file of ["README.txt", "sync-update/weekly-deals.csv", "sync-update/description.md", "sync-update/headphones.jpg"]) {
+  linkedSample.file(file, new Uint8Array(await readFile(resolve(root, sampleRoot, file))), { date: sampleDate, createFolders: false });
+}
+const linkedSampleBytes = await linkedSample.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+await writeFile(resolve(root, "dist/content-sources-sample.zip"), linkedSampleBytes);
 const licenseFiles = (await readdir(resolve(root, "vendor/licenses"))).sort();
 const notices =
   (await read("LICENSE")) + "\n\n" + (await read("THIRD_PARTY_NOTICES.md")) +
@@ -98,6 +112,7 @@ for (const [name, kind, project] of [
     (await read(boot));
   app = app.replace("/* @BUILD_KIND */", JSON.stringify(kind));
   app = app.replace("/* @AUTHORING_PACK */", () => JSON.stringify(authoringFiles).replace(/</g, "\\u003c"));
+  app = app.replace("/* @CONTENT_SOURCES_SAMPLE */", () => JSON.stringify(Buffer.from(linkedSampleBytes).toString("base64")));
   new vm.Script(app, { filename: name + ".js" });
   let output = source;
   const json = (value) => JSON.stringify(value).replace(/</g, "\\u003c");

@@ -143,8 +143,10 @@ const studioEditing = Object.freeze({
         checkpoints: [...projectCheckpoints], meta: projectCopy(projectMeta), dirty: mediaDirty };
       try {
         projectState = candidate;
-        projectCheckpoints.push({ id: projectID("checkpoint"), name: "Before editing batch", created: new Date().toISOString(), state: before });
-        if (projectCheckpoints.length > 40) projectCheckpoints.shift();
+        projectAppendCheckpoint(projectCheckpoints, {
+          id: projectID("checkpoint"), name: "Before editing batch", created: new Date().toISOString(),
+          state: before, source: "recovery",
+        });
         projectPush(before);
         projectRender(true);
       } catch (error) {

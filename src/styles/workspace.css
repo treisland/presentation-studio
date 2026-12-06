@@ -442,3 +442,39 @@
   ) {
   display: none;
 }
+
+#full-editor #we-sorter {
+  width: min(1080px, 94vw);
+  max-height: 90vh;
+  background: var(--wb-surface, Canvas);
+  color: var(--wb-ink, CanvasText);
+}
+#we-sorter-grid {
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px 12px;
+}
+.we-sorter-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 12px;
+}
+.we-sorter-card {
+  display: block;
+  position: relative;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 5px;
+  overflow-wrap: anywhere;
+}
+.we-sorter-card[draggable="true"] { cursor: grab; }
+.we-sorter-card:has(input:checked) { outline: 2px solid #0066ff; }
+.we-sorter-card[data-we-drop]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 4px;
+  background: #0066ff;
+}
+.we-sorter-card[data-we-drop="before"]::after { left: -8px; }
+.we-sorter-card[data-we-drop="after"]::after { right: -8px; }

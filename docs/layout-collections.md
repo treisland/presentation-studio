@@ -69,7 +69,7 @@ The sequence reads left to right. Each panel has its own Fit/Fill/crop and capti
 
 ## Product rules
 
-Optional walkthroughs for the three core collections are available explicitly from Project → Editor walkthrough. They point to controls without performing authoring actions, support Skip/Close/Replay and reduced motion, and remain outside project/history/export state. The gallery distinguishes these cues from editable starter prompts and finished-demo content.
+Optional walkthroughs for the three core collections are available explicitly from Help → Editor walkthrough. They point to controls without performing authoring actions, support Skip/Close/Replay and reduced motion, and remain outside project/history/export state. The gallery distinguishes these cues from editable starter prompts and finished-demo content.
 
 The example gallery now supplies purpose/image-layout filters and complete, read-only slide previews, including multi-image cells, captions and an accessible text/description view. Use starter/demo reuses the guarded new-project path; preview and filter state are editor-only. No orientation filter is shown because all current collections are 16:9.
 

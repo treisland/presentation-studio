@@ -229,7 +229,7 @@ test("inline text, formatting, cards, lists, safe paste, tables, and commands us
   const { p, errors } = await setup();
   try {
     const heading = p.locator("#fe-preview h1");
-    await heading.click();
+    await heading.dblclick();
     await heading.fill("Hello visual editor");
     await p.waitForTimeout(700);
     assert.equal(await heading.getAttribute("contenteditable"), "true");
@@ -263,7 +263,7 @@ test("inline text, formatting, cards, lists, safe paste, tables, and commands us
         .evaluate((e) => getComputedStyle(e).textAlign),
       "center",
     );
-    await p.locator("#fe-preview h1").click();
+    await p.locator("#fe-preview h1").dblclick();
     await selectText(p, "#fe-preview h1 strong", 1, 4);
     await reveal(p,"#vb-bold");
     await p.locator("#vb-bold").click();
@@ -275,7 +275,7 @@ test("inline text, formatting, cards, lists, safe paste, tables, and commands us
     await p.locator("#fe-undo").click();
     assert.equal(await p.locator("#fe-preview h1 strong").innerText(), "Hello");
     const lead = p.locator("#fe-preview .lead");
-    await lead.click();
+    await lead.dblclick();
     await lead.fill("");
     await p.evaluate(() => {
       const d = new DataTransfer();
@@ -319,7 +319,7 @@ test("inline text, formatting, cards, lists, safe paste, tables, and commands us
     await p.locator("#fe-preview h1").press("Escape");
     await addSlide(p, "table");
     const first = p.locator("#fe-preview tbody td").first();
-    await first.click();
+    await first.dblclick();
     await first.fill("Edited cell");
     await first.press("Tab");
     await p.keyboard.type("Updated detail");
@@ -464,7 +464,7 @@ test("legacy ZIP supports theme and block editing through export and reopen", as
     assert.equal(await p.locator(".fe-slide-button").count(), 9);
     const initial = await pack(p, "legacy-visual-before.json");
     const h = p.locator("#fe-preview h1");
-    await h.click();
+    await h.dblclick();
     await h.fill("Customer security workshop");
     await selectText(p, "#fe-preview h1");
     await reveal(p,"#vb-bold");

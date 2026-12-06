@@ -105,7 +105,7 @@ export async function inspectContent(page, name) {
     const prefix={Tables:'table:',Commands:'code:',Text:'text:'}[name];
     if(prefix&&await page.locator('#ci-field-target').isVisible()){
       const value=await page.locator('#ci-field-select option').evaluateAll((options,prefix)=>options.find(option=>option.value.startsWith(prefix))?.value,prefix);
-      if(value)await page.locator('#ci-field-select').selectOption(value);
+      if(value){await reveal(page,'#ci-field-select');await page.locator('#ci-field-select').selectOption(value);}
     }
     if(name==='Tables')await reveal(page,'#fe-table-grid');
     return;

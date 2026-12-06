@@ -266,3 +266,10 @@
 #fe-preview [data-block-mode="edit"] .media-original :is(.vb-target,.db-block) {pointer-events:auto;}
 #fe-preview [data-block-mode="edit"] .canvas-hover {outline:calc(1px / var(--db-scale,.4)) dashed #4376b8;outline-offset:2px;}
 #fe-preview [data-block-mode="edit"] :is(.db-selected,.ce-selected).canvas-hover {outline-style:solid;}
+#fe-preview .canvas-group-hover {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: calc(1px / var(--db-scale,.4)) dashed #4376b8;
+  z-index: 1010;
+}

@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+- Show selection and lock guidance before the active Inspector controls.
+
+- Refresh the pinned Node container image with patched BusyBox and OpenSSL packages.
+
+- Preview an image from the connected folder beside the selected slide image before linking or adding it.
+
+- Reuse a saved image, text, or spreadsheet source to link an existing slide block or add linked content to another slide. Review shared updates together.
+
+- Review and apply a replacement linked image when the previously imported file can no longer be read. Reconnect the source folder from the affected review row if the replacement cannot be read.
+
+- Pick custom text colors visually with a hue slider and saturation/brightness field, with exact hex entry available separately.
+
+- Keep text alignment visible when widening the editor, expose it under Format, and move the manual template-detach action out of the toolbar.
+
+- Put common formatting controls on the selected-text toolbar and add a compact, theme-aware text color picker.
+
+- Group File commands by task, give AI authoring its own menu, and retire the post-import AI slide layout command.
+
+- Retry replaced linked files during folder sync and keep reviewed updates readable if the source changes again.
+
+- Select all applicable linked-content changes, or compare individual groups and combined slide updates in a larger side-by-side viewer.
+
+- Try linked content with a downloadable weekly-deals deck and source folder. See supported formats and limits in Content Sources.
+
+- Link slide text and images to structured folders and review grouped source changes before applying them together.
+
+- Build an optional, editable prompt for a new AI-authored deck and follow in-app guidance for attachments, JSON output, and import repair.
+
+- Save and restore named snapshots with per-project suggested numbers, timestamps, and a preview. Applying AI changes and restoring a snapshot each take one Undo step.
+
+- Follow a quick start and copy a starter prompt for the AI Instruction Pack.
+- Compare imported AI changes side by side, select individual slide updates, and apply them as a restorable revision.
+
+- Drag groups by the body of a member. Hover shows the group outline before moving.
+- Group eligible template items and media with free objects, and add or remove members without shifting the layout.
+
+- Choose where to start presenting and return to the slide you last presented when reopening the editor.
+- Show the next slide and section in Presenter View, with a control to leave looping sections.
+- Open the affected media or code controls directly from readiness findings.
+
+- Surface the relevant edit actions when selecting an object. Collapse the entire Inspector from its header to expand the slide workspace.
+
+- Select canvas content with one click. Double-click text or press E to edit.
+
+- Drag and nudge supported template content without a setup step. Reset restores the original template slot.
+- Add canvas shortcuts for edge alignment, corner placement, move mode, editing and object locks.
+- Review AI-generated code overflow and split snippets onto dedicated slides at a readable size.
+
+- Show the existing ZIP file and expansion limits before import and distinguish size errors from cancellation.
+- Export the current slide or a Slide Sorter selection as an offline Playback ZIP.
+- Export an AI revision package and review an updated project as a named revision before making it current.
+
+- Playback ZIPs start at the first visible section and play all visible slides in order by default. Set a section to loop explicitly if needed, or use Next section during playback.
+- Reorder a deck in the expanded Slide Sorter and move selected slides together within or between sections.
+- Drag free blocks and unlocked images directly from their body in Edit blocks mode.
+- Download the AI Instruction Pack directly from the editor header.
+
 ## 0.20.0 — 2026-11-16
 
 - Promote the maintainer-accepted media authoring and canvas reliability runtime to production after beta/RC validation, with explicit dense-deck latency and compatibility limits.
@@ -447,11 +504,15 @@
 
 The entries below retain the earlier development milestones and numbering.
 
-## Unreleased — Editor workspace
+## Unreleased
+
+- Select canvas content with one click. Double-click text or press E to edit. — Editor workspace
 
 Added a three-column editor with a contextual inspector, sectioned lazy-rendered thumbnails, lock/hidden indicators, within-section drag reordering, block font-size controls, and a separate project settings dialog. Added Fit and 50–200% editor zoom, pointer-centered wheel zoom, keyboard shortcuts and Space/middle-button panning. Transient view state does not enter project data or playback. Existing editing, booth and legacy import flows remain supported.
 
-## Unreleased — Direct media editing and booth mode
+## Unreleased
+
+- Select canvas content with one click. Double-click text or press E to edit. — Direct media editing and booth mode
 
 Added preview file-drop zones, a draggable/keyboard-accessible placement grid for existing media, replacement, free placement, proportional resize, snapping, crop, keyboard nudges, multiple media objects, layering, captions, alternative text, hide/delete, and single-operation undo. Added object/slide/presentation design locks and protection against indirect section edits.
 

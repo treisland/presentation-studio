@@ -12,6 +12,7 @@ function vfSync() {
   $('vf-title').textContent = current?.dataset.title || 'Presentation';
   const groups = projectReady ? projectState.sections.filter(s => !s.hidden && s.name.trim() && models.some(m => m.group === s.id)) : [];
   $('menu').textContent = groups.length >= 2 ? 'Sections' : 'Slides';
+  $('vf-next-section').hidden = !nextSectionID();
   $('menu').title = 'Find a slide (M)';
   $('menu').hidden = models.length <= 1;
   for (const id of ['prev','next','vf-count']) $(id).hidden = slides.length <= 1;
@@ -87,7 +88,16 @@ function vfMount() {
   const title = document.createElement('span'); title.id = 'vf-title'; left.append(title,$('menu'));
   const center = document.createElement('div'); center.className = 'vf-center';
   const countdown = document.createElement('span'); countdown.id = 'vf-countdown'; countdown.setAttribute('role','timer'); countdown.setAttribute('aria-live','off'); countdown.title='Time remaining on this slide';
-  center.append($('prev'),$('play'),$('next'),countdown);
+  const nextSection = document.createElement('button');
+  nextSection.id = 'vf-next-section';
+  nextSection.textContent = 'Next section';
+  nextSection.title = 'Next section (Shift+N)';
+  nextSection.setAttribute('aria-keyshortcuts','Shift+N');
+  nextSection.onclick = () => {
+    hubMenusClose();
+    advanceSection();
+  };
+  center.append($('prev'),$('play'),$('next'),nextSection,countdown);
   const right = document.createElement('div'); right.className = 'vf-right';
   const count = document.createElement('button'); count.id = 'vf-count'; count.onclick = openMenu;
   right.append(count,$('full'),$('open-full-editor'),$('hub-player-more'));
@@ -98,8 +108,11 @@ function vfMount() {
   const compact = () => {
     if (innerWidth < 640) more.append(count,$('open-full-editor'));
     else { right.prepend(count); right.insertBefore($('open-full-editor'),$('hub-player-more')); }
-    if (innerWidth < 560) more.prepend($('full'));
-    else right.insertBefore($('full'),$('open-full-editor').parentElement===right?$('open-full-editor'):$('hub-player-more'));
+    if (innerWidth < 560) more.prepend($('full'), nextSection);
+    else {
+      right.insertBefore($('full'),$('open-full-editor').parentElement===right?$('open-full-editor'):$('hub-player-more'));
+      center.insertBefore(nextSection, countdown);
+    }
   };
   addEventListener('resize',compact); compact();
   const nav = document.createElement('section'); nav.id = 'vf-navigator';

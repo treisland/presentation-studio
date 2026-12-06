@@ -53,7 +53,7 @@ test('inline sessions block batches after typing flush until the author finishes
   const page = await setup();
   try {
     const heading = page.locator('#fe-preview h1').first();
-    await heading.click();
+    await heading.dblclick();
     await page.keyboard.press('Control+a');
     await page.keyboard.type('Inline authoring');
     // A saved draft proves the typing debounce has flushed without ending the session.

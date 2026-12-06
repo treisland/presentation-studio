@@ -115,32 +115,3 @@ function paBuild(raw, identity) {
   }, state, checkpoints: [], history: { past: [], future: [] } });
   return { pack, report };
 }
-function paNodeType(node) {
-  if(node.attrs?.['data-studio-chart'])return'chart';
-  const recorded = paBlockTypes.find(type => mgHas(node, "pa-" + type));
-  if (recorded) return recorded;
-  const widget = Object.keys(paWidgetCatalog).find(type => mgHas(node, "component-" + type) || mgHas(node, "db-" + type));
-  if (widget) return widget;
-  if (projectFind({ tree: [node] }, item => item.tag === "table").length) return "table";
-  if (projectFind({ tree: [node] }, item => mgHas(item, "terminal")).length) return "code";
-  return "paragraph";
-}
-editingRegisterOperation("authoring.layout", (state, operation) => {
-  if (!Object.hasOwn(paLayoutCatalog, operation.layout)) editingFail("INVALID", "Choose a supported authoring layout.");
-  const slide = editingSlide(state, operation.slideId);
-  if (!/\bpa-slide\b/.test(slide.classes)) editingFail("INVALID", "Select a slide imported with the AI authoring workflow.");
-  const entries = spEntries(slide, state);
-  if (entries.some(spProtected)) editingFail("LOCKED", "Unlock all slide elements before reflowing.");
-  if (entries.some(entry => entry.meta.group)) editingFail("INVALID", "Ungroup the slide elements before reflowing.");
-  const body = slide.tree.filter(node => dbID(node) && !mgHas(node, "pa-title") && !mgHas(node, "pa-sources"));
-  if (body.length > paLimits.blocks) editingFail("INVALID", "Reflow supports at most 30 content elements. Arrange this slide manually.");
-  const blocks = body.map(node => ({ type: paNodeType(node) }));
-  const selected = paChooseLayout({ layout: operation.layout, blocks }, state.slides.indexOf(slide)).selected;
-  const placements = paPlacements(blocks, selected, slide.tree.some(node => mgHas(node, "pa-sources")));
-  body.forEach((node, i) => {
-    if (!mgHas(node, "pa-element")) node.attrs.class += " pa-element pa-" + blocks[i].type;
-    dbPlace(node, placements[i]);
-  });
-  slide.classes = slide.classes.replace(/\bpa-layout-[\w-]+\b/g, "").trim() + " pa-layout-" + selected;
-  slide.template = ["hero", "comparison", "workflow", "table", "code"].includes(selected) ? selected : "blank";
-});

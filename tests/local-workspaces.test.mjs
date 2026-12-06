@@ -113,7 +113,7 @@ test('traversal archives, decompression limits, future project versions and unsu
   const {page,errors}=await open();try{
     const traversal=new zipContext.JSZip();traversal.file('presentation.json',JSON.stringify(blank));traversal.file('assets/../secret.txt','untrusted');
     const expansion=new zipContext.JSZip();expansion.file('presentation.json',' '.repeat(21*1024*1024));
-    for(const [archive,expected] of [[traversal,/Unsafe ZIP entry/],[expansion,/expansion limit/]]) {
+    for(const [archive,expected] of [[traversal,/Unsafe ZIP entry/],[expansion,/presentation\.json exceeded the 20 MiB limit while unpacking/]]) {
       const bytes=await archive.generateAsync({type:'uint8array',compression:'DEFLATE'});
       const error=await page.evaluate(async bytes=>{
         try{await __lwTest.load(new File([new Uint8Array(bytes)],'bad.zip'));return 'accepted';}catch(e){return e.message;}
@@ -134,12 +134,54 @@ test('traversal archives, decompression limits, future project versions and unsu
   }finally{await page.close();}
 });
 
+test('optional prompt builder creates editable prompts with model and import guidance', async () => {
+  const { page, errors } = await open();
+  try {
+    const description = page.getByRole("textbox", { name: "Description" });
+    assert.equal(await description.isVisible(), false);
+    assert.equal(await page.locator("#lw-pack").isVisible(), true);
+    assert.equal(await page.locator("#lw-file").isVisible(), true);
+    await page.getByText("Build a Prompt", { exact: false }).click();
+    const generate = page.getByRole("button", { name: "Generate prompt" });
+    const output = page.getByRole("textbox", { name: "Generated prompt" });
+    await description.fill("   ");
+    await generate.click();
+    assert.equal(await output.isVisible(), false);
+    await description.fill("Show new hires how to triage support tickets.");
+    await generate.click();
+    assert.match(await output.inputValue(), /Suggest a slide count/);
+    await page.getByLabel("Presentation type").selectOption("Training");
+    await page.getByLabel("What should learners be able to do afterward?").fill("Recognize urgent tickets");
+    await page.getByLabel("Target slide count").fill("8");
+    await page.getByLabel("Audience", { exact: true }).fill("New support hires");
+    await page.getByLabel("Source material").fill("Support handbook");
+    await page.getByLabel("Include speaker notes").check();
+    await generate.click();
+    const generated = await output.inputValue();
+    for (const text of ["Training", "Recognize urgent tickets", "Aim for 8 slides", "New support hires",
+      "Support handbook", "speaker notes", "presentation.schema.json", "single code block"]) {
+      assert(generated.includes(text), text);
+    }
+    await output.fill(generated + "\nUse concise slide titles.");
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await page.getByRole("button", { name: "Copy prompt", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#lw-prompt-status").textContent.includes("Copy the selected prompt"));
+    assert.match(await output.inputValue(), /Use concise slide titles\.$/);
+    await page.getByText("Using your AI assistant", { exact: true }).click();
+    assert.equal(await page.getByText(/If it cannot accept attachments/).isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
 test('imported browser project survives reopening while downloads remain independent',async()=>{
   const {page,errors}=await open({nativeAvailable:true});try{
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await page.getByRole("button", { name: "Copy starter prompt" }).click();
+    assert.match(await page.getByRole("textbox", { name: "Starter prompt" }).inputValue(), /presentation.schema.json/);
     const instructionDownload=page.waitForEvent('download');await page.locator('#lw-pack').click();
     const instructionZip=await zipContext.JSZip.loadAsync(new Uint8Array(await readFile(await(await instructionDownload).path())));
     assert(instructionZip.file('presentation.schema.json'));assert(instructionZip.file('capabilities.json'));
-    assert.match(await instructionZip.file('AUTHORING.md').async('string'),/AI presentations/);
+    assert.match(await instructionZip.file('AUTHORING.md').async('string'),/Create with AI/);
     assert.equal(instructionZip.file('presentation.json'),null);
     await page.locator('#lw-json').fill(JSON.stringify(example));await page.locator('#lw-validate').click();
     await page.locator('#lw-review h3').waitFor();await accept(page);
@@ -156,4 +198,22 @@ test('imported browser project survives reopening while downloads remain indepen
     assert.deepEqual(recordsAfter.find(record=>record.pack.meta.id===before.meta.id).pack.state,before.state);
     assert.deepEqual(await page.evaluate(()=>__forbiddenCalls),[]);assert.deepEqual(errors,[]);
   }finally{await page.close();}
+});
+
+test('AI review splits overflowing code at line boundaries without losing text',async()=>{
+  const {page,errors}=await open();
+  try {
+    const code=Array.from({length:70},(_,index)=>'    operation_'+index+'()').join('\n');
+    const doc={format:'presentation-studio-authoring',version:1,title:'Code fit',slides:[{title:'Example',blocks:[{type:'code',text:code}]}]};
+    await page.locator('#lw-json').fill(JSON.stringify(doc));
+    await page.locator('#lw-validate').click();
+    await page.locator('#pa-review-warnings').getByText(/Code runs below/).waitFor();
+    await page.getByRole('button',{name:'Fit code on dedicated slides'}).click();
+    await page.getByText(/No measured text overflow detected/).waitFor();
+    await accept(page);
+    const pack=await page.evaluate(()=>__lwTest.pack());
+    assert(pack.state.slides.length>1);
+    assert.equal(pack.state.slides.map((slide)=>slide.commands.shared).join('\n'),code);
+    assert.deepEqual(errors,[]);
+  } finally {await page.close();}
 });

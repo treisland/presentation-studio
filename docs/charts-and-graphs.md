@@ -73,7 +73,7 @@ contrast in the actual presentation; small chart objects can be hard to read.
 ## Saving, reuse and portability
 
 AI authoring supports a native `chart` block in portable v1 and v2. Download a
-fresh AI instruction pack from AI presentations and attach its instructions,
+fresh AI instruction pack from the AI menu and attach its instructions,
 matching schema, capability catalog and `charts.json` example to your assistant.
 The four chart kinds use the same data limits and editable native operations as
 the Library. Choose `layout: chart` or `auto`, preferably one chart per slide.
