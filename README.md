@@ -12,9 +12,9 @@
 
 A portable HTML presentation player and editor. Start with a short, generic demo or a blank presentation, then add your own content, branding, questions, and media. No application server or database is required.
 
-## 0.20.0 — media authoring and canvas reliability
+## 0.30.0-beta.1 — editing, linked content, and playback
 
-The maintainer accepted the tested 0.20 candidate on 2026-11-16. This production release combines local narration recording and Project media management with clearer canvas selection, overlap choices, consistent gesture completion and explicit Slide/Selection alignment. Existing content editing, original media, recovery and portable exports remain intact. Dense decks can still show noticeable release delay; the 50 ms target is not met. See [release validation](docs/releases/0.20.0-validation.md), [canvas reliability](docs/canvas-reliability.md) and [Project media](docs/media-authoring.md).
+The beta candidate adds reusable folder sources, visual review of linked updates, explicit snapshots, and round-trip AI editing. It also improves direct canvas editing, slide sorting, and offline section playback. Start with the [beta guide](docs/releases/0.30.0-beta.1.md) and see the [validation record](docs/releases/0.30.0-beta.1-validation.md).
 
 ## Previous 0.19 production release
 
@@ -88,7 +88,7 @@ For a localhost preview, run `npm run serve`, then open `http://127.0.0.1:4173`.
 
 [Quick start](docs/quick-start.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Content and branding](docs/content-and-branding.md) · [Open-source release](docs/open-source-release.md) · [Roadmap](docs/roadmap.md) · [Troubleshooting](docs/troubleshooting.md)
 
-Version 0.20.0. Media authoring and canvas reliability. See the [release notes](docs/releases/0.20.0.md), [validation record](docs/releases/0.20.0-validation.md) and [known issues](docs/known-issues.md). Released under the [Apache License 2.0](LICENSE).
+Version 0.30.0-beta.1. See the [release notes](docs/releases/0.30.0-beta.1.md), [validation record](docs/releases/0.30.0-beta.1-validation.md) and [known issues](docs/known-issues.md). Released under the [Apache License 2.0](LICENSE).
 
 ## Development process
 

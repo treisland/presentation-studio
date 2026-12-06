@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.30.0-beta.1
+
 - Show selection and lock guidance before the active Inspector controls.
 
 - Refresh the pinned Node container image with patched BusyBox and OpenSSL packages.
