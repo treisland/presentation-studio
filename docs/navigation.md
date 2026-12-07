@@ -12,6 +12,12 @@ Only absolute HTTP(S) URLs without embedded credentials are accepted. External r
 
 Slide destinations reference stable IDs, so reordering retains the destination. A duplicated element keeps its original destination, including a self-link to the original slide. Project copies/imports retain slide IDs. Components retain destination IDs: when inserted into another project they may need a new destination. Missing/deleted targets display a warning in the Inspector and a visible message when activated. Presentation links outside the selected playback loop report that limitation. Next/previous follow project slide order and stop at its boundaries. Booth exports use their retained slide order. Booth navigation and external-link permissions apply independently.
 
+## AI citations and existing hyperlinks
+
+AI slide sources appear as individual **Text Link** blocks. Select a source and choose **Interaction** to see or change its URL. The label is editable through the regular text controls.
+
+For a link inside existing slide text, select the text and choose **Edit hyperlink** in the Inspector. If there is more than one link, pick its label in the **Hyperlink** list. Use **Save link URL** to replace the destination, or **Remove hyperlink** to keep the text and remove its destination. **Link to content source** manages links to local files and spreadsheet fields.
+
 ## Compatibility and review
 
 Actions are validated optional fields in existing per-object design metadata. Save/recovery, component libraries and editable/playback/booth exports retain them. Existing imports and the background native-v3 guard remain unchanged. Use the current Studio build to edit action-enabled projects; older builds do not understand these new fields. The portable AI authoring v1 schema does not introduce new action fields.

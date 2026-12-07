@@ -97,9 +97,16 @@ function paBuild(raw, identity) {
       if (block.type === "code") codeUsed = true;
     }
     if (input.sources?.length) {
-      const key = paNativeElement(state, slide, { type: "paragraph", text: "" }, { x: .055, y: .79, w: .89, h: .13 }, notices, codeUsed);
-      const sources = slide.tree.find(node => dbID(node) === key); sources.attrs.class += " pa-sources";
-      sources.children = input.sources.map(source => projectNode("p", "", [{ tag: "a", attrs: { href: source.url }, children: [{ text: source.label }] }]));
+      const columns = Math.ceil(input.sources.length / 3);
+      const width = .89 / columns;
+      for (const [i, source] of input.sources.entries()) {
+        const key = paNativeOperation(state, { type: "block.create", slideId: slide.id,
+          kind: "text-link", label: source.label,
+          placement: { x: .055 + (i % columns) * width, y: .79 + Math.floor(i / columns) * .06, w: width, h: .06 } });
+        slide.tree.find(node => dbID(node) === key).attrs.class += " pa-sources";
+        paNativeOperation(state, { type: "navigation.set", slideId: slide.id, keys: [key],
+          action: { type: "url", url: source.url } });
+      }
     }
     if (input.blocks.length > 6) notices.push("Many elements on one slide; consider splitting it for readable text.");
     slide.templateBase = projectCopy(slide.tree); slide.templateClasses = slide.classes; slide.templateCommands = projectCopy(slide.commands);

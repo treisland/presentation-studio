@@ -24,7 +24,7 @@ Use layout: auto by default, or a compatible hero/comparison/workflow/table/code
 
 Keep within the schema limits: 100 slides, 30 blocks per slide, 10,000 characters per text value, 20,000 characters of notes, 20 list items, 10 table columns, 30 rows, 10 sources per slide and 2 MB for the JSON file. Prefer 3–5 blocks and about 50 visible words per slide. These are upper bounds, not good slide design targets. Split overcrowded slides. Use headings logically and concise descriptions for image placeholders. No actual images, remote media or fonts are fetched by this format.
 
-Verify claims when research tools are available. Never fabricate sources, quotes or facts; explicitly flag uncertainty in notes. Include sources beside supported claims through the slide sources array. The user must review accuracy, licensing and sources. Source URLs become clickable links; they are not evidence that Studio verified a claim.
+Verify claims when research tools are available. Never fabricate sources, quotes or facts; explicitly flag uncertainty in notes. Include sources beside supported claims through the slide sources array. The user must review accuracy, licensing and sources. Each source becomes a native Text Link. In Studio, select it and open **Interaction** to edit its URL. Verify sources before presenting.
 
 ## Charts and Library coverage
 
