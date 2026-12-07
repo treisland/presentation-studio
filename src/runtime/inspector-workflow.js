@@ -63,6 +63,7 @@ function iwPaint() {
   let action = iwActions[kind];
   let secondary = null;
   if (shape) action = ["Appearance","sp-style","style"];
+  else if (kind==="text" && navInlineLinks(projectModel(),context).length) secondary=["Edit hyperlink","nav-inline-url"];
   else if (kind==="text" && root?.node && mgHas(root.node,"nav-button")) secondary=["Interaction","nav-type"];
   else if (kind === "text" && !context.path) action = null;
   else if (kind === "media") action = media ? [media.kind==="video"?"Replace video":"Replace image","ce-replace"] : ["Add media","ce-upload"];

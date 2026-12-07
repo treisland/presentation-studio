@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Import AI citations as native Text Links and edit or remove hyperlinks in existing slide text from the Inspector.
+
 ## 0.30.0-beta.1
 
 - Keep legacy section playlists in sync when applying AI slide order changes.

@@ -584,7 +584,7 @@ projectInit = function (...args) {
   menu.setAttribute("role", "menuitem");
   $("hub-project-menu").querySelector(":scope > .hub-menu-items").append(menu);
   const inspector = $("iw-actions");
-  if (inspector) inspector.append(componentButton("Link content…", () => {
+  if (inspector) inspector.append(componentButton("Link to content source…", () => {
     const selection = icSelection();
     const media = selection.selected?.find((item) => item.media?.kind === "image");
     open(selection.path ? "text:" + selection.path : media ? "image:" + media.object : null);

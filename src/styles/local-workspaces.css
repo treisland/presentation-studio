@@ -71,3 +71,4 @@
 #lw-panel .lw-prompt-check input { width: auto; }
 #lw-panel .lw-ai-help li { overflow-wrap: anywhere; margin-block: 6px; }
 @media (max-width: 520px) { #lw-panel .lw-prompt-fields { grid-template-columns: minmax(0, 1fr); } }
+.pa-slide > .pa-sources.nav-text-link { align-items: flex-start; justify-content: center; text-align: left; overflow-wrap: anywhere; }

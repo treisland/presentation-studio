@@ -128,9 +128,66 @@ test('preview is inert and isolated; explicit overrides and incompatible layouts
     await page.setViewportSize({width:1366,height:900});
     await accept(page);assert.equal((await snapshot(page)).state.slides[0].classes.includes('pa-layout-comparison'),true);
     assert.equal((await snapshot(page)).state.slides[0].notes,document.slides[0].notes);
-    assert.equal(await page.locator('#fe-preview .pa-sources a').getAttribute('href'),'https://example.com/source');
+    const citation=page.locator('#fe-preview .pa-sources.nav-text-link');
+    await citation.locator('p').click();
+    await page.getByRole('button',{name:'Interaction',exact:true}).click();
+    assert.equal(await page.locator('#nav-url').inputValue(),'https://example.com/source');
+    await page.locator('#nav-url').fill('https://example.com/updated');
+    await page.locator('#nav-url').press('Enter');
+    const revised=await snapshot(page);
+    const key=blockID(revised.state.slides[0].tree.find(node=>node.attrs.class.includes('pa-sources')));
+    assert.equal(revised.state.design.slides[revised.state.slides[0].id].objects[key].action.url,'https://example.com/updated');
+    const restored=await importZip(browser,await exportZip(page),revised.projectId);
+    try {
+      assert.deepEqual((await snapshot(restored)).state.design,revised.state.design);
+      await restored.locator('#fe-preview .pa-sources p').click();
+      await restored.getByRole('button',{name:'Interaction',exact:true}).click();
+      assert.equal(await restored.locator('#nav-url').inputValue(),'https://example.com/updated');
+      await restored.locator('#vb-preview-mode').click();
+      const request=restored.context().waitForEvent('request',{predicate:item=>item.url()==='https://example.com/updated'});
+      const opened=restored.waitForEvent('popup');
+      await restored.locator('#fe-preview .pa-sources').click();
+      await request;
+      const popup=await opened;
+      try { assert.equal(await popup.evaluate(()=>window.opener),null); }
+      finally { await popup.close(); }
+    } finally { await restored.close(); }
     assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
   }finally{await page.close();}
+});
+
+test('existing inline hyperlinks can be edited or removed without changing nearby content',async()=>{
+  const {page,errors}=await setup();
+  try {
+    const source={format:'presentation-studio-authoring',version:1,title:'Legacy links',slides:[
+      {title:'Legacy links',blocks:[{type:'paragraph',text:'Citation'}]}]};
+    const pack=await page.evaluate(source=>__paTest.build(source).pack,source);
+    const paragraph=pack.state.slides[0].tree.find(node=>node.attrs.class.includes('pa-paragraph')).children[0];
+    paragraph.children=[{text:'Read '},{tag:'a',attrs:{href:'https://example.com/reference'},children:[{tag:'strong',attrs:{},children:[{text:'the source'}]}]},{text:' for details.'}];
+    await page.locator('#fe-import-file').setInputFiles({
+      name:'legacy-links.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack)),
+    });
+    await page.waitForFunction(id=>window.presentationStudioEditing.read().projectId===id,pack.meta.id);
+    await page.locator('#fe-preview .pa-paragraph p').click();
+    await page.getByRole('button',{name:'Edit hyperlink',exact:true}).click();
+    const url=page.getByRole('textbox',{name:'Link URL',exact:true});
+    assert.equal(await url.inputValue(),'https://example.com/reference');
+    await url.fill('javascript:alert(1)');
+    await page.getByRole('button',{name:'Save link URL',exact:true}).click();
+    assert.equal(await url.getAttribute('aria-invalid'),'true');
+    await url.fill('https://example.com/revised');
+    await page.getByRole('button',{name:'Save link URL',exact:true}).click();
+    const link=page.locator('#fe-preview .pa-paragraph a');
+    assert.equal(await link.getAttribute('href'),'https://example.com/revised');
+    assert.equal(await link.locator('strong').textContent(),'the source');
+    assert.match(await page.locator('#fe-preview .pa-paragraph p').textContent(),/Read the source for details/);
+    await page.locator('#fe-preview .pa-paragraph p').click();
+    await page.getByRole('button',{name:'Edit hyperlink',exact:true}).click();
+    await page.getByRole('button',{name:'Remove hyperlink',exact:true}).click();
+    assert.equal(await link.getAttribute('href'),null);
+    assert.equal(await link.locator('strong').textContent(),'the source');
+    assert.deepEqual(errors,[]);
+  } finally{await page.close();}
 });
 
 test('imported widgets edit, move, resize, rename, lock, remove and Undo through native operations, then reopen offline',async()=>{
