@@ -40,6 +40,7 @@
         : "generic",
       hidden: !!s.hidden,
       headerLabel: String(s.headerLabel || "").slice(0, 80),
+      ...(["advance", "loop"].includes(s.endBehavior) ? { endBehavior: s.endBehavior } : {}),
     };
   }
   projectValidateState = function (raw, nested = false) {
@@ -478,6 +479,7 @@
       : studioNormalize(projectState);
     projectMeta.name = projectState.projectName || projectMeta.name;
     projectApplying = true;
+    if (!projectModel()) projectSelected = projectState.slides[0].id;
     mediaPauseAll();
     const activeID = slides[index]?.dataset.mediaId;
     studioSyncGroups();
@@ -547,6 +549,7 @@
       else decks[section.id] = groupNodes;
     }
     for (const [id, loop] of Object.entries(projectState.loops)) {
+      if (projectState.sections.some((section) => section.id === id && section.endBehavior)) continue;
       const loopNodes = loop.slideIds
         .filter((sid) => studioEffectiveVisible(projectModel(sid)))
         .map((sid) => nodes.get(sid));
@@ -576,6 +579,8 @@
     mediaConfig = { schemaVersion: 1, slides: projectCopy(projectState.media) };
     allSlides.forEach(mediaApply);
     projectUpdateQABanks();
+    if (projectPlayback && !nodes.has(activeID) && projectState.sections.every((s) => s.endBehavior))
+      deck = projectState.sections.find((s) => decks[s.id]?.length)?.id;
     if (!decks[deck]?.length)
       deck =
         Object.keys(projectState.loops).find((id) => decks[id]?.length) ||
@@ -593,8 +598,6 @@
     for (const [id, m] of Object.entries(memory))
       if (decks[id])
         m.index = Math.max(0, Math.min(m.index, decks[id].length - 1));
-    if (!nodes.has(projectSelected))
-      projectSelected = projectState.slides[0].id;
     projectTheme();
     buildDots();
     render();
@@ -740,6 +743,7 @@
           product: "generic",
           hidden: false,
           headerLabel: "",
+          endBehavior: "advance",
         },
       ],
       sectionTrash: [],
@@ -840,6 +844,7 @@
             product: chosen.product,
             hidden: false,
             headerLabel: "",
+          endBehavior: "advance",
           };
           projectState.sections.push(group);
         }
@@ -1267,6 +1272,7 @@
     $("studio-section-kind").value = section.kind;
     $("studio-section-header").value = section.headerLabel;
     $("studio-section-hidden").checked = section.hidden;
+    $("studio-section-end").value = section.endBehavior || "";
     $("studio-section-id").textContent = "Permanent section ID: " + section.id;
     $("studio-section-destination").replaceChildren();
     projectState.sections
@@ -1559,6 +1565,7 @@
           product: "generic",
           hidden: false,
           headerLabel: "",
+          endBehavior: "advance",
         };
         projectState.sections.push(section);
         studioSection = section.id;
@@ -1590,6 +1597,14 @@
             (s) => s.id === studioSection,
           ).headerLabel = e.target.value),
       );
+    $("studio-section-end").onchange = (event) => {
+      const value = event.target.value;
+      projectChange(() => {
+        const section = projectState.sections.find((item) => item.id === studioSection);
+        if (value) section.endBehavior = value;
+        else delete section.endBehavior;
+      });
+    };
     $("studio-section-hidden").onchange = (e) => {
       const section = projectState.sections.find((s) => s.id === studioSection),
         hidden = e.target.checked;

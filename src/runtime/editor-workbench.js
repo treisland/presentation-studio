@@ -1,18 +1,23 @@
-let wbReady = false;
+let wbReady = false, wbToolbarStamp = "";
 const wbPanelChoices = { slides: false, inspector: false, inspectorWidth: false };
 function wbToolbarLayout() {
   if (!wbReady) return;
   const toolbar = $('component-toolbar'), more = $('component-more-popover'), view = $('we-view-tools');
   const focused = document.activeElement;
-  const optional = ['component-arrange-trigger', 'component-text-trigger', 'component-media-trigger', 'wb-customize', 'component-colors-trigger'];
+  const optional = ['component-arrange-trigger', 'component-text-trigger', 'component-media-trigger', 'component-colors-trigger', ...($('ft-tools') ? ['ft-tools'] : [])];
+  const width = toolbar.clientWidth;
+  const stamp = JSON.stringify([width, ...optional.map(id => [id, $(id).hidden])]);
+  if (stamp === wbToolbarStamp) return;
+  wbToolbarStamp = stamp;
   for (const id of optional) if ($(id).parentElement !== toolbar) view.before($(id));
-  if(toolbar.clientWidth<600){for(const id of optional)more.append($(id));}
+  if (typeof ftLayoutControls === 'function') ftLayoutControls(width);
+  view.classList.toggle('component-view-compact', width < 760);
+  if (width < 760) for (const id of optional) if (id !== 'ft-tools') more.append($(id));
   for (const id of optional) {
-    if (toolbar.scrollWidth <= toolbar.clientWidth + 1) break;
+    if (toolbar.scrollWidth <= width + 1) break;
     const control = $(id);
-    if (!control.hidden) more.prepend(control);
+    if (!control.hidden && control.parentElement === toolbar) more.append(control);
   }
-  view.classList.toggle('component-view-compact', toolbar.clientWidth < 350);
   if (focused?.isConnected && focused !== document.activeElement && focused.checkVisibility()) focused.focus({preventScroll:true});
 }
 function wbResponsive() {
@@ -26,9 +31,6 @@ function wbPaint() {
   if (!wbReady) return;
   $('wb-snap').setAttribute('aria-pressed', String(spSnapEnabled));
   $('wb-snap').disabled = !weEditing();
-  const customize = $('tp-customize');
-  $('wb-customize').hidden = !customize || customize.hidden || $('tp-panel').hidden;
-  $('wb-customize').disabled = customize?.disabled ?? true;
   $('wb-export').disabled = !weEditing();
   $('wb-arrange-fields').hidden = $('db-arrange').hidden || $('db-arrange').dataset.icVisible === 'false';
   $('full-editor').dataset.wbSelection = icSelection().kind;
@@ -102,15 +104,32 @@ projectInit = function(...args) {
   arrangeFields.append(arrangeTitle, $('db-arrange')); $('wp-fields').prepend(arrangeFields);
   const exportButton = document.createElement('button'); exportButton.id = 'wb-export'; exportButton.textContent = 'Export';
   exportButton.title = 'Download a complete editable ZIP'; exportButton.onclick = () => $('fe-export').click();
-  $('fe-show').before(exportButton);
+  const instructions = document.createElement('button');
+  instructions.id = 'wb-ai-pack';
+  instructions.textContent = '↓ AI Instruction Pack';
+  instructions.setAttribute('aria-label', 'Download AI Instruction Pack');
+  instructions.onclick = async () => {
+    instructions.disabled = true;
+    const status = $('wb-ai-pack-status');
+    try {
+      await lwDownloadInstructionPack();
+      status.textContent = 'AI Instruction Pack download started.';
+    } catch (error) {
+      status.textContent = 'Could not download the AI Instruction Pack. Try again. ' + error.message;
+    } finally {
+      instructions.disabled = false;
+    }
+  };
+  const instructionStatus = document.createElement('span');
+  instructionStatus.id = 'wb-ai-pack-status';
+  instructionStatus.setAttribute('role', 'status');
+  identity.append(instructionStatus);
+  $('fe-show').before(instructions, exportButton);
   const snap = document.createElement('button'); snap.id = 'wb-snap'; snap.textContent = 'Snap';
   snap.title = 'Snap to alignment and equal spacing; hold Alt while dragging to bypass';
   snap.onclick = () => { $('sp-snap').click(); wbPaint(); };
   $('sp-snap').addEventListener('change', wbPaint);
-  const customize = document.createElement('button'); customize.id = 'wb-customize'; customize.textContent = 'Enable free positioning';
-  customize.title = 'Move this item independently of its layout. Reset to template position restores its layout.';customize.setAttribute('aria-describedby','tp-status');
-  customize.onclick = () => { $('component-more-popover').hidePopover(); $('tp-customize').click(); wbPaint(); };
-  $('component-more-trigger').after(snap, customize);
+  $('component-more-trigger').after(snap);
   $('we-viewport').append($('component-overflow'));
   const clear = document.querySelector('.component-library-search button');
   const clearState = () => { clear.disabled = !$('component-search').value; };

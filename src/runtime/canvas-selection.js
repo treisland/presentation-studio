@@ -1,4 +1,5 @@
 // Multi-selection and group editing are session state, not project mutations.
+const gsTemplatePaths=new Map();
 let gsReady=false, gsPainting=false, gsEditing='', gsScene='', gsGesture=null, gsSuppressClick=false;
 const gsPreviousBusy=editingGestureBusy;
 editingGestureBusy=()=>gsPreviousBusy()||!!gsGesture;
@@ -22,16 +23,61 @@ function gsToggle(key){
   const current=spActiveKeys(),remove=unit.every(id=>current.includes(id));
   gsSelect(remove?current.filter(id=>!unit.includes(id)):[...new Set([...current,...unit])]);
 }
+function gsGroupPosition(entry) {
+  const slide=projectPreviewNode?.querySelector(".slide");
+  if (!slide) return null;
+  if (gsFree(entry)) return {key:entry.key};
+  const root=spElement(slide,entry);
+  if (entry.kind==="media" && root && entry.object!=="primary") {
+    const placement=ceDefaultRect(root);
+    return {key:entry.key,placement};
+  }
+  const path=gsTemplatePaths.get(entry.key);
+  const child=path && [...(root?.querySelectorAll("[data-vb-path]")||[])].find((node)=>node.dataset.vbPath===path);
+  const template=canvasTemplateItem(child||root,entry,child?.dataset.vbPath);
+  return template && {key:entry.key,template};
+}
+function gsGroupingReason(entries) {
+  if (entries.length<2) return "Select at least two items.";
+  const locked=entries.find(spProtected);
+  if (locked) return "Unlock "+enLabel(locked)+" before grouping.";
+  const groups=new Set(entries.map((entry)=>entry.meta.group).filter(Boolean));
+  if (groups.size>1 || groups.size && entries.every((entry)=>entry.meta.group))
+    return "Select one group and the objects to add.";
+  const unsupported=entries.find((entry)=>!gsGroupPosition(entry));
+  return unsupported ? enLabel(unsupported)+" uses layout controls and cannot join this group." : "";
+}
 function gsAction(action){
   let keys=spActiveKeys();if(!keys.length)return;
   if(action==='ungroup'){
     const groups=spEntries().filter(entry=>keys.includes(entry.key)).map(entry=>entry.meta.group).filter(Boolean);
     keys=spEntries().filter(entry=>keys.includes(entry.key)||groups.includes(entry.meta.group)).map(entry=>entry.key);
   }
-  const result=componentRun({type:'component.'+action,keys});
-  if(result.ok){gsEditing='';gsSelect(keys);$('gs-'+(action==='group'?'ungroup':'group'))?.focus({preventScroll:true});}
+  const entries=spEntries().filter((entry)=>keys.includes(entry.key));
+  const reason=action==='group' && gsGroupingReason(entries);
+  if(reason){projectMessage(reason);return;}
+  const positions=action==='group' ? entries.map(gsGroupPosition) : undefined;
+  const result=componentRun({type:'component.'+action,keys,positions});
+  if(result.ok){gsEditing='';gsTemplatePaths.clear();gsSelect(action==='group' ? result.created : keys);$('gs-'+(action==='group'?'ungroup':'group'))?.focus({preventScroll:true});}
   return result;
 }
+function gsRemoveMember(){
+  const keys=componentPreviousKeys();
+  const result=componentRun({type:"component.member.remove",keys});
+  if(result.ok){gsEditing='';gsSelect(keys);}
+}
+editingRegisterOperation("component.member.remove",(state,operation)=>{
+  const slide=editingSlide(state,operation.slideId);
+  const members=componentTargets(state,slide,operation.keys,false);
+  if(members.length!==1||!members[0].meta.group)editingFail("INVALID","Select one group member.");
+  const entry=members[0],group=entry.meta.group;
+  const peers=componentTargets(state,slide,[entry.key]);
+  const objects=spData(state,slide.id,true).objects;
+  for(const item of peers.length===2?peers:[entry]){
+    if(state.visibility?.groups?.[slide.id]?.[group])objects[item.key].hidden=true;
+    delete objects[item.key].group;
+  }
+});
 const gsUngroup=editingOperations.get('component.ungroup');
 editingOperations.set('component.ungroup',(state,operation)=>{
   const slide=editingSlide(state,operation.slideId),members=componentTargets(state,slide,operation.keys),data=spData(state,slide.id,true);
@@ -66,19 +112,26 @@ function gsBounds(entries){
 function gsPaint(){
   if(!gsReady||gsPainting||!projectReady)return;gsPainting=true;
   try{
-    const scene=projectMeta.id+':'+projectSelected;if(gsScene!==scene){gsScene=scene;gsEditing='';}
+    const scene=projectMeta.id+':'+projectSelected;if(gsScene!==scene){gsScene=scene;gsEditing='';gsTemplatePaths.clear();}
     const rawKeys=componentPreviousKeys();
     if(gsEditing&&(!rawKeys.length||rawKeys.some(key=>spMeta(key).group!==gsEditing)))gsEditing='';
     const entries=spEntries(),keys=spActiveKeys(),selected=entries.filter(entry=>keys.includes(entry.key)),group=gsGroup();
     if(gsEditing&&!entries.some(entry=>entry.meta.group===gsEditing))gsEditing='';
     const editable=weEditing()&&vbMode==='edit'&&!ceLocked(),locked=!editable||selected.some(spProtected);
-    const reason=selected.length<2?'Select at least two items.':selected.some(entry=>!gsFree(entry))?'Customize template positions or float media before grouping.':selected.some(entry=>entry.meta.group)?'Ungroup existing groups before creating a new group.':locked?'Unlock selected items before grouping.':'';
+    const protectedItem=selected.find(spProtected);
+    const reason=protectedItem?'Unlock '+enLabel(protectedItem)+' before moving or grouping.':locked?'Unlock the slide or presentation before grouping.':gsGroupingReason(selected);
+    const addToGroup=!group&&selected.some(entry=>entry.meta.group);
     $('gs-actions').hidden=(!group&&!gsEditing&&selected.length<2)||!editable;
     $('gs-status').textContent=gsEditing?'Editing '+enGroupLabel(projectState,projectSelected,gsEditing):group?enGroupLabel(projectState,projectSelected,group)+' · '+selected.length+' items':selected.length+' items selected';
+    const groupLabel=addToGroup?'Add to group':'Group';
+    $('gs-group').textContent=groupLabel;$('gs-group').setAttribute('aria-label',groupLabel);
+    $('component-group').disabled=!!reason;
     $('gs-group').hidden=!!group||!!gsEditing;$('gs-group').disabled=!!reason;$('gs-group').title=reason||'Group selected items (Ctrl/Cmd+G)';
     $('gs-ungroup').hidden=!group;$('gs-ungroup').disabled=locked;
     $('gs-edit').hidden=!group||!!gsEditing;$('gs-edit').disabled=locked;
-    $('gs-exit').hidden=!gsEditing;$('gs-reason').textContent=!group&&selected.length>1?reason:'';
+    $('gs-exit').hidden=!gsEditing;
+    $('gs-remove-member').hidden=!gsEditing;
+    $('gs-remove-member').disabled=locked;$('gs-reason').textContent=selected.length>1&&(!group||locked)?reason:'';
     for(const el of projectPreviewNode?.querySelectorAll('.gs-bounds')||[])el.remove();
     const slide=projectPreviewNode?.querySelector('.slide');
     if(slide){
@@ -139,7 +192,7 @@ projectInit=function(...args){
   const result=gsInit(...args);if(gsReady)return result;
   const actions=document.createElement('section');actions.id='gs-actions';actions.hidden=true;actions.setAttribute('aria-label','Selection actions');
   const status=document.createElement('strong');status.id='gs-status';status.setAttribute('role','status');actions.append(status);
-  for(const [id,label,action]of [['group','Group',()=>gsAction('group')],['ungroup','Ungroup',()=>gsAction('ungroup')],['edit','Edit group',()=>gsEnter()],['exit','Finish group editing',gsExit]]){const button=spButton(label,action);button.id='gs-'+id;actions.append(button);}
+  for(const [id,label,action]of [['group','Group',()=>gsAction('group')],['ungroup','Ungroup',()=>gsAction('ungroup')],['edit','Edit group',()=>gsEnter()],['exit','Finish group editing',gsExit],['remove-member','Remove from group',gsRemoveMember]]){const button=spButton(label,action);button.id='gs-'+id;actions.append(button);}
   const reason=document.createElement('small');reason.id='gs-reason';actions.append(reason);$('selection-action-dock').append(actions);
   // Existing toolbar affordances delegate to the same guarded actions.
   $('component-group').onclick=()=>gsAction('group');$('component-ungroup').onclick=()=>gsAction('ungroup');
@@ -152,24 +205,31 @@ projectInit=function(...args){
     if(gsEditing&&entry&&entry.meta.group!==gsEditing)gsEditing='';
     const explicitHandle=event.target.closest('.db-handle,.ce-handle,[data-gs-gesture]');
     if(entry && !gsEntries().some(item=>item.key===entry.key) && event.shiftKey&&!explicitHandle){event.preventDefault();event.stopImmediatePropagation();gsSuppressClick=true;return;}
-    if(event.shiftKey&&entry&&!explicitHandle){event.preventDefault();event.stopImmediatePropagation();gsToggle(entry.key);gsSuppressClick=true;return;}
-    if(entry?.meta.group&&!gsEditing&&!handle&&!event.target.closest('.db-handle,.ce-handle')){
-      event.preventDefault();event.stopImmediatePropagation();gsSuppressClick=true;const peers=spEntries().filter(item=>item.meta.group===entry.meta.group);if(peers.some(spProtected)||peers.some(item=>visibilityEntryHidden(projectState,projectSelected,item)))return;gsSelect(peers.map(item=>item.key));return;
+    if(event.shiftKey&&entry&&!explicitHandle){
+      const field=event.target.closest('[data-vb-kind="text"][data-vb-path]');
+      if(field && !gsFree(entry) && !spActiveKeys().includes(entry.key))gsTemplatePaths.set(entry.key,field.dataset.vbPath);
+      else gsTemplatePaths.delete(entry.key);
+      event.preventDefault();event.stopImmediatePropagation();gsToggle(entry.key);gsSuppressClick=true;return;
     }
+    const groupedBody=entry?.meta.group && !gsEditing && !explicitHandle &&
+      !event.target.closest('button,input,select,textarea,a,[contenteditable=true]');
     const slide=preview.querySelector('.slide');if(!slide)return;
-    if(!handle&&(entry||event.target.closest('button,input,select,textarea,a,[data-vb-path],header,footer')))return;
+    if(!handle&&!groupedBody&&(entry||event.target.closest('button,input,select,textarea,a,[data-vb-path],header,footer')))return;
     event.preventDefault();event.stopImmediatePropagation();vbEnd(false);projectFlush();
     const snapshot=studioEditing.read(),bounds=slide.getBoundingClientRect();
     const gesture={pointer:event.pointerId,slide:projectSelected,x:event.clientX,y:event.clientY,bounds,snapshot,capture:preview,moved:false};
-    if(handle){
-      const selected=spEntries().filter(item=>spActiveKeys().includes(item.key));if(selected.some(spProtected)||!selected.every(gsFree))return;
-      gesture.type='transform';gesture.mode=handle.dataset.gsGesture;gesture.keys=selected.map(item=>item.key);gesture.rect=gsBounds(selected);gesture.next={...gesture.rect};gesture.entries=selected;
-      gesture.overlay=handle.closest('.gs-bounds');
+    if(handle||groupedBody){
+      const selected=spEntries().filter(item=>groupedBody ? item.meta.group===entry.meta.group : spActiveKeys().includes(item.key));
+      if(groupedBody)gsSelect(selected.map(item=>item.key));
+      if(selected.some(spProtected)||!selected.every(gsFree)||selected.some(item=>visibilityEntryHidden(projectState,projectSelected,item)))return;
+      gesture.type='transform';gesture.mode=handle?.dataset.gsGesture||'move';gesture.keys=selected.map(item=>item.key);gesture.rect=gsBounds(selected);gesture.next={...gesture.rect};gesture.entries=selected;
+      gesture.overlay=handle?.closest('.gs-bounds')||slide.querySelector('.gs-bounds');
       gesture.styles=selected.map(item=>{const element=spElement(slide,item);return[element,element.style.cssText];});
     }else{
       gesture.type='marquee';gesture.initial=event.shiftKey?spActiveKeys():[];gesture.marquee=document.createElement('div');gesture.marquee.className='gs-marquee';slide.append(gesture.marquee);gsEditing='';
     }
-    gsGesture=gesture;preview.setPointerCapture(event.pointerId);
+    gsGesture=gesture;
+    if(!groupedBody)preview.setPointerCapture(event.pointerId);
   },true);
   function move(event){
     const d=gsGesture;if(!d||event.pointerId!==d.pointer)return;event.preventDefault();
@@ -187,7 +247,7 @@ projectInit=function(...args){
       const scale=d.mode==='resize'?Math.min((1-p.x)/p.w,(1-p.y)/p.h,Math.max(minScale,Math.min((p.w+dx)/p.w,(p.h+dy)/p.h))):1;
       d.next={x:d.mode==='move'?Math.max(0,Math.min(1-p.w,p.x+dx)):p.x,y:d.mode==='move'?Math.max(0,Math.min(1-p.h,p.y+dy)):p.y,w:p.w*scale,h:p.h*scale};
       if(d.mode==='move'){const snapped=spMove(d,p,dx,dy,event,preview.querySelector('.slide'),d.keys);if(!snapped)return;d.next={...p,x:snapped.x,y:snapped.y};}
-      Object.assign(d.overlay.style,{left:d.next.x*100+'%',top:d.next.y*100+'%',width:d.next.w*100+'%',height:d.next.h*100+'%'});
+      if(d.overlay)Object.assign(d.overlay.style,{left:d.next.x*100+'%',top:d.next.y*100+'%',width:d.next.w*100+'%',height:d.next.h*100+'%'});
       for(const entry of d.entries){const rect=componentRect(entry),element=spElement(preview.querySelector('.slide'),entry);if(element)Object.assign(element.style,{left:(d.next.x+(rect.x-p.x)*scale)*100+'%',top:(d.next.y+(rect.y-p.y)*scale)*100+'%',width:rect.w*scale*100+'%',height:rect.h*scale*100+'%'});}
     }
   }

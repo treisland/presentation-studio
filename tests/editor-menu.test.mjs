@@ -13,9 +13,9 @@ async function shape(page){const slideId=(await snapshot(page)).state.slides[0].
 
 test('Windows-style menus preserve view state and expose Inspector destinations including audio/background',async()=>{
  const {page,errors}=await open();try{
-  assert.deepEqual(await page.locator('#em-menubar > details > summary').allTextContents(),['File','Edit','View','Insert','Format','Arrange','Slide','Help']);
+  assert.deepEqual(await page.locator('#em-menubar > details > summary').allTextContents(),['File','Edit','View','Insert','Format','Arrange','Slide','AI','Help']);
   const before=await snapshot(page);
-  for(const name of ['File','Edit','View','Insert','Format','Arrange','Slide','Help']){await menu(page,name);assert.equal(await page.locator('.mh-target:popover-open').count(),0);assert.equal(await page.locator('.mh-target:visible').count(),0);await page.keyboard.press('Escape');}
+  for(const name of ['File','Edit','View','Insert','Format','Arrange','Slide','AI','Help']){await menu(page,name);assert.equal(await page.locator('.mh-target:popover-open').count(),0);assert.equal(await page.locator('.mh-target:visible').count(),0);await page.keyboard.press('Escape');}
   assert.deepEqual(await snapshot(page),before);
   for(const [label,target]of [['Background…','#cb-source'],['Sound / narration…','#au-slide-file'],['Layout…','#fe-slide-template'],['Presenter notes…','#fe-notes-text']]){
    const panel=await menu(page,'Slide');await panel.getByRole('menuitem',{name:label,exact:true}).click();assert.equal(await page.locator(target).isVisible(),true,label);assert.equal(await page.locator(target).evaluate(n=>document.activeElement===n),true,label);
@@ -24,6 +24,36 @@ test('Windows-style menus preserve view state and expose Inspector destinations 
   panel=await menu(page,'Insert');await panel.getByRole('menuitem',{name:'Tables & code…',exact:true}).click();assert.equal(await page.locator('#component-category').inputValue(),'Data');await page.locator('#component-close').click();
   assert.deepEqual(await snapshot(page),before);assert.deepEqual(errors,[]);
  }finally{await page.close();}
+});
+
+test('File groups project actions and AI, Help, and Format expose their moved commands', async () => {
+  const { page, errors } = await open();
+  try {
+    const file = await menu(page, 'File');
+    assert.deepEqual(await file.locator(':scope > :is(button, details, hr)').evaluateAll((nodes) =>
+      nodes.map((node) => node.tagName === 'HR' ? null : node.id)), [
+      'studio-new-open', 'fe-import', 'hub-editor-projects', 'lc-examples-open', null,
+      'em-presentation-settings', 'content-sources-open', 'snapshots-open', null,
+      'hub-export-menu', 'hub-recovery', null, 'ss-menu',
+    ]);
+    await page.keyboard.press('Escape');
+    const ai = await menu(page, 'AI');
+    assert.deepEqual(await ai.getByRole('menuitem').allTextContents(), [
+      'Create with AI…', 'Download AI Instruction Pack', 'Export for AI Editing…', 'Review AI Changes…',
+    ]);
+    await ai.getByRole('menuitem', { name: 'Create with AI…' }).click();
+    assert(await page.locator('#lw-panel').isVisible());
+    await page.locator('#lw-close').click();
+    const format = await menu(page, 'Format');
+    await format.getByRole('menuitem', { name: 'Advanced media settings…' }).click();
+    await page.locator('#we-inspector #mi-advanced #me-json').waitFor({ state: 'visible' });
+    const help = await menu(page, 'Help');
+    await help.getByRole('menuitem', { name: 'About Presentation Studio…' }).click();
+    assert(await page.locator('#app-about').isVisible());
+    await page.locator('#app-about-close').click();
+    await page.waitForFunction(() => document.activeElement.matches('#em-help > summary'));
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
 });
 
 test('menu keyboard arrows, submenus, Escape and Tab return to normal navigation',async()=>{

@@ -81,6 +81,9 @@ test('synthetic missing media, recovery assets, overflow, visibility and video f
     assert.match(await page.locator('[data-kind="video"]').innerText(), /does not verify/);
     await mkdir('test-results', { recursive: true });
     await page.screenshot({ path: 'test-results/preflight.png' });
+    await page.locator('[data-kind="missing-asset"]').filter({hasText:'assets/missing.png'}).getByRole('button').click();
+    assert.match(await page.locator('#mi-target').textContent(),/Primary media/);
+    await scan(page);
     const slideFocus = page.evaluate(() => new Promise(resolve => document.querySelector('#pf-dialog').addEventListener('close', () => requestAnimationFrame(() => resolve(document.activeElement.id)), { once: true })));
     await page.locator('[data-kind="overflow"] button').first().click();
     assert.equal(await slideFocus, 'fe-slide-title');
@@ -98,4 +101,28 @@ test('synthetic missing media, recovery assets, overflow, visibility and video f
     await page.locator('#pf-close').click();
     assert.equal(await dismissFocus, 'pf-open');
   } finally { await page.close(); }
+});
+
+test('presentation start choices and Edit preserve the active slide',async()=>{
+  const page=await setup();
+  try {
+    const active=()=>page.locator('#stage .slide.active').getAttribute('data-media-id');
+    await page.locator('.fe-slide-button[data-slide-id="studio-media"]').click();
+    await page.locator('#present-start-open').click();
+    await page.locator('#present-start-current').click();
+    assert.equal(await active(),'studio-media');
+    await page.locator('#next').click();
+    const advanced=await active();
+    assert.notEqual(advanced,'studio-media');
+    await page.locator('#open-full-editor').click();
+    assert.equal(await page.locator('#fe-preview .slide').getAttribute('data-media-id'),advanced);
+    const section=await page.locator('.fe-slide-button[data-slide-id="'+advanced+'"]').locator('xpath=ancestor::section[1]').locator('.fe-slide-button').first().getAttribute('data-slide-id');
+    await page.locator('#present-start-open').click();
+    await page.locator('#present-start-section').click();
+    assert.equal(await active(),section);
+    await page.locator('#open-full-editor').click();
+    await page.locator('#present-start-open').click();
+    await page.locator('#present-start-beginning').click();
+    assert.equal(await active(),'studio-welcome');
+  } finally {await page.close();}
 });

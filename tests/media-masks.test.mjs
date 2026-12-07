@@ -40,6 +40,7 @@ test('long filenames cannot overflow drop options and media controls share the I
     await operations(page,[{type:'design.clear',slideId:(await snapshot(page)).state.slides[0].id}]);
     await page.locator('#component-open').click();await page.getByRole('button',{name:'Insert Circle frame',exact:true}).click();
     await page.locator('#ce-replace-file').setInputFiles({name:'a'.repeat(220)+'.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#286875"/></svg>')});await page.locator('#fe-confirm-accept').click();
+    await page.locator('#ids-nav-panel > summary').click();
     for(const width of [1366,1024]){
       await page.setViewportSize({width,height:768});
       assert.equal(await page.locator('#mask-panel').evaluate(element=>element.parentElement.id),'wp-fields');assert(await page.locator('#wp-fields').evaluate(element=>element.clientHeight>180&&element.scrollWidth<=element.clientWidth+1));

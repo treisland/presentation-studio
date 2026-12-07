@@ -228,7 +228,7 @@
           playing &&
           mediaGetAssignment(slide.dataset.mediaId)?.advance === "ended"
         )
-          show(index + 1);
+          advanceSlide(true);
       });
     } else {
       asset.alt = cfg.alt || cfg.name || "Slide image";

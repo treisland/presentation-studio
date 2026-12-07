@@ -1,6 +1,8 @@
 // Portable AI imports and downloads. Browser drafts remain independent recovery.
 const lwPackFiles = /* @AUTHORING_PACK */;
 const lwLimits = { input: 100 * 1024 * 1024, expanded: 200 * 1024 * 1024, json: 20 * 1024 * 1024, entries: 1000 };
+const lwZipHint = "ZIP limit: 100 MiB file size and 200 MiB of unpacked project contents.";
+function lwMiB(bytes) { return (bytes / 1048576).toFixed(1) + " MiB"; }
 let lwCandidate = null, lwBusy = false, lwEpoch = 0;
 function lwMessage(message) { $("lw-message").textContent = message; }
 function lwButton(label, id, action) {
@@ -62,15 +64,15 @@ function lwCheckJSON(raw) {
   for (const item of raw.checkpoints || []) assets(item.state);
   for (const item of [...raw.history?.past || [], ...raw.history?.future || []]) assets(item);
 }
-async function lwLoad(file, { identity = null, browserAssets = false, allowLegacy = false, allowMissingAssets = false, cancelled = () => false } = {}) {
-  if (file.size > lwLimits.input) throw new Error("File exceeds the 100 MB input limit.");
+async function lwLoad(file, { identity = null, browserAssets = false, allowLegacy = false, allowMissingAssets = false, revisionAssets = null, cancelled = () => false } = {}) {
+  if (file.size > lwLimits.input) throw new Error("This file is " + lwMiB(file.size) + ". The input limit is 100 MiB.");
   if (!/\.(json|zip)$/i.test(file.name)) throw new Error("Choose a presentation JSON or editable ZIP.");
   let raw, zip = null, expanded = 0, jsonBytes = file.size;
   const decoded = new Map();
   if (/\.zip$/i.test(file.name)) {
     zip = await JSZip.loadAsync(file);
     const entries = Object.values(zip.files);
-    if (entries.length > lwLimits.entries) throw new Error("ZIP has too many entries.");
+    if (entries.length > lwLimits.entries) throw new Error("This ZIP has " + entries.length + " entries. The limit is 1,000.");
     for (const entry of entries) {
       const path = entry.unsafeOriginalName || entry.name;
       if (/^[\\/]|^[a-z]:/i.test(path) || path.split(/[\\/]/).includes("..")) throw new Error("Unsafe ZIP entry path.");
@@ -84,8 +86,17 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
         const stream = entry.internalStream("uint8array");
         stream.on("data", chunk => {
           length += chunk.length; expanded += chunk.length;
-          if (expanded > lwLimits.expanded || (path === "presentation.json" && length > lwLimits.json) || cancelled()) {
-            stream.pause(); reject(new Error("ZIP expansion limit exceeded or operation cancelled.")); return;
+          const failure = cancelled()
+            ? new DOMException("Cancelled", "AbortError")
+            : expanded > lwLimits.expanded
+              ? new Error("ZIP expansion limit exceeded. Studio can unpack up to 200 MiB of project contents.")
+              : path === "presentation.json" && length > lwLimits.json
+                ? new Error("presentation.json exceeded the 20 MiB limit while unpacking.")
+                : null;
+          if (failure) {
+            stream.pause();
+            reject(failure);
+            return;
           }
           chunks.push(chunk);
         });
@@ -100,7 +111,7 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
     jsonBytes = decoded.get("presentation.json").byteLength;
     raw = lwParseJSON(new TextDecoder("utf-8", { fatal: true }).decode(decoded.get("presentation.json")));
   } else {
-    if (file.size > lwLimits.json) throw new Error("JSON exceeds the 20 MB limit.");
+    if (file.size > lwLimits.json) throw new Error("This JSON file is " + lwMiB(file.size) + ". The project JSON limit is 20 MiB.");
     raw = lwParseJSON(await file.text());
   }
   lwCheckJSON(raw);
@@ -113,7 +124,9 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
   const assets = new Map();
   for (const path of projectReferenced(pack)) {
     if (!lwSafePath(path)) throw new Error("Unsafe project asset path.");
-    if (zip) {
+    if (revisionAssets?.has(path) && !decoded.has(path)) {
+      assets.set(path, revisionAssets.get(path));
+    } else if (zip) {
       if (!decoded.has(path)) throw new Error("Missing asset: " + path);
       assets.set(path, new Blob([decoded.get(path)], { type: hubMime(path) }));
     } else if (browserAssets) {
@@ -126,7 +139,7 @@ async function lwLoad(file, { identity = null, browserAssets = false, allowLegac
       assets.set(path, blob);
     } else throw new Error("JSON references media. Use a complete editable ZIP.");
   }
-  return { ...built, assets, authoring, ...(authoring ? { authoringDoc: raw } : {}) };
+  return { ...built, assets, authoring, revisionBase: revisionAssets ? raw.revisionBase : undefined, ...(authoring ? { authoringDoc: raw } : {}) };
 }
 function lwReview(candidate) {
   lwPreviewCleanup();
@@ -191,15 +204,125 @@ async function lwOpen() {
   if (projectPlayback || boothBlocked() || document.body.classList.contains("obs")) return;
   hubMenusClose(); $("lw-panel").showModal(); lwStatus();
 }
+function lwInstructionZip() {
+  const zip = new JSZip();
+  for (const [name, content] of Object.entries(lwPackFiles)) zip.file(name, content);
+  zip.file("presentation.schema.json", JSON.stringify(paSchema(), null, 2));
+  zip.file("presentation-v2.schema.json", JSON.stringify(paSchema(2), null, 2));
+  zip.file("capabilities.json", JSON.stringify(paCatalog(), null, 2));
+  return zip;
+}
+async function lwDownloadInstructionPack() {
+  mediaDownload(await lwInstructionZip().generateAsync({ type: "blob" }), "studio-ai-authoring-v1.zip");
+}
+const lwPromptTypes = {
+  Training: "What should learners be able to do afterward?",
+  "Technical walkthrough": "Which workflow, code, or commands should the deck demonstrate?",
+  "Project update": "What progress, risks, or decisions should the audience see?",
+  Pitch: "What action or decision should the audience take?",
+  Report: "Which findings or recommendations should the deck emphasize?",
+  Custom: "What structure or tone should the deck use?",
+};
+function lwMountPromptBuilder() {
+  const form = $("lw-prompt-form");
+  const description = $("lw-prompt-description");
+  const type = $("lw-prompt-type");
+  const detail = $("lw-prompt-detail");
+  const output = $("lw-generated-prompt");
+  for (const name of Object.keys(lwPromptTypes)) type.add(new Option(name));
+  type.onchange = () => {
+    $("lw-prompt-detail-row").hidden = !type.value;
+    $("lw-prompt-detail-label").textContent = lwPromptTypes[type.value] || "";
+  };
+  description.oninput = () => description.setCustomValidity("");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const read = (name) => fields.get(name).trim();
+    const brief = read("description");
+    if (!brief) {
+      description.setCustomValidity("Describe what you want the presentation to cover.");
+      description.reportValidity();
+      return;
+    }
+    const instructions = [
+      "Create a new Presentation Studio deck using AUTHORING.md, presentation.schema.json, capabilities.json, and example.json. If any of those files are missing, ask me to provide them before generating the deck.",
+      "Description — " + brief,
+    ];
+    for (const [name, label] of [
+      ["type", "Presentation type"], ["audience", "Audience"], ["outcome", "Desired outcome"],
+      ["topics", "Must-cover topics"], ["sources", "Source material I plan to share"],
+    ]) {
+      if (read(name)) instructions.push(label + " — " + read(name));
+    }
+    if (read("type") && read("detail")) instructions.push(lwPromptTypes[read("type")] + " " + read("detail"));
+    instructions.push(read("slides")
+      ? "Aim for " + read("slides") + " slides."
+      : "Suggest a slide count suitable for this brief and within the schema limits.");
+    if (fields.has("notes")) instructions.push("Include short speaker notes for each slide.");
+    instructions.push(
+      "Flag missing facts and ask for any referenced materials you need. Use only supported layouts, blocks, and fields. Return a complete UTF-8 .json file that conforms to presentation.schema.json. If a download is unavailable, return the complete JSON in a single code block so I can paste it into Studio.",
+    );
+    output.value = instructions.join("\n\n");
+    $("lw-generated-prompt-panel").hidden = false;
+    $("lw-prompt-status").textContent = "Prompt ready. You can edit it before copying.";
+    output.focus();
+  };
+  $("lw-copy-generated-prompt").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(output.value);
+      $("lw-prompt-status").textContent = "Prompt copied.";
+    } catch {
+      output.focus();
+      output.select();
+      $("lw-prompt-status").textContent = "Copy the selected prompt and paste it into your AI chat.";
+    }
+  };
+}
 function lwMount() {
   const dialog = document.createElement("dialog"); dialog.id = "lw-panel"; dialog.setAttribute("aria-labelledby", "lw-title");
-  dialog.innerHTML = `<div class="lw-heading"><h2 id="lw-title">AI presentations</h2><button id="lw-close">Close</button></div>
+  dialog.innerHTML = `<div class="lw-heading"><h2 id="lw-title">Create with AI</h2><button id="lw-close">Close</button></div>
     <p id="lw-destination" role="status"></p>
     <p>Import JSON or an editable ZIP, review it, then open it. Export editable ZIPs for portable backups. Browser recovery stays in this browser profile.</p>
     <div id="lw-tabs" role="tablist" aria-label="AI presentation tools"></div>
-    <section id="lw-create-panel" role="tabpanel" aria-labelledby="lw-tab-create"><h3>Create with your AI</h3><p>Download the generic instructions, schema and example. No project content is included.</p>
-    <button id="lw-pack">Download AI instruction pack</button>
+    <section id="lw-create-panel" role="tabpanel" aria-labelledby="lw-tab-create"><h3>Create with your AI</h3><p>The Instruction Pack describes the Studio format and includes examples. It contains no project content.</p>
+    <div class="lw-actions"><button id="lw-pack">Download AI instruction pack</button>
+    <button id="lw-copy-prompt">Copy starter prompt</button></div>
+    <label id="lw-prompt-fallback" hidden>Starter prompt <textarea id="lw-prompt" rows="3" readonly></textarea></label>
+    <details class="lw-prompt-builder"><summary>Build a Prompt <span class="fe-hint">(optional)</span></summary>
+      <form id="lw-prompt-form">
+        <label>Description <textarea id="lw-prompt-description" name="description" rows="3" maxlength="4000" required aria-describedby="lw-description-help"></textarea></label>
+        <p id="lw-description-help" class="fe-hint">What should this deck cover? Include enough context for your assistant to get started.</p>
+        <div class="lw-prompt-fields">
+          <label>Presentation type <select id="lw-prompt-type" name="type"><option value="">Choose a type (optional)</option></select></label>
+          <label>Target slide count <input name="slides" type="number" min="1" max="${paLimits.slides}" step="1" placeholder="Suggest a count" aria-describedby="lw-count-help"></label>
+        </div>
+        <p id="lw-count-help" class="fe-hint">Leave the count blank to let your assistant suggest a length.</p>
+        <label id="lw-prompt-detail-row" hidden><span id="lw-prompt-detail-label"></span><input name="detail" type="text" maxlength="1000"></label>
+        <label>Audience <input name="audience" type="text" maxlength="500" placeholder="Who will see this deck?"></label>
+        <label>Desired outcome <input name="outcome" type="text" maxlength="1000" placeholder="What should the audience know or do?"></label>
+        <label>Must-cover topics <textarea name="topics" rows="2" maxlength="2000"></textarea></label>
+        <label>Source material <textarea name="sources" rows="2" maxlength="2000" aria-describedby="lw-source-help"></textarea></label>
+        <p id="lw-source-help" class="fe-hint">List files or notes you plan to share in your AI chat. The prompt tells the assistant to flag missing facts.</p>
+        <label class="lw-prompt-check"><input type="checkbox" name="notes"> Include speaker notes</label>
+        <button type="submit">Generate prompt</button>
+      </form>
+      <div id="lw-generated-prompt-panel" hidden>
+        <label>Generated prompt <textarea id="lw-generated-prompt" rows="8"></textarea></label>
+        <button id="lw-copy-generated-prompt" type="button">Copy prompt</button>
+      </div>
+      <p id="lw-prompt-status" role="status"></p>
+    </details>
+    <details class="lw-ai-help"><summary>Using your AI assistant</summary>
+      <ol>
+        <li>Download and unzip the pack. Attach <code>AUTHORING.md</code>, <code>presentation.schema.json</code>, <code>capabilities.json</code>, and <code>example.json</code> to your AI chat. If it cannot accept attachments, paste the files’ contents.</li>
+        <li>Send your prompt to an assistant that can return structured JSON. Ask for a complete <code>.json</code> file, or one JSON code block if downloads are unavailable.</li>
+        <li>Upload the file or paste the JSON below, then validate and preview the slides. If validation fails, copy Studio’s repair instructions into the same chat.</li>
+      </ol>
+    </details>
+    <p>To update your current deck, use <strong>AI → Export for AI Editing</strong>, then <strong>Review AI Changes</strong> to review the result.</p>
     <label>Presentation JSON or editable ZIP <input id="lw-file" type="file" accept=".json,.zip"></label>
+    <p class="fe-hint">${lwZipHint}</p>
     <label>Or paste authoring JSON<textarea id="lw-json" rows="5" maxlength="2000000" placeholder="Paste the complete JSON document"></textarea></label>
     <button id="lw-validate">Validate pasted JSON</button></section>
     <section id="lw-save-panel" role="tabpanel" aria-labelledby="lw-tab-save" hidden><h3>Export and recovery</h3><div class="lw-actions" id="lw-save-actions"></div>
@@ -212,6 +335,7 @@ function lwMount() {
     <div class="lw-actions" id="lw-review-actions"></div>
     <label>Repair feedback<textarea id="lw-repair" rows="3" readonly></textarea></label><button id="lw-copy-repair">Copy repair instructions</button>`;
   document.body.append(dialog);
+  lwMountPromptBuilder();
   const tabNames = ["create", "save"];
   function selectTab(name) {
     for (const key of tabNames) {
@@ -231,16 +355,20 @@ function lwMount() {
   }
   selectTab("create");
   const projectMenu = $("hub-project-menu").querySelector(".hub-menu-items");
-  projectMenu.append(lwButton("AI presentations…", "lw-open", lwOpen));
-  $("hub-open-file").parentElement.append(lwButton("AI presentations…", "lw-hub-open", lwOpen));
+  projectMenu.append(lwButton("Create with AI…", "lw-open", lwOpen));
+  $("hub-open-file").parentElement.append(lwButton("Create with AI…", "lw-hub-open", lwOpen));
   $("lw-save-actions").append(lwButton("Download editable ZIP", "lw-save-copy", lwDownload));
   $("lw-review-actions").append(lwButton("Open reviewed version", "lw-review-open", () => lwAccept()), lwButton("Open as copy", "lw-review-copy", () => lwAccept(true)));
-  $("lw-pack").onclick = () => lwRun(async () => {
-    const zip = new JSZip(); for (const [name, content] of Object.entries(lwPackFiles)) zip.file(name, content);
-    zip.file("presentation.schema.json", JSON.stringify(paSchema(), null, 2));
-    zip.file("presentation-v2.schema.json", JSON.stringify(paSchema(2), null, 2));
-    zip.file("capabilities.json", JSON.stringify(paCatalog(), null, 2));
-    mediaDownload(await zip.generateAsync({ type: "blob" }), "studio-ai-authoring-v1.zip");
+  $("lw-pack").onclick = () => lwRun(lwDownloadInstructionPack);
+  $("lw-prompt").value = "Follow the attached Presentation Studio instructions. Create a six-slide onboarding deck for new hires, with short speaker notes. Return a complete .json file that conforms to presentation.schema.json so I can import it into Presentation Studio.";
+  $("lw-copy-prompt").onclick = () => lwRun(async () => {
+    const prompt = $("lw-prompt");
+    try { await navigator.clipboard.writeText(prompt.value); lwMessage("Starter prompt copied."); }
+    catch {
+      $("lw-prompt-fallback").hidden = false;
+      prompt.focus(); prompt.select();
+      lwMessage("Copy the selected prompt and paste it into your AI chat.");
+    }
   });
   $("lw-file").onchange = event => {
     const file = event.target.files[0]; event.target.value = ""; if (file) lwRun(() => lwStage(file));

@@ -87,13 +87,13 @@ body #full-editor .fe-bottom {
 #full-editor #fe-summary { color: var(--wb-muted); white-space: normal; }
 
 /* Explicit chrome regions keep button, label and font rules off the canvas. */
-body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) {
+body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) {
   font-family: var(--wb-font);
   color: var(--wb-ink);
   scrollbar-color: var(--wb-line) transparent;
   scrollbar-width: thin;
 }
-body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) :is(button, summary) {
+body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) :is(button, summary) {
   box-sizing: border-box;
   min-height: 32px;
   padding: 6px 10px;
@@ -106,13 +106,13 @@ body :is(#full-editor .fe-top, #full-editor .fe-bottom, #we-slides, #we-inspecto
   text-transform: none;
   cursor: pointer;
 }
-body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) button:hover:not(:disabled) { background: var(--wb-hover); }
-body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) button:disabled { opacity: .45; cursor: default; }
-body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #pa-reflow, #full-editor .component-popover) :is(button, input, select, textarea, summary, [role="separator"]):focus-visible {
+body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) button:hover:not(:disabled) { background: var(--wb-hover); }
+body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) button:disabled { opacity: .45; cursor: default; }
+body :is(#full-editor .fe-top, #we-slides, #we-inspector, #component-toolbar, #we-settings, #component-add, #lw-panel, #full-editor .component-popover) :is(button, input, select, textarea, summary, [role="separator"]):focus-visible {
   outline: 2px solid var(--wb-focus);
   outline-offset: 2px;
 }
-body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #pa-reflow, #component-toolbar, #full-editor .component-popover) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) {
+body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #component-toolbar, #full-editor .component-popover) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) {
   box-sizing: border-box;
   max-width: 100%;
   min-width: 0;
@@ -124,7 +124,7 @@ body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #pa
   font: 13px/1.4 var(--wb-font);
   margin-bottom: 8px;
 }
-body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel, #pa-reflow) label { color: var(--wb-muted); font: 12px/1.45 var(--wb-font); }
+body :is(#we-slides, #we-inspector, #we-settings, #component-add, #lw-panel) label { color: var(--wb-muted); font: 12px/1.45 var(--wb-font); }
 body #full-editor #fe-show {
   background: var(--wb-blue);
   border-color: var(--wb-blue);
@@ -134,7 +134,7 @@ body #full-editor #fe-show {
   border-radius: 6px;
 }
 body #full-editor #fe-show:hover:not(:disabled) { background: var(--wb-blue-hover); border-color: var(--wb-blue-hover); }
-body #full-editor #wb-export { border-color: var(--wb-line); background: var(--wb-surface); color: var(--wb-ink); }
+body #full-editor :is(#wb-export, #wb-ai-pack) { border-color: var(--wb-line); background: var(--wb-surface); color: var(--wb-ink); }
 body #full-editor #wb-snap[aria-pressed="true"],
 body #component-toolbar button[aria-pressed="true"] { background: var(--wb-selected); color: var(--wb-selected-ink); border-color: var(--wb-focus); }
 
@@ -164,7 +164,6 @@ body #full-editor #component-toolbar {
 #full-editor #component-toolbar :is(button, summary) { min-height: 30px; padding: 5px 8px; }
 #full-editor #component-toolbar #we-zoom { width: 80px; margin: 0; padding: 4px; }
 #full-editor #component-toolbar #we-zoom-value { min-width: 40px; }
-#full-editor #component-toolbar #wb-customize { color: var(--wb-selected-ink); background: var(--wb-selected); }
 body #full-editor .component-popover,
 body #full-editor #we-panel-sizes > div { background: var(--wb-surface); color: var(--wb-ink); border-color: var(--wb-line); box-shadow: var(--wb-shadow); }
 
@@ -225,14 +224,13 @@ body #full-editor #we-inspector .fe-tabs button { padding: 5px 8px; white-space:
 body #full-editor #we-inspector :is(#vb-toolbar, .fe-list-row) { background: var(--wb-raised); border-color: var(--wb-line); }
 
 /* Named dialogs share chrome tokens; preview content retains its own theme. */
-body :is(#component-add, #we-settings, #lw-panel, #pa-reflow) { background: var(--wb-surface); color: var(--wb-ink); border: 1px solid var(--wb-line); border-radius: 12px; box-shadow: var(--wb-shadow); color-scheme: light; }
-body.editor-dark :is(#component-add, #we-settings, #lw-panel, #pa-reflow) { color-scheme: dark; }
-:is(#component-add, #lw-panel, #pa-reflow)::backdrop { background: #11182780; }
+body :is(#component-add, #we-settings, #lw-panel) { background: var(--wb-surface); color: var(--wb-ink); border: 1px solid var(--wb-line); border-radius: 12px; box-shadow: var(--wb-shadow); color-scheme: light; }
+body.editor-dark :is(#component-add, #we-settings, #lw-panel) { color-scheme: dark; }
+:is(#component-add, #lw-panel)::backdrop { background: #11182780; }
 body #full-editor #we-settings { inset: 72px 24px 48px var(--wb-settings-left, 258px); padding: 24px; }
 body #full-editor #we-settings h2,
 body #component-add h2,
-body #lw-panel > .lw-heading h2,
-body #pa-reflow h2 { font: 650 20px/1.3 var(--wb-font); letter-spacing: -.4px; }
+body #lw-panel > .lw-heading h2 { font: 650 20px/1.3 var(--wb-font); letter-spacing: -.4px; }
 body #component-add :is(h3, p, button, input, select, summary) { font-family: var(--wb-font); }
 body #component-add .component-library-header { padding: 24px 24px 16px; gap: 8px 16px; }
 #component-add #component-tabs { gap: 8px; padding: 0 24px 16px; }
@@ -283,3 +281,115 @@ body #full-editor .hub-menu-items { background: var(--wb-surface); color: var(--
   #full-editor .wb-panel-resize::before { background: ButtonText; }
   #full-editor #wp-tabs [aria-selected="true"], #component-add #component-tabs [aria-selected="true"] { outline: 2px solid Highlight; }
 }
+
+
+#full-editor :is(#studio-revisions, #studio-snapshots, #export-slide-scope) {
+  max-height: 88vh;
+  border: 1px solid var(--wb-line);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--wb-surface, Canvas);
+  color: var(--wb-ink, CanvasText);
+}
+#full-editor :is(#studio-revisions, #studio-snapshots) { width: min(880px, 94vw); }
+#revision-review, #snapshot-list details {
+  border: 1px solid var(--wb-line);
+  border-radius: 6px;
+  padding: 10px;
+  margin-block: 8px;
+}
+#studio-revisions #revision-outline { max-height: 45vh; overflow: auto; padding: 0 8px 0 0; list-style: none; }
+#revision-outline > li { border-bottom: 1px solid var(--wb-line, #cdd8e5); padding: 8px 0; }
+#revision-outline summary, #revision-order-preview summary { cursor: pointer; }
+.revision-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0; overflow-wrap: anywhere; }
+.revision-pair ol { margin: 4px 0; padding-inline-start: 22px; }
+.revision-preview { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #edf2f8; margin-top: 5px; }
+@media (max-width: 580px) { .revision-pair { grid-template-columns: minmax(0, 1fr); } }
+#snapshot-list details button { margin-inline-end: 6px; }
+#snapshot-list summary { cursor: pointer; overflow-wrap: anywhere; }
+#snapshot-list time { display: block; color: var(--wb-muted); margin-block: 4px; }
+#snapshot-list details > div { margin-block: 8px; }
+.snapshot-preview { width: min(100%, 420px); }
+#snapshot-form input { max-width: 420px; }
+
+.canvas-corner-preview {
+  position: absolute;
+  border: 3px dashed #1265ff;
+  background: #1265ff22;
+  pointer-events: none;
+  z-index: 1015;
+}
+.canvas-corner-targets {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+#canvas-key-status:empty { display: none; }
+#canvas-letter-settings { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 8px; }
+#em-menubar [role="menuitem"] kbd {
+  margin-inline-start: auto;
+  opacity: .8;
+  font-size: .85em;
+}
+
+#full-editor .iw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+#full-editor #iw-collapse,
+#full-editor #iw-secondary,
+#full-editor #iw-parent {
+  background: var(--wb-surface);
+  border-color: var(--wb-line);
+  color: var(--wb-ink);
+}
+#full-editor #iw-actions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 10px 0;
+}
+#full-editor #iw-actions > button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#full-editor #iw-parent-content:not(:has(#ci-field-target:not([hidden]))) { display: none; }
+#full-editor #iw-parent-content { margin-block-start: 8px; }
+#full-editor #iw-parent-content > summary { cursor: pointer; }
+#full-editor #we-inspector:not([data-iw-text=true]) #iw-typography { display: none; }
+#full-editor #iw-typography:has(input:not([disabled])) {
+  border-bottom: 1px solid var(--wb-line);
+  margin-block-end: 10px;
+  padding-block-end: 8px;
+}
+#full-editor #iw-code-fit:not([hidden]) {
+  margin-block: 8px 0;
+  font-size: 13px;
+}
+#full-editor #we-inspector[data-ic-kind=slide] #iw-actions,
+#full-editor #we-inspector[data-ic-kind=notes] #iw-actions { display: none; }
+body #full-editor #iw-primary:not(:disabled) {
+  background: #2054cb;
+  border-color: #2054cb;
+  color: white;
+  font-weight: 650;
+}
+body #full-editor #iw-primary:not(:disabled):hover {
+  background: #1646b8;
+}
+
+#full-editor #present-start {
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  border: 1px solid var(--wb-line);
+  border-radius: 12px;
+  padding: 20px;
+}
+.present-start-actions { display: grid; gap: 8px; margin-block: 12px; }
+#full-editor #present-start-open { margin-inline-start: -4px; }
+.pc-upcoming p { margin: 4px 0; }
+.pc-upcoming p:empty { display: none; }

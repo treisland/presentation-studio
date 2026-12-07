@@ -1,5 +1,11 @@
 # Create a presentation with any AI assistant
 
+1. Unzip the pack and attach this guide, `presentation.schema.json`, `capabilities.json`, and `example.json` to your AI chat.
+2. Describe your topic, audience, and desired slide count. **AI → Create with AI… → Build a Prompt** can draft these instructions for you. Ask for a complete downloadable JSON file, or a single JSON code block when downloads are unavailable.
+3. In Presentation Studio, open **AI → Create with AI…**. Import the file or paste its JSON, then review the slides before opening.
+
+To revise an existing deck, use **AI → Export for AI Editing** and follow the bundled `REVISION.txt`. Import the returned project through **AI → Review AI Changes**.
+
 Attach this guide, presentation.schema.json, CAPABILITIES.md (or capabilities.json), and an example to your preferred assistant, or paste their contents. The pack includes classroom/research, project-update, technical-walkthrough and charts.json examples. No account, MCP, API key, browser automation or provider integration is required in Studio. This pack contains no current project content. Anything you choose to send to an external assistant is subject to that provider's privacy practices.
 
 The pack also includes background-effects.json. An optional background object at presentation level supplies defaults; a slide background object replaces that complete effect configuration for that slide. Choose only the effect IDs/options in the generated schema/catalog: orbit, aurora, waves, constellation, drift or none. Mode static retains a composition without motion; effect none removes it. Theme-role colors follow the palette, while six-digit hex overrides remain explicit. Viewers can reduce/disable motion. Never supply animation code or external assets. Effect-enabled native projects require Studio 0.12.0+ and native format v3.
@@ -54,8 +60,14 @@ Create an eight-slide, seven-minute classroom presentation about The History of 
 
 ## Import and repair
 
-In Studio open Project → AI presentations. Select an authoring JSON file or paste JSON and choose Validate. Review each visual slide preview, selected layout, substitutions, placeholders and overflow warnings. You may change each slide's layout before opening. Then open the reviewed version or an independent copy. If invalid, Copy repair instructions (or copy the visible error text) and give them to your assistant with the original JSON. Format validation and measured fit are not factual verification or a guarantee of readable layout. Add media in Studio, rehearse, and export an editable ZIP.
+In Studio open AI → Create with AI…. Select an authoring JSON file or paste JSON and choose Validate. Review each visual slide preview, selected layout, substitutions, placeholders and overflow warnings. You may change each slide's layout before opening. Then open the reviewed version or an independent copy. If invalid, Copy repair instructions (or copy the visible error text) and give them to your assistant with the original JSON. Format validation and measured fit are not factual verification or a guarantee of readable layout. Add media in Studio, rehearse, and export an editable ZIP.
 
-After import, Project → AI slide layout can reflow an authoring slide without regenerating or replacing edited content. Unlock and ungroup its elements first. Reflow is one undoable change; it may still require manual resizing or a shorter/split slide. Layout selection is deterministic and does not call an LLM.
 
 Portable authoring v1 is an input format. Native editable ZIPs remain the lossless storage/export format: ordinary projects retain schemaVersion 2, background effects require guarded native v3, custom backdrops require v4 and audio-enabled projects require v5. Recovery/history can also require the corresponding newer format. These native versions are separate from portable authoring v1/v2. Existing native v1/v2 imports remain supported; use a compatible Studio build for newer formats and never ask an assistant to downgrade native files. Charts are additive native block data and do not themselves change the native format generation. Saving from Studio uses Export / recovery → Download editable ZIP and does not rewrite the AI source.
+
+## Code that fits a slide
+
+Prefer short, readable excerpts and split lengthy snippets at line boundaries.
+Avoid long unbroken lines where possible. In Studio's AI import review, inspect
+code overflow and use **Fit code on dedicated slides** when needed. Visual line
+wrapping preserves the original copyable code.

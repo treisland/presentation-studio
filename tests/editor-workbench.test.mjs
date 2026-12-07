@@ -56,7 +56,8 @@ test('template position shortcut is explicit, preserves appearance and can be un
     const before=await snapshot(page);
     await page.locator('#fe-preview h1').click();
     const geometry=await page.locator('#fe-preview h1').boundingBox();
-    await page.locator('#wb-customize').click();
+    await page.locator('#em-arrange > summary').click();
+    await page.getByRole('menuitem',{name:'Move independently',exact:true}).click();
     const customized=await page.locator('#fe-preview h1.db-template').boundingBox();
     for(const key of ['x','y','width','height'])assert(Math.abs(geometry[key]-customized[key])<2);
     await page.locator('#fe-undo').click();

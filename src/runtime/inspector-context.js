@@ -7,7 +7,9 @@ function icContains(node, predicate) {
   return !!node && projectFind({tree:[node]}, predicate).length > 0;
 }
 function icSelection() {
-  const model = projectModel(), entries = spEntries(), keys = wpKind === 'slide' && !spSelected.length ? [] : spActiveKeys();
+  const model = projectModel();
+  if (!model) return {kind:'slide',title:'Slide settings',detail:'',path:'',locked:true,selected:[],identity:projectMeta.id+':loading'};
+  const entries = spEntries(model), keys = wpKind === 'slide' && !spSelected.length ? [] : spActiveKeys();
   const selected = entries.filter(entry => keys.includes(entry.key));
   const target=icInspectorTarget, targetRoot=target&&entries.find(entry=>entry.node===model.tree[Number(target.path.split('.')[0])]);
   const retainedPath=target?.slide===projectSelected&&targetRoot?.key===target.key&&['text','block'].includes(wpKind)?target.path:'';
@@ -73,7 +75,7 @@ function icSelection() {
 }
 function icVisible(id, visible) { if ($(id)) $(id).dataset.icVisible = String(!!visible); }
 function icPaint() {
-  if (!icReady || icPainting || !projectReady) return;
+  if (!icReady || icPainting || !projectReady || !projectModel()) return;
   icPainting = true;
   try {
     const slide = projectMeta.id+':'+projectSelected;
@@ -145,13 +147,28 @@ function icPaint() {
     } else for (const id of ['wp-delete','wp-duplicate','db-remove','db-duplicate','vb-delete','vb-duplicate']) icVisible(id,true);
     const button=context.selected.length===1&&mgHas(context.selected[0].node,'nav-button');
     const primary=button&&$('nav-panel')?'nav-panel':{chart:'chart-inspector',text:'fe-content-panel',widget:'component-widget-fields',code:'code-panel',table:'fe-table-panel',media:$('mi-content')?'mi-content':'ce-panel',grid:$('mi-content')?'mi-content':'mg-panel',multiple:'ic-member-field',notes:'fe-notes-panel'}[kind];
-    const fields=$('wp-fields'),panel=primary&&$(primary),guide=$('sg-guide');
+    const fields=$('wp-fields'),panel=primary&&$(primary),guide=kind==='text' ? $('iw-typography') : null;
     if(panel?.parentElement===fields){
       if(guide?.parentElement===fields){if(guide.nextElementSibling!==panel)guide.after(panel);}
       else if(fields.firstElementChild!==panel)fields.prepend(panel);
     }
   } finally { icPainting = false; }
 }
+
+// Reset selection before another project is rendered.
+const icAccept = projectAcceptPack;
+projectAcceptPack = function (...args) {
+  vbEnd(false);
+  vbSelected = null;
+  spSelected = [];
+  dbSelected = '';
+  tblCell = null;
+  wpKind = 'slide';
+  icDestination = '';
+  icInspectorTarget = null;
+  icMember = '';
+  return icAccept(...args);
+};
 
 // Existing renderers retain their guards and transactions; the final view applies one context policy.
 const icWorkspacePaint = wpPaint;

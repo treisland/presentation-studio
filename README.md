@@ -12,9 +12,9 @@
 
 A portable HTML presentation player and editor. Start with a short, generic demo or a blank presentation, then add your own content, branding, questions, and media. No application server or database is required.
 
-## 0.20.0 — media authoring and canvas reliability
+## 0.30.0-beta.1 — editing, linked content, and playback
 
-The maintainer accepted the tested 0.20 candidate on 2026-11-16. This production release combines local narration recording and Project media management with clearer canvas selection, overlap choices, consistent gesture completion and explicit Slide/Selection alignment. Existing content editing, original media, recovery and portable exports remain intact. Dense decks can still show noticeable release delay; the 50 ms target is not met. See [release validation](docs/releases/0.20.0-validation.md), [canvas reliability](docs/canvas-reliability.md) and [Project media](docs/media-authoring.md).
+The beta candidate adds reusable folder sources, visual review of linked updates, explicit snapshots, and round-trip AI editing. It also improves direct canvas editing, slide sorting, and offline section playback. Start with the [beta guide](docs/releases/0.30.0-beta.1.md) and see the [validation record](docs/releases/0.30.0-beta.1-validation.md).
 
 ## Previous 0.19 production release
 
@@ -32,7 +32,7 @@ Download and unzip a release or a successful **Validate and build** Actions arti
 
 Use the start screen to open or create a presentation. Exported projects open directly. From playback, click **Edit** or press **J**. Use **File → New presentation** for **Blank**, **Start from an example**, or **Import**. **File → Start from an example** opens the filtered preview gallery; see [the example guide](docs/examples.md). **Presentations** (or **P**) opens recent browser drafts and project ZIP/JSON files. Export an editable ZIP to save a complete portable copy; playback ZIPs are for delivery.
 
-The revised 0.7.0 implementation adds **Project → AI presentations**: download provider-independent instructions, validate generated JSON, review layouts and native elements, then import and export portable editable ZIPs. Browser recovery remains independent of downloadable backups. Live folder access, linked saves/reloads and folder snapshots are deferred outside this milestone (#117). See [the portable workflow and manual checklist](docs/local-workspaces.md). PR #118 is merged with maintainer sign-off. The published RC is accepted; stable 0.7.0 promotion is tracked in the [validation record](docs/releases/0.7.0-validation.md).
+The revised 0.7.0 implementation adds **AI → Create with AI…**: download provider-independent instructions, validate generated JSON, review layouts and native elements, then import and export portable editable ZIPs. Browser recovery remains independent of downloadable backups. Live folder access, linked saves/reloads and folder snapshots are deferred outside this milestone (#117). See [the portable workflow and manual checklist](docs/local-workspaces.md). PR #118 is merged with maintainer sign-off. The published RC is accepted; stable 0.7.0 promotion is tracked in the [validation record](docs/releases/0.7.0-validation.md).
 
 AI authoring also supports Auto/explicit layouts, native Library widgets and safe slide previews with fit warnings and layout overrides. Downloaded instructions include a generated capability catalog and complete examples including four chart types. See [the native authoring plan](docs/ai-layouts-and-elements.md).
 
@@ -88,7 +88,7 @@ For a localhost preview, run `npm run serve`, then open `http://127.0.0.1:4173`.
 
 [Quick start](docs/quick-start.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Content and branding](docs/content-and-branding.md) · [Open-source release](docs/open-source-release.md) · [Roadmap](docs/roadmap.md) · [Troubleshooting](docs/troubleshooting.md)
 
-Version 0.20.0. Media authoring and canvas reliability. See the [release notes](docs/releases/0.20.0.md), [validation record](docs/releases/0.20.0-validation.md) and [known issues](docs/known-issues.md). Released under the [Apache License 2.0](LICENSE).
+Version 0.30.0-beta.1. See the [release notes](docs/releases/0.30.0-beta.1.md), [validation record](docs/releases/0.30.0-beta.1-validation.md) and [known issues](docs/known-issues.md). Released under the [Apache License 2.0](LICENSE).
 
 ## Development process
 
