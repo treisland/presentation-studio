@@ -25,7 +25,7 @@ Edit source files rather than `dist/`. The runtime files share a single ordered 
 
 Feature PRs targeting dev run `npm run check:pr` and package on Linux and Windows. The PR check builds the app, runs unit tests, and exercises browser authoring, portability, and canvas selection. Run `npm run check` locally for the full suite. Pushes to dev/main, promotion PRs targeting main, manual validation, and tagged release builds continue to run the full checks and packaging. Container validation and scanning run independently.
 
-Linux uses the official Playwright image pinned in `.github/playwright-image.json` with Node 22 from `actions/setup-node` mounted read-only. Windows validation remains native. Both platform results are required and matrix fail-fast is disabled.
+Linux uses the official Playwright image pinned in `.github/playwright-image.json` with Node 22 from `actions/setup-node` mounted read-only. Windows validation remains native. Both platform results are required and matrix fail-fast is disabled. Linux has a 30-minute job limit and native Windows has 45 minutes.
 
 For local reproduction, use a fresh ordinary clone on Linux/WSL, Node 22 installed with its `bin/` and `lib/` distribution layout, and Docker. From that clone run:
 

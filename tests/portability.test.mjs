@@ -314,8 +314,17 @@ test("Slide Sorter exports only the selected visible slides in section order", a
 test("AI review remains one Undo step and snapshots are created explicitly", async () => {
   const page = await browser.newPage({ acceptDownloads: true });
   const downloadZip = async (download) => sandbox.JSZip.loadAsync(new Uint8Array(await readFile(await (await download).path())));
+  const directory = await mkdtemp(resolve(tmpdir(), "studio-legacy-loop-"));
   try {
-    await page.goto("file://" + resolve(root, "dist/presentation-studio.html") + "?start=present");
+    const fixture = JSON.parse(await readFile(resolve(root, "templates/studio/presentation.json"), "utf8"));
+    const section = fixture.state.slides[0].group;
+    fixture.state.loops[section] = { name: "Legacy section loop",
+      slideIds: fixture.state.slides.filter((slide) => slide.group === section).map((slide) => slide.id) };
+    const html = await readFile(resolve(root, "dist/presentation-studio.html"), "utf8");
+    const filename = resolve(directory, "index.html");
+    await writeFile(filename, html.replace(/(<script id="project-config" type="application\/json">)[\s\S]*?(<\/script>)/,
+      (_, open, close) => open + JSON.stringify(fixture).replaceAll("<", "\\u003c") + close));
+    await page.goto("file://" + filename + "?start=present");
     await page.locator("#open-full-editor").click();
     await page.locator("#em-ai > summary").click();
     const exported = page.waitForEvent("download");
@@ -404,11 +413,15 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
     await page.locator("#revision-order").check();
     await page.locator("#revision-save").click();
     await page.waitForFunction(() => document.querySelector("#revision-status").textContent.startsWith("AI changes applied"));
-    const ordered = (await read()).state.slides;
+    const finalState = (await read()).state;
+    const ordered = finalState.slides;
+    assert.deepEqual(finalState.loops[section].slideIds, ordered.filter((slide) => slide.group === section).map((slide) => slide.id));
+    assert.deepEqual(finalState.loops["studio-main"].slideIds, fixture.state.loops["studio-main"].slideIds.filter((id) => id !== retained.id));
     assert.equal(ordered[0].id, added.id);
     assert(!ordered.some((slide) => slide.id === retained.id));
   } finally {
     await page.close();
+    await rm(directory, { recursive: true, force: true });
   }
 });
 

@@ -24,8 +24,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       STUDIO_CHECK_SCRIPT: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' && 'check:pr' || 'check' }}
-    # Full integration and release validation retains the longer budget.
-    timeout-minutes: 30
+    # Native Windows can exceed 30 minutes during full integration validation.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 45 || 30 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -120,6 +120,22 @@ function revisionMerge(current, incoming, selected, reorder) {
   const active = new Set(slides.keys());
   const omitted = new Set([...current.slides, ...incoming.slides].map((slide) => slide.id).filter((id) => !active.has(id)));
   for (const loop of Object.values(state.loops)) loop.slideIds = loop.slideIds.filter((id) => !omitted.has(id));
+  for (const section of state.sections) {
+    const loop = Object.hasOwn(state.loops, section.id) && state.loops[section.id];
+    if (!loop || section.endBehavior) continue;
+    const before = current.slides.filter((slide) => slide.group === section.id).map((slide) => slide.id);
+    const after = state.slides.filter((slide) => slide.group === section.id).map((slide) => slide.id);
+    if (before.length === after.length && before.every((id, index) => id === after[index])) continue;
+
+    // Preserve excluded slides and cross-section playlist entries while updating the local order.
+    const previous = new Set(before), local = new Set(after), included = new Set(loop.slideIds);
+    const ordered = after.filter((id) => included.has(id) || !previous.has(id));
+    let index = 0;
+    loop.slideIds = loop.slideIds
+      .filter((id) => !previous.has(id) || local.has(id))
+      .map((id) => local.has(id) ? ordered[index++] : id)
+      .concat(ordered.slice(index));
+  }
   for (const slide of state.slides) {
     for (const item of Object.values(state.design?.slides?.[slide.id]?.objects || {})) {
       if (item.action?.type === "slide" && omitted.has(item.action.slideId)) delete item.action;
