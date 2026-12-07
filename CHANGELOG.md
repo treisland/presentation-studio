@@ -4,6 +4,8 @@
 
 ## 0.30.0-beta.1
 
+- Keep legacy section playlists in sync when applying AI slide order changes.
+
 - Show selection and lock guidance before the active Inspector controls.
 
 - Refresh the pinned Node container image with patched BusyBox and OpenSSL packages.
