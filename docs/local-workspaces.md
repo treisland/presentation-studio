@@ -105,7 +105,7 @@ files. The **Supported file types** panel lists the formats and size limits.
 
 
 Open **File → Content Sources** to map existing text blocks, table cells, or
-images to local files. You can also start from **Link content…** in the Inspector.
+images to local files. You can also start from **Link to content source…** in the Inspector.
 Connect a folder, pick the slide and block, and enter the filename relative to the
 folder. Subfolder paths work as well. A browser that only offers a folder upload
 will prompt you to select the folder again each time you sync.

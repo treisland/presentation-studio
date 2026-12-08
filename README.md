@@ -12,9 +12,9 @@
 
 A portable HTML presentation player and editor. Start with a short, generic demo or a blank presentation, then add your own content, branding, questions, and media. No application server or database is required.
 
-## 0.30.0-beta.1 — editing, linked content, and playback
+## 0.30.0-beta.2 — editable AI citations
 
-The beta candidate adds reusable folder sources, visual review of linked updates, explicit snapshots, and round-trip AI editing. It also improves direct canvas editing, slide sorting, and offline section playback. Start with the [beta guide](docs/releases/0.30.0-beta.1.md) and see the [validation record](docs/releases/0.30.0-beta.1-validation.md).
+The beta hotfix imports AI citations as editable Text Links and lets you change existing inline hyperlink destinations in the Inspector. Start with the [beta guide](docs/releases/0.30.0-beta.2.md) and see the [validation record](docs/releases/0.30.0-beta.2-validation.md).
 
 ## Previous 0.19 production release
 
@@ -88,7 +88,7 @@ For a localhost preview, run `npm run serve`, then open `http://127.0.0.1:4173`.
 
 [Quick start](docs/quick-start.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Content and branding](docs/content-and-branding.md) · [Open-source release](docs/open-source-release.md) · [Roadmap](docs/roadmap.md) · [Troubleshooting](docs/troubleshooting.md)
 
-Version 0.30.0-beta.1. See the [release notes](docs/releases/0.30.0-beta.1.md), [validation record](docs/releases/0.30.0-beta.1-validation.md) and [known issues](docs/known-issues.md). Released under the [Apache License 2.0](LICENSE).
+Version 0.30.0-beta.2. See the [release notes](docs/releases/0.30.0-beta.2.md), [validation record](docs/releases/0.30.0-beta.2-validation.md) and [known issues](docs/known-issues.md). Released under the [Apache License 2.0](LICENSE).
 
 ## Development process
 

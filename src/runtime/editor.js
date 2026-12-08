@@ -209,7 +209,15 @@
         .split("\n")
         .filter((x) => x.trim())
         .map((x) => projectNode("li", "", [x]));
-    else node.children = [{ text }];
+    else {
+      const link = node.children?.length === 1 && node.children[0];
+      if (link?.tag === "a" && link.attrs?.href) {
+        let label = link;
+        while (label.children?.length === 1 && ["span", "strong", "em", "b", "i", "small", "code"].includes(label.children[0].tag))
+          label = label.children[0];
+        label.children = [{ text }];
+      } else node.children = [{ text }];
+    }
   }
   function projectHeading(model) {
     let found = null;
