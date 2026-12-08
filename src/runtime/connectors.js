@@ -300,9 +300,14 @@ function connectorInspector() {
   if (!panel) return;
   $('connector-tool').disabled=!connectorEditSlide();
   const entry=connectorSelected();
-  panel.hidden=!entry;
+  panel.hidden=$('connector-style').hidden=!entry;
+  icVisible('sp-style',!entry);
   if (!entry) return;
   const data=entry.meta.connector,disabled=!connectorEditSlide()||spProtected(entry);
+  const color=entry.meta.style?.text, palette=studioPalette(projectState.brand);
+  $('connector-color').value=color?.hex||palette[color?.role]||palette.accent;
+  $('connector-theme').value=color?.role||(color?'custom':'');
+  $('connector-color').disabled=$('connector-theme').disabled=disabled;
   const entries=spEntries().filter(connectorTarget);
   for (const side of ['start','end']) {
     const endpoint=data[side],target=$('connector-'+side+'-target'),edge=$('connector-'+side+'-edge');
@@ -429,16 +434,34 @@ projectInit=function(...args) {
   const options=(items)=>items.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
   const select=(id,label,items)=>'<label>'+label+'<select id="connector-'+id+'">'+options(items)+'</select></label>';
   const markers=connectorEnds.map(mark=>[mark,{none:'None',arrow:'Arrow',open:'Open arrow',dot:'Dot'}[mark]]);
-  panel.innerHTML='<h3>Connector</h3>'+
-    select('path','Path',[['straight','Straight'],['elbow','Elbow']])+
+  const style=document.createElement('section');
+  style.id='connector-style';
+  style.dataset.wpPart='style';
+  style.innerHTML='<h3>Line appearance</h3><label>Custom line color <input id="connector-color" type="color"></label>'+
+    select('theme','Line color source',[['','Theme default'],['custom','Custom color'],...[
+      ['ink','Text'],['muted','Muted text'],['accent','Accent'],['accentInk','Accent text'],
+      ['background','Background'],['surface','Surface'],['border','Border']
+    ]])+select('path','Path',[['straight','Straight'],['elbow','Elbow']])+
     select('line','Line style',[['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']])+
-    '<label>Weight <input id="connector-weight" type="number" min="1" max="24" step="1"></label>'+
+    '<label>Weight (px) <input id="connector-weight" type="number" min="1" max="24" step="1"></label>'+
+    select('startMark','Start ending',markers)+select('endMark','End ending',markers);
+  panel.innerHTML='<h3>Endpoints</h3>'+
     ['start','end'].map(side=>'<fieldset><legend>'+ (side==='start'?'Start':'End') +'</legend>'+
       select(side+'-target','Attach to',[])+select(side+'-edge','Anchor',Object.keys(connectorEdges).map(e=>[e,e]))+
-      select(side+'Mark','Ending',markers)+['x','y'].map(axis=>'<label>'+axis.toUpperCase()+
+      ['x','y'].map(axis=>'<label>'+axis.toUpperCase()+
       ' (%) <input id="connector-'+side+'-'+axis+'" type="number" min="0" max="100" step="0.1"></label>').join('')+
       '</fieldset>').join('');
-  $('wp-fields').prepend(panel);
+  $('wp-fields').prepend(panel,style);
+  $('connector-theme').options[1].disabled=true;
+  const appearance=$('component-colors-trigger'), openAppearance=appearance.onclick;
+  appearance.onclick=event=>connectorSelected()
+    ? emSection('style','connector-color') : openAppearance(event);
+  const setColor=text=>{
+    const entry=connectorSelected();
+    if (entry) componentRun({type:'design.appearance',keys:[entry.key],style:{text}});
+  };
+  $('connector-color').onchange=event=>setColor({hex:event.target.value});
+  $('connector-theme').onchange=event=>setColor(event.target.value?{role:event.target.value}:null);
   const update=changes=>{
     const entry=connectorSelected();
     if (entry) componentRun({type:'connector.update',key:entry.key,changes,keys:[entry.key]});
@@ -471,6 +494,7 @@ projectInit=function(...args) {
       event.preventDefault();
       event.stopImmediatePropagation();
       gsSelect([root.dataset.spKey]);
+      $('fe-preview').focus({preventScroll:true});
       return;
     }
     event.preventDefault();
@@ -504,7 +528,10 @@ projectInit=function(...args) {
     else {
       connectorSetTool(false);
       const created=componentRun({type:'block.create',kind:'connector',connector:{start:drag.start,end:drag.end}});
-      if (created.ok) gsSelect(created.created);
+      if (created.ok) {
+        gsSelect(created.created);
+        $('fe-preview').focus({preventScroll:true});
+      }
     }
   },true);
   window.addEventListener('pointercancel',event=>{if(connectorDrag?.pointer===event.pointerId)connectorCancel();},true);

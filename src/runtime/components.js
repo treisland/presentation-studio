@@ -280,7 +280,7 @@ function componentPaint() {
     $('component-media-trigger').hidden=!media;
     $('component-arrange-trigger').hidden=!selected.length;
     $('component-colors-trigger').hidden=!selected.length;
-    $('component-colors-trigger').textContent=text&&!$('ft-tools')?'Text color':'Appearance';
+    $('component-colors-trigger').textContent=selected.length===1&&selected[0].meta.connector?'Line appearance':text&&!$('ft-tools')?'Text color':'Appearance';
     $('component-group').hidden=!multiple;
     $('component-ungroup').hidden=!selected.some(entry=>entry.meta.group);
   }

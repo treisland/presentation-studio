@@ -2,7 +2,7 @@
 // transactions remain owned by the Inspector, canvas and specialized editors.
 let iwReady = false, iwIdentity = "";
 const iwActions = {
-  connector: ["Line appearance", "sp-style", "style"],
+  connector: ["Line appearance", "connector-style", "style"],
   text: ["Edit text", "ic-edit-inline"],
   media: ["Replace image", "ce-replace"],
   grid: ["Add media", "mi-add-cell"],

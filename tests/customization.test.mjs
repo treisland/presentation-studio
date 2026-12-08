@@ -80,9 +80,10 @@ test('Library offers steps/arrows and standalone booth retains their geometry, l
   const created=await operations(page,[{type:'block.create',slideId:id,kind:'connector',
     connector:{path:'elbow',line:'dashed',start:{x:.1,y:.2},end:{x:.5,y:.35}}}]);
   assert.equal(created.ok,true,created.message);
+  assert.equal((await operations(page,[{type:'design.appearance',slideId:id,keys:created.created,style:{text:{hex:'#cc2277'}}}])).ok,true);
   await selectTab(page,'Presentation settings');await page.locator('#booth-open').click();await page.locator('#booth-password').fill('annotation-review-password');await page.locator('#booth-confirm').fill('annotation-review-password');await page.locator('#booth-loop').selectOption('studio-main');
   const bytes=await exportZip(page,'#booth-export'),html=await page.evaluate(async bytes=>{const zip=await JSZip.loadAsync(new Uint8Array(bytes));return zip.file('index.html').async('string');},[...bytes]);const folder=resolve('test-results/customization-booth');await mkdir(folder,{recursive:true});await writeFile(resolve(folder,'index.html'),html);
-  const booth=await browser.newPage();booth.on('pageerror',error=>errors.push(error.message));try{await booth.context().setOffline(true);await booth.goto('file://'+resolve(folder,'index.html'));assert.equal(await booth.locator('.slide.active .db-step').count(),1);assert.equal(await booth.locator('.slide.active .db-connector .connector-path path[stroke-dasharray="12 9"]').count(),1);assert.equal(await booth.locator('.slide.active .db-arrow:not(.db-connector) .an-arrow-label').textContent(),'Next step');assert.equal(await booth.locator('.slide.active .db-arrow:not(.db-connector) .an-line').evaluate(el=>getComputedStyle(el).height),'7px');assert.equal(await booth.locator('.slide.active .db-arrow:not(.db-connector)').evaluate(el=>getComputedStyle(el).color),'rgb(204, 34, 119)');}finally{await booth.close();}assert.deepEqual(errors,[]);
+  const booth=await browser.newPage();booth.on('pageerror',error=>errors.push(error.message));try{await booth.context().setOffline(true);await booth.goto('file://'+resolve(folder,'index.html'));assert.equal(await booth.locator('.slide.active .db-step').count(),1);assert.equal(await booth.locator('.slide.active .db-connector .connector-path path[stroke-dasharray="12 9"]').count(),1);assert.equal(await booth.locator('.slide.active .db-connector .connector-path path:not(.connector-hit)').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(204, 34, 119)');assert.equal(await booth.locator('.slide.active .db-arrow:not(.db-connector) .an-arrow-label').textContent(),'Next step');assert.equal(await booth.locator('.slide.active .db-arrow:not(.db-connector) .an-line').evaluate(el=>getComputedStyle(el).height),'7px');assert.equal(await booth.locator('.slide.active .db-arrow:not(.db-connector)').evaluate(el=>getComputedStyle(el).color),'rgb(204, 34, 119)');}finally{await booth.close();}assert.deepEqual(errors,[]);
  }finally{await page.close();}
 });
 
@@ -120,8 +121,15 @@ test('connector anchors follow objects and survive Undo and editable ZIP reopen'
    const connector=() => page.locator('#fe-preview .'+key+' .connector-hit');
    assert.equal(meta(await get(),id,key).connector.start.target,first);
    assert.equal(meta(await get(),id,key).connector.end.target,second);
+   await page.locator('#iw-primary').click();
+   assert.equal(await page.locator('#sp-style').isVisible(),false);
+   await page.locator('#connector-color').fill('#cc2277');
+   await page.locator('#connector-weight').fill('5');
+   await page.locator('#connector-weight').press('Tab');
+   assert.equal(await page.locator('#fe-preview .'+key+' .connector-path path:not(.connector-hit)').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(204, 34, 119)');
    await page.locator('#connector-path').selectOption('elbow');
    await page.locator('#connector-line').selectOption('dashed');
+   await page.locator('#wp-tab-content').click();
    await page.locator('#connector-end-target').selectOption('');
    assert.equal(meta(await get(),id,key).connector.end.target,undefined);
    await page.locator('#connector-end-target').selectOption(second);
@@ -138,6 +146,16 @@ test('connector anchors follow objects and survive Undo and editable ZIP reopen'
    assert.equal(deleted.ok,true,deleted.message);
    assert.equal(meta(await get(),id,key).connector.end.target,undefined);
    await page.locator('#fe-undo').click();
+   assert.equal(meta(await get(),id,key).connector.end.target,second);
+   const hit=await connector().evaluate(path=>{
+     const point=path.getPointAtLength(path.getTotalLength()/2).matrixTransform(path.getScreenCTM());
+     return {x:point.x,y:point.y};
+   });
+   await page.mouse.click(hit.x,hit.y);
+   await page.keyboard.press('Delete');
+   assert.equal(await connector().count(),0);
+   await page.locator('#fe-undo').click();
+   assert.equal(await connector().count(),1);
    assert.equal(meta(await get(),id,key).connector.end.target,second);
    const copied=await operations(page,[{type:'component.duplicate',slideId:id,keys:[first,second,key]}]);
    assert.equal(copied.ok,true,copied.message);
@@ -166,7 +184,8 @@ test('connector anchors follow objects and survive Undo and editable ZIP reopen'
    try {
      await playback.context().setOffline(true);
      await playback.goto('file://'+resolve(folder,'index.html'));
-     assert.equal(await playback.locator('#stage .slide.active .db-connector .connector-path path[stroke-dasharray="12 9"]').count(),1);
+     assert.equal(await playback.locator('#stage .slide.active .db-connector .connector-path path[stroke-dasharray="12 9"][stroke-width="5"]').count(),1);
+     assert.equal(await playback.locator('.slide.active .db-connector .connector-path path:not(.connector-hit)').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(204, 34, 119)');
      assert.equal(await playback.locator('.connector-handle').count(),0);
    } finally { await playback.close(); }
    assert.deepEqual(errors,[]);

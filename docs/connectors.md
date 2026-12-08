@@ -2,7 +2,7 @@
 
 Choose **Connector** in the editor toolbar and drag between two points. Near a free block, a moved template block, or a floating image, the top, right, bottom, and left anchors appear. A filled anchor indicates where releasing will attach. Release on the canvas to leave that end free, or hold **Alt** while dragging to skip attachment. **Escape** cancels the gesture.
 
-Select a line by clicking its stroke. Drag either endpoint to another anchor or to an empty spot. In the Inspector, choose the target and anchor without dragging, or choose **Free point** and enter slide-relative coordinates. Set a straight or elbow path, solid, dashed, or dotted stroke, weight, and an ending at either end. **Line appearance** opens the existing theme and custom color controls.
+Select a line by clicking its stroke. Drag either endpoint to another anchor or to an empty spot. In the Inspector, choose the target and anchor without dragging, or choose **Free point** and enter slide-relative coordinates. Open **Line appearance** to pick a theme or custom line color, set the weight and pattern, choose a straight or elbow path, and set an ending for each endpoint. To remove a connector, select its stroke and press **Delete**, or use the Inspector’s trash button. Undo restores it.
 
 Anchors are fixed to the selected edge. Moving, resizing, or rotating a target changes the endpoint. Deleting a target leaves the end at its last location. Undo restores the target and attachment together. Hiding a target retains its attachment. Copying a diagram reconnects targets copied with it. Ends connected to objects outside copied content become free points.
 

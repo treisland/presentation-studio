@@ -9,9 +9,10 @@
 .connector-port[data-snap=true] { background:#466cff; outline:3px solid white; }
 #fe-preview .connector-handle { pointer-events:auto; touch-action:none; cursor:crosshair; min-height:0; padding:0; }
 #fe-preview .connector-handle[data-attached=true] { border-radius:3px; }
-#connector-panel { padding:12px; }
+#connector-panel,#connector-style { padding:12px; }
+#connector-style input[type=color] { width:100%; min-height:36px; cursor:pointer; }
 #connector-panel fieldset { min-width:0; }
-#connector-panel select { width:100%; }
+#connector-panel select,#connector-style select { width:100%; }
 .component-card-preview.component-preview-connector span::before { content:'↗'; font-size:32px; }
 .connector-drawing,.connector-drawing * { cursor:crosshair!important; }
 .connector-ghost { position:absolute; inset:0; color:#466cff; pointer-events:none; }

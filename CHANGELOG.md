@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Draw connectors with free or attached endpoints, straight or elbow paths, and independent endings. Connectors follow authored object placement and retain their lines in offline exports.
+- Draw connectors with free or attached endpoints, straight or elbow paths, and independent endings. Connectors follow authored object placement and retain their lines in offline exports. Use Line appearance to style the selected line, or press Delete on the canvas to remove it.
 
 - Animate slide content with entrances and exits, count metric cards up or down, and reveal chart data during playback. Preview and time cues in the Inspector or specify them in AI authoring JSON.
 
