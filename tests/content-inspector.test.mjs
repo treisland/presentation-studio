@@ -10,7 +10,7 @@ async function content(page,key){await selectElement(page,key);if(!await page.lo
 test('Content has one navigation strip and keeps Library insertion, widget fields and slide settings reachable',async()=>{
  const {page,errors}=await openExample(browser,'template');try{
   assert.equal(await page.locator('#ci-legacy-tabs').isVisible(),false);
-  assert.deepEqual(await page.locator('#wp-tabs [role=tab]').allTextContents(),['Slide','Locks','Appearance']);
+  assert.deepEqual(await page.locator('#wp-tabs [role=tab]').allTextContents(),['Slide','Locks','Appearance','Animations']);
   for(const id of ['fe-block-select','fe-table-select','db-list'])assert.equal(await page.locator('#'+id).isVisible(),false);
   await page.locator('#component-open').click();await page.getByRole('tab',{name:'Widgets',exact:true}).click();await page.getByRole('button',{name:'Insert Quote',exact:true}).click();
   assert.equal(await page.locator('#component-widget-fields').isVisible(),true);

@@ -2,7 +2,6 @@
 #full-editor #ld-tabs { display:flex; gap:4px; padding:4px; flex:none; border-radius:8px; background:var(--wb-raised); }
 body #full-editor #ld-tabs button { flex:1; min-width:0; min-height:32px; padding:6px; background:transparent; color:var(--wb-muted); border-color:transparent; }
 body #full-editor #ld-tabs [aria-selected="true"] { background:var(--wb-surface); color:var(--wb-selected-ink); border-color:var(--wb-line); }
-#full-editor #wp-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #full-editor #ld-slides-pane { display:flex; flex-direction:column; gap:8px; min-height:0; flex:1; overflow:auto; }
 #full-editor :is(#ld-slides-pane,#sp-layer-panel)[hidden] { display:none!important; }
 body #full-editor #we-slides > #sp-layer-panel { flex:1 1 0; min-width:0; min-height:0; overflow:auto; font:12px/1.5 var(--wb-font); color:var(--wb-ink); }

@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { archivePath } from './archive-path.mjs';
-import { click, reveal, selectTab } from './ui.mjs';
+import { click, selectTab } from './ui.mjs';
 import { exportZip, importZip, operations, snapshot } from './collection-ui.mjs';
 
 const browser = await chromium.launch({
@@ -61,7 +61,13 @@ test('animation Inspector supports edit, preview, undo and lossless editable exp
     assert.equal(await metric.isVisible(), true);
     const before = await snapshot(page);
     await metric.click();
-    await reveal(page, '#element-animation-preview');
+    const tabs = page.getByRole('tablist', { name: 'Inspector sections' });
+    await tabs.getByRole('tab', { name: 'Style', exact: true }).click();
+    assert.equal(await page.locator('#element-animation-form').isVisible(), false);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await tabs.getByRole('tab', { name: 'Animations' }).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#vb-toolbar').isVisible(), false);
+    assert.equal(await page.locator('#iw-actions').isVisible(), false);
     const form = page.locator('#element-animation-form');
     await form.getByLabel('Phase').selectOption('enter');
     assert.equal(await form.getByLabel('Effect').inputValue(), 'grow');
@@ -73,7 +79,8 @@ test('animation Inspector supports edit, preview, undo and lossless editable exp
     await page.locator('#fe-undo').click();
     assert.deepEqual((await snapshot(page)).state, before.state);
     await metric.click();
-    await click(page, '#element-animation-preview');
+    await tabs.getByRole('tab', { name: 'Animations' }).click();
+    await page.locator('#element-animation-preview').click();
     const dialog = page.locator('#element-animation-dialog');
     const previewMetric = dialog.locator('.component-metric');
     assert.equal(await previewMetric.isVisible(), false);

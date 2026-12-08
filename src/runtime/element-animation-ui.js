@@ -32,11 +32,11 @@ const elementAnimationLabels = {
 
 function elementAnimationInspector() {
   const selection = () => icSelection();
-  const panel = document.createElement('details');
+  const panel = document.createElement('section');
   panel.id = 'element-animation-panel';
-  panel.dataset.wpPart = 'style';
+  panel.dataset.wpPart = 'animations';
   panel.innerHTML = `
-    <summary>Animations</summary>
+    <p id="element-animation-hint" class="wp-hint">Select a slide content element to add an animation.</p>
     <form id="element-animation-form">
       <label>Phase<select name="phase">
         <option value="enter">Entrance</option><option value="exit">Exit</option><option value="value">Value</option>
@@ -52,8 +52,8 @@ function elementAnimationInspector() {
         <label>Stagger selected elements (ms)<input name="stagger" type="number" min="0" max="5000" value="0" required></label>
       </fieldset>
       <button type="submit">Apply animation</button>
-      <button type="button" id="element-animation-preview">Preview slide animations</button>
-    </form>`;
+    </form>
+    <button type="button" id="element-animation-preview">Preview slide animations</button>`;
   $('wp-fields').append(panel);
   const form = $('element-animation-form');
   const { phase, effect, trigger, duration, delay, from, stagger } = form.elements;
@@ -70,7 +70,8 @@ function elementAnimationInspector() {
   const paint = () => {
     const { selected, locked } = selection();
     const supported = selected.length > 0 && selected.every(({ node }) => node);
-    panel.hidden = !supported;
+    form.hidden = !supported;
+    $('element-animation-hint').hidden = supported;
     if (!supported) { painted = ""; return; }
     const types = new Set(selected.map(({ node }) => elementAnimationType(node)));
     const type = types.size === 1 ? [...types][0] : 'content';

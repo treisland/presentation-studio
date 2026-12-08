@@ -1,10 +1,11 @@
 // Editor chrome only: session state never enters the project or undo history.
 let wpTab='content', wpKind='slide', wpSlide='', wpBlock='', wpReady=false;
-const wpNames={content:'Content',arrange:'Arrange',style:'Style'};
+const wpNames={content:'Content',arrange:'Arrange',style:'Style',animations:'Animations'};
 function wpPart(node,part) {if(node)node.dataset.wpPart=part;}
 function wpField(id,part) {wpPart($(id)?.closest('label')||$(id),part);}
 function wpChooseTab(name,focus=false) {
   if(!wpNames[name]||!wpReady)return;
+  if(name==='animations'&&wpTab!==name)$('wp-fields').scrollTop=0;
   wpTab=name;const inspector=$('we-inspector');inspector.dataset.wpTab=name;
   for(const key of Object.keys(wpNames)){const b=$('wp-tab-'+key);b.setAttribute('aria-selected',String(key===name));b.tabIndex=key===name?0:-1;}
   $('wp-fields').setAttribute('aria-labelledby','wp-tab-'+name);
