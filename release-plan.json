@@ -1,10 +1,10 @@
 {
-  "version": "0.30.0-beta.2",
-  "publish": true,
-  "notes": "docs/releases/0.30.0-beta.2.md",
-  "manualGatesPassed": true,
+  "version": "0.30.0-beta.3",
+  "publish": false,
+  "notes": "docs/releases/0.30.0-beta.3.md",
+  "manualGatesPassed": false,
   "evidence": [
-    "docs/releases/0.30.0-beta.2-validation.md"
+    "docs/releases/0.30.0-beta.3-validation.md"
   ],
   "distribution": {
     "targets": [
