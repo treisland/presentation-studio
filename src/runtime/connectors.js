@@ -158,12 +158,24 @@ projectPush=function(before) {
   connectorPush(before);
 };
 const connectorPack=projectPack;
-projectPack=function(...args) {
-  const pack=connectorPack(...args);
+projectPack=function(playback=false) {
+  const pack=connectorPack(playback);
   for (const slide of pack.state.slides) {
     if (!Object.values(spData(pack.state,slide.id).objects).some(meta=>meta.connector)) continue;
     const entries=new Map(spEntries(slide,pack.state).map(entry=>[entry.key,entry]));
-    for (const entry of entries.values()) if (entry.meta.connector) connectorFallback(entry,entries);
+    const sourceSlide=playback&&projectModel(slide.id);
+    const source=sourceSlide&&new Map(spEntries(sourceSlide).map(entry=>[entry.key,entry]));
+    for (const entry of entries.values()) {
+      const data=entry.meta.connector;
+      if (!data) continue;
+      if (source) for (const side of ['start','end']) {
+        const endpoint=data[side];
+        if (!endpoint.target || connectorTarget(entries.get(endpoint.target))) continue;
+        const point=connectorPoint(endpoint,source);
+        data[side]={...endpoint,x:connectorClamp(point.x),y:connectorClamp(point.y)};
+      }
+      connectorFallback(entry,entries);
+    }
   }
   return pack;
 };

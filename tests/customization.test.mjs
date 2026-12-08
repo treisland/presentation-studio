@@ -176,6 +176,8 @@ test('connector anchors follow objects and survive Undo and editable ZIP reopen'
      assert.equal(meta(reopened.state,id,key).connector.end.target,second);
      assert.equal(await unzipped.locator('#fe-preview .'+key+' .connector-hit').count(),1);
    } finally { await unzipped.close(); }
+   const movedPath=await connector().getAttribute('d');
+   assert.equal((await operations(page,[{type:'visibility.element',slideId:id,keys:[first],visible:false}])).ok,true);
    const bytes=await exportZip(page,'#fe-playback');
    const html=await page.evaluate(async bytes=>{
      const zip=await JSZip.loadAsync(new Uint8Array(bytes));
@@ -190,6 +192,7 @@ test('connector anchors follow objects and survive Undo and editable ZIP reopen'
      await playback.goto('file://'+resolve(folder,'index.html'));
      assert.equal(await playback.locator('#stage .slide.active .db-connector .connector-path path[stroke-dasharray="12 9"][stroke-width="5"]').count(),1);
      assert.equal(await playback.locator('.slide.active .db-connector .connector-path path:not(.connector-hit)').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(204, 34, 119)');
+     assert.equal(await playback.locator('#stage .slide.active .db-connector .connector-hit').getAttribute('d'),movedPath);
      assert.equal(await playback.locator('.connector-handle').count(),0);
    } finally { await playback.close(); }
    assert.deepEqual(errors,[]);

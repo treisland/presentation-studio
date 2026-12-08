@@ -125,7 +125,7 @@ function elementAnimationPlayer(reducedMotion) {
     groups = [[]];
     groupIndex = 0;
     const elements = [...(slide?.querySelectorAll('[' + attribute + ']') ?? [])]
-      .filter(element => !element.closest('.ce-hidden,[hidden]'))
+      .filter(element => !element.closest('.sp-hidden,.ce-hidden,[hidden]'))
       .map(element => ({ element, settings: JSON.parse(element.getAttribute(attribute)) }));
     // Within each phase, follow the slide's element order.
     const initialize = [];
