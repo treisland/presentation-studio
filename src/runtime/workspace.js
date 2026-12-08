@@ -348,7 +348,7 @@ function weThumb(button, model, refresh = false) {
     );
     root.append(header);
   }
-  const slide = live.cloneNode(true);
+  const slide = liveElementAnimations.staticClone(live);
   slide.classList.add("active");
   slide.inert = true;
   root.append(slide);

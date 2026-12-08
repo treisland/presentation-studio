@@ -22,7 +22,7 @@ function paSchema(version=1) {
           sources: { type: "array", maxItems: 10, items: { type: "object", additionalProperties: false,
             required: ["label", "url"], properties: { label: text, url: { type: "string", pattern: "^https?://", maxLength: 2000 } } } },
           blocks: { type: "array", maxItems: paLimits.blocks, items: { oneOf: paBlockTypes.map(type => {
-            const properties = { type: { const: type } }, required = ["type"];
+            const properties = { type: { const: type }, animation: elementAnimationSchema(type) }, required = ["type"];
             if (["heading", "paragraph", "code", "image-placeholder"].includes(type)) { properties.text = text; required.push("text"); }
             if (type === "heading") properties.level = { type: "integer", minimum: 1, maximum: 3 };
             if (type === "code") properties.language = { type: "string", maxLength: 80 };
@@ -85,6 +85,11 @@ function paValidate(raw) {
   raw.slides.forEach((slide, i) => slide.blocks.forEach((block, j) => {
     if (block.type === "table" && block.rows.some(row => row.length !== block.headers.length))
       errors.push(`presentation.slides[${i}].blocks[${j}]: table rows must match header width`);
+    if (block.animation) try {
+      elementAnimationNormalize(block.animation, block.type);
+      if (block.type === 'chart' && block.kind === 'donut' && block.animation.value)
+        throw Error('Plot reveal supports bar, column and line charts.');
+    } catch (error) { errors.push(`presentation.slides[${i}].blocks[${j}].animation: ${error.message}`); }
     if(block.type==='chart')try{chartNormalize({...block,version:1});}catch(error){errors.push(`presentation.slides[${i}].blocks[${j}]: ${error.message}`);}
   }));
   if (errors.length) throw new Error(errors.slice(0, 20).join("\n"));

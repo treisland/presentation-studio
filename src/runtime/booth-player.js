@@ -1,6 +1,6 @@
 // Serialized into booth exports: no dependency on authoring code or project history.
 const boothStandaloneStyles = `#booth-controls{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:500}#booth-controls button,dialog button{padding:9px 14px;border:1px solid #9db5db;border-radius:7px;background:#10213c;color:white;cursor:pointer}#booth-controls [hidden]{display:none}#booth-title{font:18px Arial}dialog{max-width:620px;width:90vw;padding:24px;border-radius:12px;border:1px solid #9db5db;background:white;color:#10213c;font:16px Arial}dialog::backdrop{background:#081426bb}dialog input{display:block;width:100%;font:18px Arial;margin:12px 0;padding:10px}#booth-question-list{max-height:60vh;overflow:auto;display:grid;gap:10px}#booth-slides .slide.active{opacity:1;visibility:visible;transform:none}#booth-slides .slide:not(.active){display:none}#booth-slides .ce-hidden{display:none}#booth-slides video{object-position:var(--media-pos)}.bp-focus{position:absolute;inset:0;background:#080e18;z-index:300;padding:30px 40px;display:flex;flex-direction:column;gap:15px}.bp-focus nav{display:flex;gap:12px;justify-content:flex-end;position:relative;z-index:5;flex:none;height:60px}.bp-focus button{font:22px Arial;padding:12px;background:#10213c;color:#fff;border:1px solid #97b4da;border-radius:8px}.bp-target{flex:1;min-height:0}.bp-focused.media-box{position:absolute!important;inset:auto;background:#071121;border:0;padding:0;z-index:2;display:flex!important}.bp-focused .media-asset{object-fit:contain!important;object-position:center!important;transform-origin:center}.bp-focused figcaption{background:#10213c;color:#fff}.bp-focused .mf-expand,.bp-focused .media-shade,.bp-focused:before{display:none!important}`;
-function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigation, paintMask, customBackgroundFactory, audioFactory, paintChart) {
+function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigation, paintMask, customBackgroundFactory, audioFactory, paintChart, animationFactory) {
   "use strict";
   geometry ||= () => {};
   mediaLayout ||= () => {};
@@ -26,7 +26,7 @@ function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigatio
     idle = Date.now(),
     unlocked = false,
     focus = null;
-  const audio=audioFactory?.({resolve:path=>path,advance:id=>{if(current===id&&playing)next(1,true);}});
+  const audio=audioFactory?.({resolve:path=>path,advance:id=>{if(current===id&&playing)next(1,true,true);}});
   const audioProject=data.audioProject||'booth-audio',audioOwner='booth-'+Math.random().toString(36).slice(2);let audioChannel=null;
   try{audioChannel=new BroadcastChannel('presentation-studio-audio-owner');audioChannel.onmessage=event=>{if(event.data?.project===audioProject&&event.data.owner!==audioOwner){playing=false;audio?.dispose();paint();}};}catch{}
   function syncAudio(){audio?.sync({project:audioProject,id:current,audio:data.audio,playing:playing&&!focus,owner:true});}
@@ -39,6 +39,7 @@ function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigatio
   const reduce = () =>
     matchMedia("(prefers-reduced-motion: reduce)").matches ||
     data.presentation.disableMotion;
+  const animations = animationFactory?.(reduce);
   function dom(node) {
     if ("text" in node) return document.createTextNode(node.text);
     const el = document.createElement(node.tag);
@@ -104,7 +105,7 @@ function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigatio
           cfg.advance === "ended" &&
           !audio?.hold() && (!audio||audio.rule(data.audio,current).mode==='legacy')
         )
-          next(1, true);
+          next(1, true, true);
       };
     } else asset.alt = cfg.alt || cfg.name || "Slide image";
     asset.onerror = () => {
@@ -284,9 +285,14 @@ function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigatio
     for(const [part,selector]of Object.entries({header:':scope > header',footer:':scope > footer',logo:'header .brand img',number:'footer #counter,footer .meta > :last-child',decoration:':scope > .grid'}))for(const element of stage.querySelectorAll(selector))element.style.visibility=chrome[part]?'':'hidden';
     elapsed = 0;
     paint();
+    animations?.mount(nodes.get(current), true);
   }
-  function next(direction, automatic = false) {
+  function next(direction, automatic = false, fromMedia = false) {
     if (!automatic && !p.navigation && !unlocked) return;
+    if (direction > 0 && !fromMedia && animations?.next(automatic)) {
+      if (automatic) elapsed = 0;
+      return;
+    }
     let i = data.loop.indexOf(current);
     if(direction>0&&i===data.loop.length-1)audio?.restart();
     show(data.loop[(i + direction + data.loop.length) % data.loop.length]);
@@ -699,6 +705,7 @@ function boothStandalone(geometry, mediaLayout, backgroundFactory, wireNavigatio
   }
   paintBackground();
   paint();
+  animations?.mount(nodes.get(current));
   function tick(now) {
     const dt = Math.min(250, now - last);
     last = now;

@@ -26,7 +26,8 @@ function chartDraw(root,data,mini=false){
   root.classList.add('chart-surface');
   const heading=document.createElement('h3');heading.className='chart-heading';heading.textContent=data.title;root.append(heading);
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 320');svg.setAttribute('aria-hidden','true');svg.classList.add('chart-plot');root.append(svg);
-  const add=(tag,attrs,text)=>{const el=document.createElementNS(svg.namespaceURI,tag);for(const [key,value]of Object.entries(attrs))el.setAttribute(key,String(value));if(text!==undefined)el.textContent=text;svg.append(el);return el;};
+  let plotLayer = svg;
+  const add=(tag,attrs,text)=>{const el=document.createElementNS(svg.namespaceURI,tag);for(const [key,value]of Object.entries(attrs))el.setAttribute(key,String(value));if(text!==undefined)el.textContent=text;plotLayer.append(el);return el;};
   const palette=['var(--project-accent, #8450df)','var(--project-secondary, #159d99)','color-mix(in srgb, var(--project-accent, #8450df) 60%, var(--project-ink, #20283b))','color-mix(in srgb, var(--project-secondary, #159d99) 60%, var(--project-ink, #20283b))','#6080c7','#789545','#ae6c36','#7a6cb0','#3c8e9b','#ad748c','#73858f','#9d854d'];
   const color=index=>data.colors.length?data.colors[index%data.colors.length]:palette[index%palette.length];
   const format=value=>{const magnitude=Math.abs(value);return new Intl.NumberFormat('en',{notation:magnitude>0&&magnitude<.0001?'scientific':magnitude>=10000?'compact':'standard',maximumSignificantDigits:4}).format(value);};
@@ -47,12 +48,15 @@ function chartDraw(root,data,mini=false){
     for(let tick=0;tick<=4;tick++){const value=min+(max-min)*tick/4,p=pos(value);add('line',horizontal?{x1:p,x2:p,y1:top,y2:bottom}:{x1:left,x2:right,y1:p,y2:p});add('text',horizontal?{x:p,y:292,'text-anchor':'middle','font-size':13}:{x:left-9,y:p+5,'text-anchor':'end','font-size':13},format(value));}
     const span=(horizontal?bottom-top:right-left)/data.labels.length,zero=pos(0),count=data.series.length;
     data.labels.forEach((label,index)=>add('text',horizontal?{x:left-10,y:top+span*(index+.5)+5,'text-anchor':'end','font-size':14}:{x:left+span*(index+.5),y:292,'text-anchor':'middle','font-size':14},label.slice(0,horizontal?14:10)));
+    if (data.kind === "line") plotLayer = add("g", {"data-animation-line": ""});
     data.series.forEach((series,s)=>{
       const points=[];
       series.values.forEach((value,index)=>{const p=pos(value),center=left+span*(index+.5);points.push(center+','+p);
         if(data.kind==='line'){add('circle',{cx:center,cy:p,r:4,fill:color(s)});return;}
         const size=span*.72/count,offset=span*.14+s*size;
-        add('rect',horizontal?{x:Math.min(zero,p),y:top+index*span+offset,width:Math.abs(p-zero),height:size*.88,fill:color(s)}:{x:left+index*span+offset,y:Math.min(zero,p),width:size*.88,height:Math.abs(p-zero),fill:color(s)});
+        const bar = add('rect',horizontal?{x:Math.min(zero,p),y:top+index*span+offset,width:Math.abs(p-zero),height:size*.88,fill:color(s)}:{x:left+index*span+offset,y:Math.min(zero,p),width:size*.88,height:Math.abs(p-zero),fill:color(s)});
+        bar.dataset.animationBaseline = zero;
+        bar.dataset.animationAxis = horizontal ? "x" : "y";
       });
       if(data.kind==='line')add('polyline',{points:points.join(' '),fill:'none',stroke:color(s),'stroke-width':3,'stroke-dasharray':s===0?'none':s===1?'9 4':s===2?'3 4':'12 3 3 3'});
     });

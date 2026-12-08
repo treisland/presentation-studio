@@ -18,6 +18,10 @@ the last acknowledged live slide; it retains the private selection. Switching to
 another project ends the session. Popup failure, timeout and disconnection provide
 an explicit reopen action; the app never repeatedly opens windows automatically.
 
+## Advancing animations
+
+The audience window plays slide element animations. **Next** and **Right Arrow** advance an on-click cue before advancing the slide. Jumping to a slide restarts its cues. The Presenter View preview frames show the authored slide, including all metric values. The ordinary playback export and booth player also play cues. In timer-driven playback, the timer can advance on-click cues. An audio track or video configured to advance on completion can advance the presentation according to those playback rules.
+
 ## Privacy and transport contract
 
 Audience documents use the same sanitized playback pack and document builder as

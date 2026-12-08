@@ -35,6 +35,7 @@ const authoringContext = vm.createContext({ URL });
 vm.runInContext(await read("src/runtime/background-effects-core.js"), authoringContext);
 vm.runInContext(await read("src/runtime/custom-background-core.js"), authoringContext);
 vm.runInContext(await read("src/runtime/charts-core.js"), authoringContext);
+vm.runInContext(await read("src/runtime/element-animation-core.js"), authoringContext);
 vm.runInContext(await read("src/runtime/authoring-definitions.js"), authoringContext);
 vm.runInContext(await read("src/runtime/authoring-contract.js"), authoringContext);
 const authoringSchema = vm.runInContext("JSON.stringify(paSchema(), null, 2)", authoringContext);

@@ -6,7 +6,7 @@
     {
       "title": "Compare quarterly results", "layout": "chart",
       "notes": "Synthetic example data, not actual financial results. Values are in thousands. Edit through Inspector Content after import.",
-      "blocks": [{"type":"chart","kind":"column","title":"Revenue by quarter (thousands)","labels":["Q1","Q2","Q3","Q4"],"series":[{"name":"Product","values":[120,140,180,210]},{"name":"Services","values":[80,100,130,160]}]}]
+      "blocks": [{"type":"chart","kind":"column","title":"Revenue by quarter (thousands)","animation":{"value":{"effect":"reveal","trigger":"click","duration":800}},"labels":["Q1","Q2","Q3","Q4"],"series":[{"name":"Product","values":[120,140,180,210]},{"name":"Services","values":[80,100,130,160]}]}]
     },
     {
       "title": "Compare categories", "layout": "auto",

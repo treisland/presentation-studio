@@ -92,7 +92,7 @@ async function pfScan() {
       else if (loop && !loop.slideIds.includes(model.id)) add("excluded", "advisory", `${model.title}: outside selected loop`, `Not included in “${loop.name}”. This may be intentional for questions or optional material.`, { slideId: model.id });
       const source = allSlides.find(node => node.dataset.mediaId === model.id);
       if (source) {
-        const slide = source.cloneNode(true), footer = $("stage").querySelector(":scope>footer").cloneNode(true);
+        const slide = liveElementAnimations.staticClone(source), footer = $("stage").querySelector(":scope>footer").cloneNode(true);
         const content = slide.querySelector(":scope>.media-original") || slide;
         content.replaceChildren(...model.tree.map(projectDOM));
         projectBindSlide(slide, model);

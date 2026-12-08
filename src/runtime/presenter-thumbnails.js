@@ -1,7 +1,7 @@
 // Static, script-free snapshots from the existing isolated playback renderer.
 async function pvSlideDocument(holding=false){
   const imageBudget=holding?6000000:1000000,maxWidth=holding?1920:640,maxHeight=holding?1080:360;
-  const source=$('stage'),stage=source.cloneNode(true),lookup=new Map();let imageBytes=0;
+  const source=$('stage'),stage=liveElementAnimations.staticClone(source),lookup=new Map();let imageBytes=0;
   for(const [path,blob]of mediaBlobs)lookup.set(mediaAssetURL(path),{path,blob});
   for(const slide of stage.querySelectorAll('.slide:not(.active)'))slide.remove();
   for(const node of stage.querySelectorAll('script,iframe,object,embed,audio'))node.remove();

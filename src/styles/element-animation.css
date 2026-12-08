@@ -1,0 +1,8 @@
+#element-animation-panel summary { cursor: pointer; font-weight: 600; }
+#element-animation-form { padding-block: 10px; }
+#element-animation-form fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+#element-animation-form button { margin-bottom: 6px; }
+#element-animation-dialog { width: min(90vw, 130vh, 960px); max-height: 94vh; padding: 16px; border: 1px solid #bdcada; border-radius: 12px; }
+#element-animation-dialog::backdrop { background: #101c2fb0; }
+#element-animation-dialog h2 { font: 600 20px Arial, sans-serif; margin: 0 0 12px; letter-spacing: normal; }
+.element-animation-stage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; margin-bottom: 12px; }

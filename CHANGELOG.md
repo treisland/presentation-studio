@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Animate slide content with entrances and exits, count metric cards up or down, and reveal chart data during playback. Preview and time cues in the Inspector or specify them in AI authoring JSON.
+
 - Import AI citations as native Text Links and edit or remove hyperlinks in existing slide text from the Inspector.
 
 ## 0.30.0-beta.1
