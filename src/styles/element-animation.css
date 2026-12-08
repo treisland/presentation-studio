@@ -8,3 +8,7 @@
 #element-animation-dialog::backdrop { background: #101c2fb0; }
 #element-animation-dialog h2 { font: 600 20px Arial, sans-serif; margin: 0 0 12px; letter-spacing: normal; }
 .element-animation-stage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; margin-bottom: 12px; }
+#element-animation-form details { border-top: 1px solid var(--wb-line); padding: 10px 0; }
+#element-animation-form summary { cursor: pointer; }
+#element-animation-form summary span { display: block; margin: 3px 0 0 16px; color: var(--wb-muted); font-size: 12px; overflow-wrap: anywhere; }
+#element-animation-form details[open] > summary { margin-bottom: 10px; }
