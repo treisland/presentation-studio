@@ -238,6 +238,7 @@ projectInit = function () {
   $("db-duplicate").onclick = () => dbRun({ type: "block.duplicate", blockId: dbSelected });
   $("db-remove").onclick = () => dbRun({ type: "block.remove", blockId: dbSelected });
   window.addEventListener("pointerdown", e => {
+    if (connectorTool || e.target.closest?.("[data-connector-side],.connector-hit")) return;
     const handle = e.target.closest?.("[data-db-drag]");
     let block = e.target.closest?.(".db-block");
     if (!block || !projectPreviewNode?.contains(block) || !weEditing() || vbMode !== "edit" || ceLocked() || e.button !== 0 || weSpace || ceDrag || ceRelocate) return;

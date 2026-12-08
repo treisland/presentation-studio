@@ -38,7 +38,8 @@ function emRows(name){
   if(name==='Format'){
     const text = ftTarget();
     return [action('Edit selected content…',/^(Edit text|Edit table|Edit code|Configure widget|Appearance)/),null,
-    destination('Appearance & colors…','style','is-color-fill',noSelection),
+    context.kind==='connector' ? destination('Line appearance…','style','connector-color',locked) :
+      destination('Appearance & colors…','style','is-color-fill',noSelection),
     {label:'Text formatting…',disabled:!vbSelected||vbSelected.kind!=='text'||locked,action:()=>$('component-text-trigger').click()},
     {label:'Text alignment',disabled:!text||text.locked,children:[
       ['Align left','left'],['Center','center'],['Align right','right'],

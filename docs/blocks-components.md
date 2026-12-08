@@ -30,6 +30,8 @@ Excluded: linked instance updates, timers, interactive widgets, cloud/shared lib
 
 ## Beta manual review checklist
 
+For lines that follow objects, see [Connectors](connectors.md).
+
 ### Names, template customization and annotations — issue #111
 
 See [the full behavior and manual checklist](authoring-customization.md) for type-numbered Layer names, custom overrides/search, Customize position / Reset position to template, Step number sequences and free Arrow / Pointer editing. This follow-up remains held for fresh manual review and does not authorize publication.

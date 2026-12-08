@@ -295,9 +295,12 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     updateNotes();
     mediaOnRender();
     if (projectReady) projectDecorateBrand();
+    if (!document.body.classList.contains("pv-static")) liveElementAnimations.mount(slides[index]);
   }
   function show(i) {
-    index = (i + slides.length) % slides.length;
+    const target = (i + slides.length) % slides.length;
+    if (target === index) liveElementAnimations.mount(null);
+    index = target;
     elapsed = 0;
     render();
     progress();
@@ -314,7 +317,11 @@ const showcase = [...document.querySelectorAll("#stage > .slide")],
     switchDeck(target, false, wasPlaying, 0);
     return true;
   }
-  function advanceSlide(automatic = false, fromAudio = false) {
+  function advanceSlide(automatic = false, fromAudio = false, fromVideo = false) {
+    if (!fromAudio && !fromVideo && liveElementAnimations.next(automatic)) {
+      if (automatic) elapsed = 0;
+      return;
+    }
     const policy = projectState.sections?.find((section) => section.id === deck)?.endBehavior;
     if (index < slides.length - 1) return show(index + 1);
     if (policy === "advance") {

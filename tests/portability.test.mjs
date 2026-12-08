@@ -336,6 +336,9 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
     const title = opener.title;
     assert.equal(pack.revisionBase.projectId, pack.meta.id);
     pack.state.slides[0].title = "Updated by an agent";
+    const animation = { effect: "fade", trigger: "click", duration: 0, delay: 0 };
+    const nodeIndex = opener.tree.findIndex(node => node.attrs);
+    opener.tree[nodeIndex].attrs["data-studio-animation"] = JSON.stringify({ enter: animation });
     pack.state.slides[1].title = "Agent conflicting title";
     pack.state.slides = pack.state.slides.filter((slide) => slide.id !== retained.id);
     const sameSection = pack.state.slides.findIndex((slide, index) => index > 1 && slide.group === opener.group);
@@ -370,6 +373,7 @@ test("AI review remains one Undo step and snapshots are created explicitly", asy
     const applied = await read();
     assert.equal(applied.projectId, pack.meta.id);
     assert.equal(applied.state.slides[0].title, "Updated by an agent");
+    assert.deepEqual(JSON.parse(applied.state.slides[0].tree[nodeIndex].attrs["data-studio-animation"]), { enter: animation });
     assert.equal(applied.state.slides.find((slide) => slide.id === conflicted.id).title, "Local title");
     assert(applied.state.slides.some((slide) => slide.id === retained.id));
     await page.locator("#revision-snapshot").click();

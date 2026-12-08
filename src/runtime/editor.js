@@ -108,6 +108,7 @@
     for (const a of node.attributes) {
       if (a.name === "class") attrs.class = a.value;
       if (a.name === "data-content-source-target" && /^content-[\w-]+$/.test(a.value)) attrs[a.name] = a.value;
+      if (a.name === elementAnimationAttr) attrs[a.name] = JSON.stringify(elementAnimationRead(a.value));
       if (a.name === "data-studio-chart") attrs[a.name] = JSON.stringify(chartNormalize(JSON.parse(a.value)));
       if (a.name === "style") {
         const style = projectSafeStyle(a.value);
@@ -152,6 +153,7 @@
             .replace(/[^\w\s-]/g, "")
             .slice(0, 500);
         else if (k === "data-content-source-target" && /^content-[\w-]{1,150}$/.test(v)) attrs[k] = v;
+        else if (k === elementAnimationAttr) attrs[k] = JSON.stringify(elementAnimationRead(v));
         else if (k === "data-studio-chart") {
           if (typeof v !== "string" || v.length > 16000) throw Error("Invalid chart configuration.");
           attrs[k] = JSON.stringify(chartNormalize(JSON.parse(v)));
@@ -1195,7 +1197,7 @@
       const n = $("stage").querySelector(":scope>" + selector);
       if (n) root.append(n.cloneNode(true));
     }
-    const clone = node.cloneNode(true);
+    const clone = liveElementAnimations.staticClone(node);
     const previewBrand = root.querySelector(".brand");
     if (previewBrand) {
       const logo = previewBrand.querySelector(".project-logo")?.cloneNode(true);

@@ -301,6 +301,12 @@ function boothExportData(options) {
   state.sections = state.sections.filter((s) => groups.has(s.id));
   for (const slide of state.slides) {
     for(const entry of spEntries(slide,state))if(entry.node){const meta=entry.meta,styles=[];for(const [slot,property]of [['text','color'],['fill','background-color'],['border','border-color']])if(meta.style?.[slot]!=null)styles.push(property+':'+spCSS(meta.style[slot],studioPalette(state.brand)));if(meta.rotation!=null)styles.push('rotate:'+meta.rotation+'deg');if(styles.length)entry.node.attrs.style=(entry.node.attrs.style||'')+';'+styles.join(';');}
+    const entries=new Map(spEntries(slide,state).map(entry=>[entry.key,entry]));
+    for (const entry of entries.values()) if (entry.meta.connector) {
+      const data=entry.meta.connector;
+      entry.node.attrs['data-booth-connector']=JSON.stringify([data,dbRect(entry.node),
+        connectorPoint(data.start,entries),connectorPoint(data.end,entries)]);
+    }
     delete slide.notes;
     delete slide.templateBase;
     delete slide.templateClasses;
@@ -365,7 +371,7 @@ async function boothExport() {
       json +
       "<\/script><script>(" +
       boothStandalone.toString() +
-      ")("+authoringGeometry.toString()+","+visibilityMediaLayout.toString()+","+backgroundEffectsEngine.toString()+","+navigationWire.toString()+","+mediaMaskPaint.toString()+","+customBackgroundEngine.toString()+","+studioAudioPlayer.toString()+","+chartDraw.toString()+");<\/script></html>";
+      ")("+authoringGeometry.toString()+","+visibilityMediaLayout.toString()+","+backgroundEffectsEngine.toString()+","+navigationWire.toString()+","+mediaMaskPaint.toString()+","+customBackgroundEngine.toString()+","+studioAudioPlayer.toString()+","+chartDraw.toString()+","+elementAnimationPlayer.toString()+","+connectorDraw.toString()+");<\/script></html>";
     const refs = projectReferenced({
       audio: data.audio,
       brand: data.brand,

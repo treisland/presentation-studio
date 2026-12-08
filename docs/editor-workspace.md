@@ -10,6 +10,16 @@ The editor uses three areas: sectioned slide thumbnails on the left, the editing
 
 Completed layer appearance, additional-media placement and visibility edits refresh cached previews at editing boundaries. Undo/Redo refreshes them too; the temporary cache never changes saved presentation data.
 
+## Slide element animations
+
+Select a slide content element and open **Inspector → Animations**. Expand **Entrance**, **Exit**, or **Value**, then set the effect, trigger, duration, and delay. Preview your draft, then choose **Apply animations** to save all edited sections in one Undo step. Choose **None** to remove an effect. The same panel supports multiple selected content layers. Set a stagger to start each subsequent selected element after a delay from the previous start.
+
+- **Entrance and exit** support fade, slide in any direction, and grow or shrink.
+- **Value** counts a numeric metric card from a starting number to the authored value (for example, 8.2 to 6.4 for `6.4%`). Use one number with an optional prefix or suffix. Bar and column charts reveal marks from zero, including negative values. Line charts reveal from left to right.
+- **On click / Next** begins a cue group when you press Right Arrow or Next. **With previous** and **After previous** start relative to the previous cue in that group. Cues run by phase (entrance, value, then exit) and by slide content order within each phase.
+
+Choose **Preview slide animations** to play the current slide, step through cues, or replay it. The editing canvas and thumbnails show the complete authored slide. Standalone media frames and donut plot reveals are outside these controls. Reduced motion applies each cue instantly.
+
 ## Select and edit
 
 Use **Add block** for freely positioned text, shapes and callouts; the inspector's **Content blocks** list provides selection and keyboard arrangement. See [content blocks](content-blocks.md) for placement, snapping, layers and compatibility details.

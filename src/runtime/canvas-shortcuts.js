@@ -197,6 +197,10 @@ function canvasMountShortcuts() {
       if(event.key==="Enter")canvasCommitMove(session.selection,session.rect);
       canvasShortcutStatus(event.key==="Enter"?"Move applied.":"Move cancelled.");
     };
+    else if (key==="delete" && !session && !event.repeat && connectorSelected()) action=()=>{
+      const entry=connectorSelected();
+      if (!ceLocked() && !spProtected(entry)) dbRun({type:"block.remove",blockId:entry.key});
+    };
     else if (direction) action=()=>{
       const selection=session?.selection||canvasMovementSelection();
       if(selection.reason)return canvasShortcutStatus(selection.reason);

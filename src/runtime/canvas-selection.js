@@ -198,6 +198,7 @@ projectInit=function(...args){
   $('component-group').onclick=()=>gsAction('group');$('component-ungroup').onclick=()=>gsAction('ungroup');
   const preview=$('fe-preview');
   window.addEventListener('pointerdown',event=>{
+    if (connectorTool || event.target.closest?.('[data-connector-side],.connector-hit')) return;
     if(event.button===0&&preview.contains(event.target))gsSuppressClick=false;
     if(!weEditing()||vbMode!=='edit'||ceLocked()||event.button!==0||weSpace||ceDrag||ceRelocate||dbDrag||!preview.contains(event.target))return;
     const handle=event.target.closest('[data-gs-gesture]'),entry=gsEntryAt(event.target);

@@ -228,7 +228,7 @@
           playing &&
           mediaGetAssignment(slide.dataset.mediaId)?.advance === "ended"
         )
-          advanceSlide(true);
+          advanceSlide(true, false, true);
       });
     } else {
       asset.alt = cfg.alt || cfg.name || "Slide image";
@@ -348,7 +348,7 @@
       const e = $("stage").querySelector(":scope > " + selector);
       if (e) root.append(e.cloneNode(true));
     }
-    const clone = entry.slide.cloneNode(true);
+    const clone = liveElementAnimations.staticClone(entry.slide);
     clone.classList.add("active");
     clone.inert = false;
     clone.setAttribute("aria-hidden", "false");

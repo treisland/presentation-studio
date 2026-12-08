@@ -16,6 +16,7 @@
     "src/styles/precision.css",
     "src/styles/layouts.css",
     "src/styles/components.css",
+    "src/styles/connectors.css",
     "src/styles/local-workspaces.css",
     "src/styles/content-sources.css",
     "src/styles/editor-workbench.css",
@@ -52,7 +53,8 @@
     "src/styles/charts.css",
     "src/styles/project-media.css",
     "src/styles/canvas-recording.css",
-    "src/styles/media-management.css"
+    "src/styles/media-management.css",
+    "src/styles/element-animation.css"
   ],
   "scripts": [
     "src/runtime/prelude.js",
@@ -91,6 +93,7 @@
     "src/runtime/custom-background-core.js",
     "src/runtime/audio-core.js",
     "src/runtime/charts-core.js",
+    "src/runtime/element-animation-core.js",
     "src/runtime/authoring-definitions.js",
     "src/runtime/components.js",
     "src/runtime/code-library.js",
@@ -99,6 +102,7 @@
     "src/runtime/element-names.js",
     "src/runtime/template-position.js",
     "src/runtime/annotations.js",
+    "src/runtime/connectors.js",
     "src/runtime/authoring-contract.js",
     "src/runtime/authoring-layouts.js",
     "src/runtime/authoring-review.js",
@@ -162,6 +166,8 @@
     "src/runtime/content-sources.js",
     "src/runtime/content-source-panel.js",
     "src/runtime/contextual-text.js",
+    "src/runtime/element-animation.js",
+    "src/runtime/element-animation-ui.js",
     "src/runtime/boot.js"
   ],
   "vendor": "vendor/jszip-3.10.1.min.js"

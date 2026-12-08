@@ -53,7 +53,7 @@ editingRegisterOperation('annotation.renumber',(state,op)=>{
   spData(state,slide.id,true).stepCounters??={};spData(state,slide.id).stepCounters[op.sequence]=Math.max(0,...targets.map(entry=>entry.meta.annotation.number));
 });
 editingRegisterOperation('annotation.arrow',(state,op)=>{
-  const slide=editingSlide(state,op.slideId),entry=componentTargets(state,slide,[op.key],false)[0],item=entry.meta.annotation;if(item?.kind!=='arrow')editingFail('INVALID','Select an arrow.');
+  const slide=editingSlide(state,op.slideId),entry=componentTargets(state,slide,[op.key],false)[0],item=entry.meta.annotation;if(item?.kind!=='arrow'||entry.meta.connector)editingFail('INVALID','Select a legacy arrow.');
   if(op.points){if(entry.meta.group)editingFail('INVALID','Ungroup before moving an individual endpoint.');const [start,end]=op.points;if(!start||!end||![start.x,start.y,end.x,end.y].every(number=>Number.isFinite(number)&&number>=0&&number<=1)||Math.hypot((start.x-end.x)*1920,(start.y-end.y)*1080)<20)editingFail('INVALID','Arrow endpoints must stay on the slide, at least 20 pixels apart.');
     const x=Math.min(start.x,end.x),y=Math.min(.95,Math.max(0,Math.min(start.y,end.y)-.025)),w=Math.max(.05,Math.abs(start.x-end.x)),h=Math.min(1-y,Math.max(.05,Math.max(start.y,end.y)-y+.025));
     const rect={x:Math.min(x,1-w),y,w,h};dbPlace(entry.node,rect);entry.meta.rotation=0;item.start={x:(start.x-rect.x)/w,y:(start.y-y)/h};item.end={x:(end.x-rect.x)/w,y:(end.y-y)/h};
@@ -68,7 +68,7 @@ editingAfterOperation=function(state,op,created){anAfter(state,op,created);const
 };
 const anDOM=projectDOM;
 projectDOM=function(node){const element=anDOM(node);if(element.nodeType===1&&mgHas(node,'an-line')){const tokens=node.attrs.class,read=name=>Number(tokens.match(new RegExp('\\ban-'+name+'-(\\d+)'))?.[1]||0);element.style.left=read('x')/100+'%';element.style.top=read('y')/100+'%';element.style.width=read('l')+'px';element.style.height=read('s')+'px';element.style.transform='rotate('+(read('r')/100-180)+'deg)';}return element;};
-function anSelection(){return spEntries().find(entry=>spActiveKeys().includes(entry.key)&&entry.meta.annotation);}
+function anSelection(){return spEntries().find(entry=>spActiveKeys().includes(entry.key)&&entry.meta.annotation&&!entry.meta.connector);}
 const anContext=icSelection;
 icSelection=function(...args){const context=anContext(...args),entry=context.selected.find(entry=>entry.meta.annotation?.kind==='arrow');if(entry&&context.kind!=='multiple')return{...context,kind:'arrow',title:enLabel(entry),detail:entry.meta.annotation.description||'Free arrow / pointer',path:''};return context;};
 const anStartText=vbStart;
@@ -84,7 +84,7 @@ function anSnapPoint(point,slide,key){
   for(const axis of ['x','y']){const tolerance=6/(axis==='x'?bounds.width:bounds.height),nearest=guides[axis].filter(value=>value>=0&&value<=1).sort((a,b)=>Math.abs(a-point[axis])-Math.abs(b-point[axis]))[0];if(Math.abs(nearest-point[axis])<=tolerance){point[axis]=nearest;const line=document.createElement('span');line.className='sp-snap-guide';line.style.cssText=axis==='x'?'left:'+nearest*100+'%;top:0;height:100%':'top:'+nearest*100+'%;left:0;width:100%';slide.append(line);}}
   return point;
 }
-function anAttach(){if(!projectPreviewNode)return;authoringGeometry(projectPreviewNode);for(const entry of spEntries())if(entry.meta.annotation?.kind==='arrow'){
+function anAttach(){if(!projectPreviewNode)return;authoringGeometry(projectPreviewNode);for(const entry of spEntries())if(entry.meta.annotation?.kind==='arrow'&&!entry.meta.connector){
   const root=projectPreviewNode.querySelector('.'+entry.key);if(!root)continue;root.querySelectorAll('.an-endpoint').forEach(node=>node.remove());if(vbMode!=='edit'||spProtected(entry)||ceLocked())continue;
   for(const [i,point]of ['start','end'].entries()){const handle=document.createElement('button');handle.className='an-endpoint';handle.dataset.anEnd=point;handle.dataset.anKey=entry.key;handle.setAttribute('aria-label','Move arrow '+point+' endpoint');handle.textContent=i?'End':'Start';handle.disabled=!!entry.meta.group;handle.style.left=entry.meta.annotation[point].x*100+'%';handle.style.top=entry.meta.annotation[point].y*100+'%';root.append(handle);}
 }}

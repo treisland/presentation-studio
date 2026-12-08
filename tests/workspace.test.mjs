@@ -454,6 +454,8 @@ test("Inspector and settings tabs support keyboard navigation without leaving th
       'true',
     );
     await p.keyboard.press("End");
+    assert.equal(await p.locator("#wp-tab-animations").getAttribute("aria-selected"), "true");
+    await p.keyboard.press("ArrowLeft");
     assert.equal(
       await p.locator('#wp-tab-style').getAttribute('aria-selected'),
       'true',

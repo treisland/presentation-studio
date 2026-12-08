@@ -26,6 +26,21 @@ Keep within the schema limits: 100 slides, 30 blocks per slide, 10,000 character
 
 Verify claims when research tools are available. Never fabricate sources, quotes or facts; explicitly flag uncertainty in notes. Include sources beside supported claims through the slide sources array. The user must review accuracy, licensing and sources. Each source becomes a native Text Link. In Studio, select it and open **Interaction** to edit its URL. Verify sources before presenting.
 
+## Element animations
+
+For a new deck, set an optional `animation` object on a portable block. For example, on a metric block with `"value": "6.4%"`:
+
+```json
+{
+  "enter": { "effect": "fade", "trigger": "click", "duration": 400 },
+  "value": { "effect": "count", "trigger": "after", "from": 8.2, "duration": 800 }
+}
+```
+
+The keys are `enter`, `value`, and `exit`. Enter and exit accept `fade` and `slide-left`, `slide-right`, `slide-up`, or `slide-down`. Enter also accepts `grow`, and exit accepts `shrink`. Value uses `count` for a single numeric metric value or `reveal` for bar, column, or line plots. Triggers are `click`, `with`, and `after`. Durations and delays are integer milliseconds from 0 to 5000. The player's cue order is entrance, value, then exit, in block order within each phase.
+
+For an existing deck, open **AI → Export for AI Editing**. Set the target content node's `attrs["data-studio-animation"]` in the exported native `presentation.json` to the JSON-encoded string of the same animation object. For example, `"{\"enter\":{\"effect\":\"fade\",\"trigger\":\"click\"}}"` is an attribute value. Preserve the existing IDs, tree data, and `revisionBase`. Return the complete native JSON and review it through **AI → Review AI Changes**. Remove the attribute to clear all cues on a node.
+
 ## Charts and Library coverage
 
 Use type: chart with kind (column, bar, line or donut), title, labels and series.

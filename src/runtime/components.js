@@ -141,6 +141,7 @@ editingRegisterOperation('component.reorder',(state,operation)=>{
 });
 editingRegisterOperation('component.duplicate', (state, operation, created) => {
   const slide=editingSlide(state,operation.slideId),targets=componentTargets(state,slide,operation.keys),groups=new Map(),data=spData(state,slide.id,true);
+  const remap=new Map(),sourceEntries=new Map(spEntries(slide,state).map(entry=>[entry.key,entry]));
   for (const entry of targets) {
     let key;
     if(entry.kind==='block') {dbOperation(state,{type:'block.duplicate',slideId:slide.id,blockId:entry.key},created);key=created.at(-1);}
@@ -148,7 +149,13 @@ editingRegisterOperation('component.duplicate', (state, operation, created) => {
       state.mediaObjects??={};state.mediaObjects[slide.id]??=[];if(state.mediaObjects[slide.id].length>=30)editingFail('INVALID','At most 30 media objects per slide.');
       const object=projectID('object'),media=projectCopy(entry.media);if(media.canvas?.placement)media.canvas.placement=cePlacement({...media.canvas.placement,x:media.canvas.placement.x+.02,y:media.canvas.placement.y+.02});state.mediaObjects[slide.id].push({id:object,media});key='media-'+object;
     }else editingFail('INVALID','Select free blocks or floating media to duplicate.');
-    const meta=projectCopy(entry.meta);if(meta.group){if(!groups.has(meta.group))groups.set(meta.group,projectID('group'));meta.group=groups.get(meta.group);}data.objects[key]=meta;
+    const meta=projectCopy(entry.meta);if(meta.group){if(!groups.has(meta.group))groups.set(meta.group,projectID('group'));meta.group=groups.get(meta.group);}data.objects[key]=meta;remap.set(entry.key,key);
+  }
+  for (const entry of targets) {
+    if (!entry.meta.connector) continue;
+    const key=remap.get(entry.key),copy=spEntries(slide,state).find(item=>item.key===key);
+    const a=dbRect(entry.node),b=dbRect(copy.node);
+    connectorCopyEndpoints(copy.meta.connector,sourceEntries,remap,b.x-a.x,b.y-a.y);
   }
 });
 for(const action of ['remove','duplicate'])editingRegisterOperation('block.'+action,(state,operation,created)=>{
@@ -190,7 +197,10 @@ async function componentSave() {
     vbEnd(false);projectFlush();const snapshot=studioEditing.read(),slide=projectModel(),keys=spActiveKeys(),targets=componentTargets(projectState,slide,keys),name=$('component-name').value.trim();
     if(!name)throw Error('Give the component a name.');
     targets.forEach(componentRect);
-    const item={id:projectID('preset'),name,entries:targets.map(entry=>({node:entry.node&&projectCopy(entry.node),media:entry.media&&projectCopy(entry.media),commands:entry.node&&projectFind({tree:[entry.node]},node=>mgHas(node,'terminal')).length?projectCopy(slide.commands):undefined,groupName:entry.meta.group?spData().groups?.[entry.meta.group]?.name:undefined,meta:projectCopy(entry.meta)})),assets:{}};
+    const item={id:projectID('preset'),name,entries:targets.map(entry=>({key:entry.key,node:entry.node&&projectCopy(entry.node),media:entry.media&&projectCopy(entry.media),commands:entry.node&&projectFind({tree:[entry.node]},node=>mgHas(node,'terminal')).length?projectCopy(slide.commands):undefined,groupName:entry.meta.group?spData().groups?.[entry.meta.group]?.name:undefined,meta:projectCopy(entry.meta)})),assets:{}};
+    const sourceEntries=new Map(spEntries(slide).map(entry=>[entry.key,entry]));
+    const included=new Map(keys.map(key=>[key,key]));
+    for(const entry of item.entries)connectorCopyEndpoints(entry.meta.connector,sourceEntries,included);
     for(const entry of targets)if(entry.media)for(const path of [entry.media.src,entry.media.poster].filter(Boolean)){
       const blob=mediaBlobs.get(path);if(!blob)throw Error('Missing component media: '+path);
       item.assets[path]=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
@@ -201,7 +211,7 @@ async function componentSave() {
 }
 function componentCanSave(){const keys=spActiveKeys(),entries=spEntries().filter(entry=>keys.includes(entry.key));return weEditing()&&!ceLocked()&&entries.length>0&&entries.every(entry=>!spProtected(entry)&&(entry.kind==='block'||entry.kind==='media'&&entry.media.canvas?.placement));}
 editingRegisterOperation('component.insert', (state, operation, created) => {
-  const slide=editingSlide(state,operation.slideId),item=componentValidateLibrary([operation.component])[0],data=spData(state,slide.id,true),groups=new Map();
+  const slide=editingSlide(state,operation.slideId),item=componentValidateLibrary([operation.component])[0],data=spData(state,slide.id,true),groups=new Map(),remap=new Map();
   if(slide.tree.filter(dbID).length+item.entries.filter(entry=>entry.node).length>60)editingFail('INVALID','At most 60 free blocks per slide.');
   for(const entry of item.entries){
     let key;
@@ -217,7 +227,9 @@ editingRegisterOperation('component.insert', (state, operation, created) => {
     }
     if(entry.meta.group){if(!groups.has(entry.meta.group))groups.set(entry.meta.group,projectID('group'));entry.meta.group=groups.get(entry.meta.group);if(entry.groupName){if(typeof entry.groupName!=='string'||entry.groupName.length>80)editingFail('INVALID','Invalid preset group name.');data.groups??={};data.groups[entry.meta.group]??={autoName:enCounter(state,slide,'Group'),name:entry.groupName};}}
     data.objects[key]=entry.meta;
+    if (entry.key) remap.set(entry.key,key);
   }
+  for (const entry of item.entries)connectorCopyEndpoints(entry.meta.connector,new Map(),remap);
 });
 async function componentInsert(item) {
   try {
@@ -268,7 +280,7 @@ function componentPaint() {
     $('component-media-trigger').hidden=!media;
     $('component-arrange-trigger').hidden=!selected.length;
     $('component-colors-trigger').hidden=!selected.length;
-    $('component-colors-trigger').textContent=text&&!$('ft-tools')?'Text color':'Appearance';
+    $('component-colors-trigger').textContent=selected.length===1&&selected[0].meta.connector?'Line appearance':text&&!$('ft-tools')?'Text color':'Appearance';
     $('component-group').hidden=!multiple;
     $('component-ungroup').hidden=!selected.some(entry=>entry.meta.group);
   }

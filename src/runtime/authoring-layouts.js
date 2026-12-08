@@ -75,6 +75,7 @@ function paNativeElement(state, slide, block, placement, notices, codeUsed) {
     } else node.children = [text("p", block.type === "image-placeholder" ? "Image placeholder: " + block.text : block.text)];
     if (block.type === "image-placeholder") notices.push("Image placeholder: add appropriately licensed media in Studio; no image was fetched.");
   }
+  if (block.animation) node.attrs[elementAnimationAttr] = JSON.stringify(elementAnimationNormalize(block.animation, block.type));
   node.attrs.class += " pa-element pa-" + block.type;
   paNativeOperation(state, { ...op, type: "block.place", blockId: key, placement });
   return key;
