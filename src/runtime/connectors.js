@@ -169,9 +169,13 @@ projectPack=function(...args) {
 };
 // Self-contained for offline Booth. The SVG is a rendering of validated data.
 function connectorDraw(root, data, rect, start, end) {
-  root.querySelector(':scope > .connector-path')?.remove();
+  const previous=root.querySelector(':scope > .connector-path');
+  const geometry=JSON.stringify([rect,start,end,data.path,data.line,data.weight,data.startMark,data.endMark,data.start.edge,data.end.edge]);
+  if (previous?.dataset.geometry===geometry) return;
+  previous?.remove();
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','connector-path');
+  svg.dataset.geometry=geometry;
   svg.setAttribute('viewBox',[rect.x*1920,rect.y*1080,rect.w*1920,rect.h*1080].join(' '));
   svg.setAttribute('preserveAspectRatio','none');
   svg.setAttribute('aria-hidden','true');
@@ -302,12 +306,18 @@ function connectorInspector() {
   const entry=connectorSelected();
   panel.hidden=$('connector-style').hidden=!entry;
   icVisible('sp-style',!entry);
-  if (!entry) return;
+  const picker=$('connector-color');
+  if (!entry) { delete picker.dataset.source;return; }
   const data=entry.meta.connector,disabled=!connectorEditSlide()||spProtected(entry);
   const color=entry.meta.style?.text, palette=studioPalette(projectState.brand);
-  $('connector-color').value=color?.hex||palette[color?.role]||palette.accent;
+  const saved=color?.hex||palette[color?.role]||palette.accent;
+  const source=JSON.stringify([projectMeta.id,projectSelected,entry.key,color,saved]);
+  if (picker.dataset.source!==source) {
+    picker.dataset.source=source;
+    picker.value=saved;
+  }
   $('connector-theme').value=color?.role||(color?'custom':'');
-  $('connector-color').disabled=$('connector-theme').disabled=disabled;
+  picker.disabled=$('connector-apply-color').disabled=$('connector-theme').disabled=disabled;
   const entries=spEntries().filter(connectorTarget);
   for (const side of ['start','end']) {
     const endpoint=data[side],target=$('connector-'+side+'-target'),edge=$('connector-'+side+'-edge');
@@ -343,18 +353,27 @@ function connectorSetTool(active) {
   if (!active) slide?.querySelectorAll('.connector-port').forEach(node=>node.remove());
   connectorHandles();
 }
-function connectorPick(event,slide) {
+function connectorAnchors() {
+  const entries=new Map(spEntries().map(entry=>[entry.key,entry]));
+  const candidates=[...entries.values()].filter(entry=>connectorTarget(entry)&&!visibilityEntryHidden(projectState,projectSelected,entry));
+  const ports=candidates.flatMap(entry=>Object.keys(connectorEdges).map(edge=>{
+    const address={target:entry.key,edge};
+    return {address,anchor:connectorPoint(address,entries)};
+  }));
+  return {entries,candidates,ports};
+}
+function connectorPick(event,slide,{candidates,ports},paint=true) {
   const bounds=slide.getBoundingClientRect();
   const point={x:connectorClamp((event.clientX-bounds.left)/bounds.width),y:connectorClamp((event.clientY-bounds.top)/bounds.height)};
-  const candidates=spEntries().filter(entry=>connectorTarget(entry)&&!visibilityEntryHidden(projectState,projectSelected,entry));
-  const entries=new Map(candidates.map(entry=>[entry.key,entry]));
-  const over=document.elementFromPoint(event.clientX,event.clientY);
-  const hovered=candidates.find(entry=>spElement(slide,entry)?.contains(over));
-  const ports=candidates.flatMap(entry=>Object.keys(connectorEdges).map(edge=>{
-    const address={...point,target:entry.key,edge},anchor=connectorPoint(address,entries);
-    return {address,anchor,distance:Math.hypot((point.x-anchor.x)*bounds.width,(point.y-anchor.y)*bounds.height)};
-  }));
-  const closest=event.altKey?null:ports.filter(port=>port.distance<=16).sort((a,b)=>a.distance-b.distance)[0];
+  let closest=null,distance=16;
+  if (!event.altKey) for (const port of ports) {
+    const next=Math.hypot((point.x-port.anchor.x)*bounds.width,(point.y-port.anchor.y)*bounds.height);
+    if (next<=distance && (!closest||next<distance)) { closest=port;distance=next; }
+  }
+  const endpoint=closest ? {...closest.address,x:connectorClamp(closest.anchor.x),y:connectorClamp(closest.anchor.y)} : point;
+  if (!paint) return endpoint;
+  const over=closest?null:document.elementFromPoint(event.clientX,event.clientY);
+  const hovered=over&&candidates.find(entry=>spElement(slide,entry)?.contains(over));
   const overlay=connectorOverlay(slide);
   overlay.querySelectorAll('.connector-port').forEach(node=>node.remove());
   const owner=closest?.address.target||hovered?.key;
@@ -365,7 +384,7 @@ function connectorPick(event,slide) {
     connectorPosition(dot,port.anchor);
     overlay.append(dot);
   }
-  return closest ? {...closest.address,x:connectorClamp(closest.anchor.x),y:connectorClamp(closest.anchor.y)} : point;
+  return endpoint;
 }
 function connectorCancel() {
   const drag=connectorDrag;
@@ -377,9 +396,9 @@ function connectorMove(event) {
   const drag=connectorDrag,slide=connectorEditSlide();
   if (!slide || (drag && (drag.pointer!==event.pointerId || drag.slide!==slide)) || (!drag&&!connectorTool)) return;
   if (!drag && !slide.contains(event.target)) return;
-  const point=connectorPick(event,slide);
+  const anchors=drag?.anchors||connectorAnchors();
+  const point=connectorPick(event,slide,anchors);
   if (!drag) return;
-  drag.end=point;
   drag.moved ||= Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>4;
   if (!drag.moved) return;
   let ghost=slide.querySelector('.connector-ghost');
@@ -389,7 +408,7 @@ function connectorMove(event) {
     connectorOverlay(slide).append(ghost);
   }
   const data=drag.entry?.meta.connector||connectorDefaults;
-  const entries=new Map(spEntries().map(item=>[item.key,item]));
+  const {entries}=anchors;
   const start=drag.entry?data.start:drag.start,end=drag.entry?data.end:point;
   connectorDraw(ghost,data,{x:0,y:0,w:1,h:1},
     connectorPoint(drag.side==='start'?point:start,entries),connectorPoint(drag.side==='end'?point:end,entries));
@@ -437,7 +456,7 @@ projectInit=function(...args) {
   const style=document.createElement('section');
   style.id='connector-style';
   style.dataset.wpPart='style';
-  style.innerHTML='<h3>Line appearance</h3><label>Custom line color <input id="connector-color" type="color"></label>'+
+  style.innerHTML='<h3>Line appearance</h3><label>Custom line color <input id="connector-color" type="color"></label><button id="connector-apply-color" type="button">Apply color</button>'+
     select('theme','Line color source',[['','Theme default'],['custom','Custom color'],...[
       ['ink','Text'],['muted','Muted text'],['accent','Accent'],['accentInk','Accent text'],
       ['background','Background'],['surface','Surface'],['border','Border']
@@ -460,7 +479,7 @@ projectInit=function(...args) {
     const entry=connectorSelected();
     if (entry) componentRun({type:'design.appearance',keys:[entry.key],style:{text}});
   };
-  $('connector-color').onchange=event=>setColor({hex:event.target.value});
+  $('connector-apply-color').onclick=()=>setColor({hex:$('connector-color').value});
   $('connector-theme').onchange=event=>setColor(event.target.value?{role:event.target.value}:null);
   const update=changes=>{
     const entry=connectorSelected();
@@ -502,9 +521,9 @@ projectInit=function(...args) {
     vbEnd(false);projectFlush();
     const active=connectorEditSlide();
     if (!active) return;
-    const start=connectorPick(event,active);
+    const anchors=connectorAnchors(),start=connectorPick(event,active,anchors);
     connectorDrag={pointer:event.pointerId,slide:active,entry,side:handle?.dataset.connectorSide,
-      start,end:start,x:event.clientX,y:event.clientY,revision:studioEditing.read().revision,moved:false};
+      start,anchors,x:event.clientX,y:event.clientY,revision:editingRevision(),moved:false};
     active.setPointerCapture(event.pointerId);
   },true);
   let motionFrame=0;
@@ -522,14 +541,15 @@ projectInit=function(...args) {
     if (!drag || drag.pointer!==event.pointerId) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    connectorMove(event);connectorCancel();
-    if (!drag.moved || studioEditing.read().revision!==drag.revision) { connectorHandles();return; }
-    if (drag.entry) componentRun({type:'connector.update',key:drag.entry.key,changes:{[drag.side]:drag.end},keys:[drag.entry.key]});
+    const moved=drag.moved||Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>4;
+    const end=moved?connectorPick(event,drag.slide,drag.anchors,false):null;
+    connectorCancel();
+    if (!end || editingRevision()!==drag.revision) { connectorHandles();return; }
+    if (drag.entry) componentRun({type:'connector.update',key:drag.entry.key,changes:{[drag.side]:end},keys:[drag.entry.key]});
     else {
       connectorSetTool(false);
-      const created=componentRun({type:'block.create',kind:'connector',connector:{start:drag.start,end:drag.end}});
+      const created=componentRun({type:'block.create',kind:'connector',connector:{start:drag.start,end}});
       if (created.ok) {
-        gsSelect(created.created);
         $('fe-preview').focus({preventScroll:true});
       }
     }

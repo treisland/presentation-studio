@@ -124,6 +124,10 @@ test('connector anchors follow objects and survive Undo and editable ZIP reopen'
    await page.locator('#iw-primary').click();
    assert.equal(await page.locator('#sp-style').isVisible(),false);
    await page.locator('#connector-color').fill('#cc2277');
+   await page.locator('#wp-tab-content').click();
+   await page.locator('#wp-tab-style').click();
+   assert.equal(await page.locator('#connector-color').inputValue(),'#cc2277');
+   await page.locator('#connector-apply-color').click();
    await page.locator('#connector-weight').fill('5');
    await page.locator('#connector-weight').press('Tab');
    assert.equal(await page.locator('#fe-preview .'+key+' .connector-path path:not(.connector-hit)').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(204, 34, 119)');
